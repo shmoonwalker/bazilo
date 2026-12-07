@@ -10,4 +10,4 @@ The user asked for a distinctive line after rejecting “One phone. Everyone pla
 4. **Take turns. Make trouble.** — Energetic and compact. Could read as mischievous or unruly for family settings.
 5. **The phone goes round. The stories stay.** — Evokes the shared device and memories. More poetic, but longer for a logo lockup.
 
-The preview applies candidate 1 to Good Company as a **draft tagline**, not an approved permanent slogan. The brand can also be used without a tagline. No application behavior or product promise depends on it.
+The user approved candidate 1 on 2026-12-08. Use it with the Good Company logo in this review set. The brand can also be used without a tagline; no application behavior or product promise depends on it.

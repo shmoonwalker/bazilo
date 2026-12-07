@@ -1,0 +1,16 @@
+name: Game module
+description: Plan a new game
+labels: [game-module]
+body:
+  - type: textarea
+    id: rules
+    attributes:
+      label: Rules, player count, format and winning conditions
+    validations:
+      required: true
+  - type: textarea
+    id: integration
+    attributes:
+      label: Settings, state, pause behavior, accessibility and tests
+    validations:
+      required: true

@@ -1,0 +1,411 @@
+{
+  "metadata": {
+    "name": "Bazilo",
+    "version": "1.0.0",
+    "status": "official",
+    "direction": "D \u2014 Character Driven",
+    "approvalDate": "2026-12-07",
+    "source": "User selected Option D and requested finalization in this chat.",
+    "schema": "Bazilo portable tokens v1; plain values, not a DTCG interchange document.",
+    "units": {
+      "layout": "dp",
+      "fontSize": "sp",
+      "lineHeight": "sp",
+      "letterSpacing": "sp",
+      "duration": "ms",
+      "opacity": "0..1"
+    },
+    "colorFormat": "#RRGGBB or #RRGGBBAA, sRGB. Compose Color uses ARGB: move the final AA byte to the front.",
+    "scope": "Visual identity. Final logo and app icon remain issue #6; candidate game art is not approved game content."
+  },
+  "color": {
+    "light": {
+      "background": "#F5EEF5",
+      "surface": "#FFFAFF",
+      "surfaceRaised": "#FFFFFF",
+      "surfaceVariant": "#EBE1EF",
+      "text": "#34233C",
+      "textMuted": "#746078",
+      "primary": "#92436E",
+      "onPrimary": "#FFFFFF",
+      "primaryContainer": "#F1D9E7",
+      "onPrimaryContainer": "#592A45",
+      "secondary": "#C2B4ED",
+      "onSecondary": "#34233C",
+      "accent": "#D3ECA2",
+      "onAccent": "#293426",
+      "outline": "#8D7395",
+      "outlineSubtle": "#A892AF",
+      "focus": "#75335B",
+      "scrim": "#21172999",
+      "disabledContainer": "#E3D8E5",
+      "disabledContent": "#78677D",
+      "success": {
+        "foreground": "#216448",
+        "container": "#E4F2E8",
+        "onContainer": "#1F5139"
+      },
+      "warning": {
+        "foreground": "#805000",
+        "container": "#FFF1D2",
+        "onContainer": "#684200"
+      },
+      "error": {
+        "foreground": "#A32949",
+        "container": "#FBE5EC",
+        "onContainer": "#85213C"
+      },
+      "information": {
+        "foreground": "#295D91",
+        "container": "#E5EFFB",
+        "onContainer": "#234F7B"
+      }
+    },
+    "dark": {
+      "background": "#2C2031",
+      "surface": "#3B2B42",
+      "surfaceRaised": "#49364F",
+      "surfaceVariant": "#45314C",
+      "text": "#FFF2FF",
+      "textMuted": "#CEB6D2",
+      "primary": "#EFB1D1",
+      "onPrimary": "#322037",
+      "primaryContainer": "#57324B",
+      "onPrimaryContainer": "#F8D8E9",
+      "secondary": "#C2B4ED",
+      "onSecondary": "#34233C",
+      "accent": "#D3ECA2",
+      "onAccent": "#293426",
+      "outline": "#A68BAE",
+      "outlineSubtle": "#A68BAE",
+      "focus": "#F7C7E0",
+      "scrim": "#17121DAD",
+      "disabledContainer": "#4A394F",
+      "disabledContent": "#B19AB7",
+      "success": {
+        "foreground": "#A7E8BA",
+        "container": "#203D31",
+        "onContainer": "#C2F2CE"
+      },
+      "warning": {
+        "foreground": "#F2D394",
+        "container": "#493A26",
+        "onContainer": "#FFE3AF"
+      },
+      "error": {
+        "foreground": "#FFB1C2",
+        "container": "#502B3A",
+        "onContainer": "#FFD5DF"
+      },
+      "information": {
+        "foreground": "#AFD1FF",
+        "container": "#273B53",
+        "onContainer": "#D2E5FF"
+      }
+    }
+  },
+  "illustration": {
+    "plum": "#92436E",
+    "lavender": "#C2B4ED",
+    "pink": "#E8ABC8",
+    "lime": "#D3ECA2",
+    "eyeWhite": "#FFF9F0",
+    "eyeInk": "#34233C"
+  },
+  "font": {
+    "display": {
+      "family": "Outfit",
+      "weights": [
+        600,
+        700,
+        800
+      ],
+      "license": "SIL Open Font License 1.1"
+    },
+    "body": {
+      "family": "DM Sans",
+      "weights": [
+        400,
+        500,
+        600,
+        700
+      ],
+      "license": "SIL Open Font License 1.1"
+    }
+  },
+  "typography": {
+    "display": {
+      "family": "Outfit",
+      "weight": 700,
+      "fontSize": 34,
+      "lineHeight": 38,
+      "letterSpacing": -0.6
+    },
+    "headline": {
+      "family": "Outfit",
+      "weight": 700,
+      "fontSize": 30,
+      "lineHeight": 34,
+      "letterSpacing": -0.4
+    },
+    "titleLarge": {
+      "family": "Outfit",
+      "weight": 600,
+      "fontSize": 24,
+      "lineHeight": 30,
+      "letterSpacing": -0.3
+    },
+    "title": {
+      "family": "Outfit",
+      "weight": 600,
+      "fontSize": 20,
+      "lineHeight": 26,
+      "letterSpacing": -0.2
+    },
+    "titleSmall": {
+      "family": "Outfit",
+      "weight": 600,
+      "fontSize": 18,
+      "lineHeight": 24,
+      "letterSpacing": 0
+    },
+    "body": {
+      "family": "DM Sans",
+      "weight": 400,
+      "fontSize": 16,
+      "lineHeight": 24,
+      "letterSpacing": 0
+    },
+    "bodySmall": {
+      "family": "DM Sans",
+      "weight": 400,
+      "fontSize": 14,
+      "lineHeight": 21,
+      "letterSpacing": 0
+    },
+    "label": {
+      "family": "DM Sans",
+      "weight": 700,
+      "fontSize": 14,
+      "lineHeight": 20,
+      "letterSpacing": 0
+    },
+    "caption": {
+      "family": "DM Sans",
+      "weight": 500,
+      "fontSize": 12,
+      "lineHeight": 16,
+      "letterSpacing": 0
+    },
+    "eyebrow": {
+      "family": "DM Sans",
+      "weight": 700,
+      "fontSize": 11,
+      "lineHeight": 16,
+      "letterSpacing": 0.8
+    },
+    "navigation": {
+      "family": "DM Sans",
+      "weight": 600,
+      "fontSize": 12,
+      "lineHeight": 16,
+      "letterSpacing": 0
+    },
+    "wordmarkStudy": {
+      "family": "Outfit",
+      "weight": 800,
+      "fontSize": 32,
+      "lineHeight": 36,
+      "letterSpacing": -1.2
+    }
+  },
+  "spacing": {
+    "none": 0,
+    "xxs": 4,
+    "xs": 8,
+    "sm": 12,
+    "md": 16,
+    "lg": 24,
+    "xl": 32,
+    "xxl": 40,
+    "xxxl": 48
+  },
+  "radius": {
+    "none": 0,
+    "small": 8,
+    "input": 16,
+    "card": 24,
+    "pill": 999,
+    "gameCard": {
+      "topStart": 24,
+      "topEnd": 16,
+      "bottomEnd": 24,
+      "bottomStart": 16
+    },
+    "hero": {
+      "topStart": 56,
+      "topEnd": 24,
+      "bottomEnd": 40,
+      "bottomStart": 24
+    },
+    "avatar": {
+      "topStart": 18,
+      "topEnd": 22,
+      "bottomEnd": 14,
+      "bottomStart": 22
+    }
+  },
+  "border": {
+    "hairline": 1,
+    "control": 1,
+    "selected": 2,
+    "focus": 3,
+    "focusOffset": 3
+  },
+  "elevation": {
+    "flat": {
+      "level": 0,
+      "y": 0,
+      "blur": 0,
+      "spread": 0,
+      "lightColor": "#34233C00",
+      "darkColor": "#17121D00"
+    },
+    "raised": {
+      "level": 1,
+      "y": 2,
+      "blur": 8,
+      "spread": 0,
+      "lightColor": "#34233C14",
+      "darkColor": "#17121D24"
+    },
+    "overlay": {
+      "level": 3,
+      "y": 8,
+      "blur": 24,
+      "spread": 0,
+      "lightColor": "#34233C29",
+      "darkColor": "#17121D52"
+    }
+  },
+  "motion": {
+    "duration": {
+      "press": 120,
+      "state": 160,
+      "enter": 220,
+      "exit": 160
+    },
+    "easing": {
+      "standard": [
+        0.2,
+        0,
+        0,
+        1
+      ],
+      "enter": [
+        0,
+        0,
+        0.2,
+        1
+      ],
+      "exit": [
+        0.4,
+        0,
+        1,
+        1
+      ]
+    },
+    "pressScale": 0.98,
+    "maxIllustrationTiltDegrees": 4,
+    "maxTransitionTravel": 8,
+    "reducedMotion": {
+      "duration": 0,
+      "pressScale": 1,
+      "travel": 0,
+      "rotation": 0
+    }
+  },
+  "component": {
+    "screen": {
+      "paddingInline": 24,
+      "compactPaddingInline": 16,
+      "sectionGap": 24
+    },
+    "button": {
+      "minimumHeight": 48,
+      "paddingInline": 24,
+      "radius": "pill",
+      "fontStyle": "label",
+      "pressedOverlayLight": "#34233C14",
+      "pressedOverlayDark": "#FFFFFF14"
+    },
+    "iconButton": {
+      "minimumSize": 48,
+      "iconSize": 24,
+      "strokeWidth": 1.8,
+      "radius": "pill"
+    },
+    "input": {
+      "minimumHeight": 48,
+      "paddingInline": 16,
+      "radius": "input",
+      "fontStyle": "bodySmall"
+    },
+    "gameCard": {
+      "padding": 16,
+      "gap": 8,
+      "radius": "gameCard",
+      "fontStyle": "titleSmall"
+    },
+    "categoryCard": {
+      "minimumHeight": 72,
+      "padding": 12,
+      "radius": "card",
+      "fontStyle": "caption"
+    },
+    "avatar": {
+      "size": 40,
+      "largeSize": 48,
+      "ringWidth": 2,
+      "radius": "avatar"
+    },
+    "navigation": {
+      "minimumItemHeight": 56,
+      "iconSize": 24,
+      "fontStyle": "navigation",
+      "surfaceRadius": 24,
+      "activeRadius": 16
+    },
+    "switch": {
+      "touchWidth": 56,
+      "touchHeight": 48,
+      "trackWidth": 44,
+      "trackHeight": 28,
+      "thumbSize": 22
+    },
+    "feedback": {
+      "padding": 16,
+      "gap": 8,
+      "radius": "input",
+      "iconSize": 20,
+      "fontStyle": "bodySmall"
+    },
+    "focus": {
+      "width": 3,
+      "offset": 3
+    },
+    "disabled": {
+      "useSemanticColors": true,
+      "opacity": 1
+    }
+  },
+  "accessibility": {
+    "normalTextContrastMinimum": 4.5,
+    "essentialControlContrastMinimum": 3,
+    "minimumTouchTarget": 48,
+    "textScaleTest": 2,
+    "reducedMotionRequired": true,
+    "colorOnlyMeaningAllowed": false,
+    "decorativeArtAccessible": false
+  }
+}

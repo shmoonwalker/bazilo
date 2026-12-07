@@ -1,9 +1,32 @@
 {
-  "status": "concept exploration; no logo selected",
-  "identity": "Bazilo / D — Character Driven",
+  "status": "Good Company is the user\u2019s preferred logo concept; final production artwork awaits confirmation after review.",
+  "identity": "Bazilo / D \u2014 Character Driven",
   "concepts": [
-    {"id":"good-company","name":"Good Company","idea":"Three abstract companion faces form a shared, open silhouette. Strongest connection to the approved character system.","strengths":"Warm, direct, flexible across light and dark; reads as people together.","watchOut":"Small versions must keep eye and mouth detail sparse; test monochrome silhouette."},
-    {"id":"play-connection","name":"Play Connection","idea":"Three rounded forms meet around a central negative-space spark, suggesting one shared phone and a group taking turns.","strengths":"Simple app icon silhouette; distinctive without literal device imagery.","watchOut":"Keep the center gap generous so the mark does not collapse at small sizes."},
-    {"id":"bazi-buddies","name":"Bazi Buddies","idea":"A friendly B-shaped loop made from two expressive abstract characters, with a small third accent joining the party.","strengths":"Compact initial-based symbol and potential wordmark pairing.","watchOut":"Avoid looking like a generic letter B or an existing chat platform."}
-  ]
+    {
+      "id": "good-company",
+      "name": "Good Company",
+      "idea": "Three abstract companion faces form a shared, open silhouette. Strongest connection to the approved character system.",
+      "strengths": "Warm, direct, flexible across light and dark; reads as people together.",
+      "watchOut": "Small versions must keep eye and mouth detail sparse; test monochrome silhouette."
+    },
+    {
+      "id": "play-connection",
+      "name": "Play Connection",
+      "idea": "Three rounded forms meet around a central negative-space spark, suggesting one shared phone and a group taking turns.",
+      "strengths": "Simple app icon silhouette; distinctive without literal device imagery.",
+      "watchOut": "Keep the center gap generous so the mark does not collapse at small sizes."
+    },
+    {
+      "id": "bazi-buddies",
+      "name": "Bazi Buddies",
+      "idea": "A friendly B-shaped loop made from two expressive abstract characters, with a small third accent joining the party.",
+      "strengths": "Compact initial-based symbol and potential wordmark pairing.",
+      "watchOut": "Avoid looking like a generic letter B or an existing chat platform."
+    }
+  ],
+  "selectedForRefinement": "good-company",
+  "userFeedback": {
+    "good-company": "Preferred by the user.",
+    "tagline": "The user rejected \u201cOne phone. Everyone plays.\u201d as generic; omit it from logo lockups. Tagline remains undecided."
+  }
 }

@@ -1,6 +1,6 @@
 # Bazilo logo and app icon concepts
 
-Three original directions extend the approved Character Driven identity. This is a concept review set; **no logo is selected or final**.
+Three original directions extend the approved Character Driven identity. The user prefers **Good Company**. It is being refined for review; the final production artwork is not yet approved.
 
 | Concept | Main idea | Benefit | Watch for |
 |---|---|---|---|
@@ -25,4 +25,4 @@ Each direction includes a primary logo, wordmark, standalone symbol, light/dark/
 - `previews/` — raster PNG logo previews and browser preview pages.
 - `concepts.json` — option rationale and review criteria.
 
-Review and choose a concept before generating production-sized store submissions. Trademark clearance and final platform rendering review remain outstanding.
+Good Company is the preferred direction for refinement. Review its updated lockup and platform previews before generating production-sized store submissions. Trademark clearance and final platform rendering review remain outstanding.

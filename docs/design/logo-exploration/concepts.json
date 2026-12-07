@@ -28,5 +28,13 @@
   "userFeedback": {
     "good-company": "Preferred by the user.",
     "tagline": "The user rejected \u201cOne phone. Everyone plays.\u201d as generic; omit it from logo lockups. Tagline remains undecided."
-  }
+  },
+  "taglineStatus": "Draft for user review: The best stories happen between turns.",
+  "taglineCandidates": [
+    "The best stories happen between turns.",
+    "Plot twists, passed around.",
+    "Your next inside joke starts here.",
+    "Take turns. Make trouble.",
+    "The phone goes round. The stories stay."
+  ]
 }

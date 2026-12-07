@@ -1,28 +1,26 @@
-# Bazilo logo and app icon concepts
+# Bazilo logo and app icon
 
-Three original directions extend the approved Character Driven identity. The user prefers **Good Company**. It is being refined for review; the final production artwork is not yet approved.
+## Approved direction
 
-| Concept | Main idea | Benefit | Watch for |
-|---|---|---|---|
-| Good Company | Three abstract companions gathered together | Most directly connects with the approved character system | Keep faces legible but simple at small sizes |
-| Play Connection | Three speech-like forms meet around a shared spark | Strong, compact app-symbol silhouette | Preserve negative space at small sizes |
-| Bazi Buddies | A character-built B monogram | Compact initial-based mark | Avoid generic letterform or chat-app resemblance |
+**Good Company** is the selected logo direction for Bazilo’s Character Driven identity. Three simple companion faces form one open, shared silhouette. The approved tagline is **“The best stories happen between turns.”** The logo can also be used without the tagline.
 
-Each direction includes a primary logo, wordmark, standalone symbol, light/dark/monochrome variants, square icon source, and transparent Android adaptive foreground SVG. Raster PNG previews are supplied for all nine primary logo variants. SVG files are editable vectors; outlined wordmark lettering uses the bundled Outfit Bold font as a design reference.
+## Deliverables
 
-## Platform notes
+- Primary logo lockups in light, dark and monochrome variants (`concepts/`).
+- Standalone brand symbol and editable wordmark (`concepts/`, `wordmarks/`).
+- Square iOS icon source and Android adaptive icon foreground (`icons/`).
+- PNG previews for all three logo variants (`previews/`).
+- Browser preview at `index.html`.
 
-- **Android adaptive icon:** use `*-android-foreground.svg` as the transparent foreground layer. Set the background to the concept’s `#C2B4ED` (Good Company), `#92436E` (Play Connection), or `#D3ECA2` (Bazi Buddies). Keep artwork inside the central 66% safe circle. The SVG foreground is artwork only, with no background plate.
-- **iOS app icon:** use `*-light-icon.svg` as the 1024 × 1024 source. Preserve square source corners; the operating system applies the icon mask. Export PNG at the required asset-catalog sizes after selection.
-- **Monochrome:** use the monochrome symbol variants for system themed icons. Do not use the grayscale presentation as the full-color brand logo.
-- **Typography:** primary lockups use the approved Outfit/DM Sans pairing. For portable print/vector delivery, convert the wordmark text to paths using licensed Outfit ExtraBold; retain the text version as an editable source.
+SVGs are editable vector sources. The wordmark remains live text and uses Outfit; convert it to paths with licensed Outfit ExtraBold when preparing print or platform exports.
 
-## Files
+## Platform use
 
-- `concepts/` — symbols and primary lockups in light, dark and monochrome.
-- `wordmarks/` — wordmark pairings.
-- `icons/` — app-icon source variants and transparent Android adaptive foregrounds.
-- `previews/` — raster PNG logo previews and browser preview pages.
-- `concepts.json` — option rationale and review criteria.
+- **Android:** place `good-company-android-foreground.svg` above a `#C2B4ED` background. Keep the mark inside the central 66% safe circle. The foreground SVG has a transparent background.
+- **iOS:** use `good-company-light-icon.svg` as the 1024 × 1024 source. Keep square corners; the operating system applies the icon mask.
+- **Dark surfaces:** use the dark primary logo and icon. Use the monochrome symbol for system-tinted or single-color contexts.
+- **Tagline:** use the approved line for brand communication; omit it where space is limited.
 
-Good Company is the preferred direction for refinement. Review its updated lockup and platform previews before generating production-sized store submissions. Trademark clearance and final platform rendering review remain outstanding.
+## Review status
+
+The user selected Good Company and approved the tagline. These assets document that one identity family; the alternative concepts are not part of this deliverable. Check final platform rendering and trademark availability before store submission.

@@ -1,0 +1,16 @@
+name: Feature
+description: Define an application feature
+labels: [feature]
+body:
+  - type: textarea
+    id: objective
+    attributes:
+      label: Objective and requirements
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+    validations:
+      required: true

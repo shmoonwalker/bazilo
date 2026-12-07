@@ -1,0 +1,16 @@
+{
+  "status": "Selected concept: Good Company",
+  "identity": "Bazilo / D \u2014 Character Driven",
+  "concepts": [
+    {
+      "id": "good-company",
+      "name": "Good Company",
+      "idea": "Three abstract companion faces form a shared, open silhouette. Strongest connection to the approved character system.",
+      "strengths": "Warm, direct, flexible across light and dark; reads as people together.",
+      "watchOut": "Small versions must keep eye and mouth detail sparse; test monochrome silhouette."
+    }
+  ],
+  "selectedForRefinement": "good-company",
+  "taglineStatus": "Approved by the user on 2026-12-08.",
+  "approvedTagline": "The best stories happen between turns."
+}

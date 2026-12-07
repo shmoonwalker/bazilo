@@ -3,6 +3,8 @@
 ## Continuous integration (M04)
 Once a real Gradle/Kotlin Multiplatform project exists, add GitHub Actions for pull requests and main pushes. Pin supported toolchain versions; use Gradle wrapper, caching and least-privilege permissions. Run shared unit tests, formatting/static analysis (evaluate ktlint and Detekt), Android debug build on Linux, and iOS simulator compile/tests on macOS with appropriate Xcode. Publish test reports and debug artifacts. Confirm actual Gradle tasks before wiring them. Avoid workflows that fail against an empty repository.
 
+Status: initial workflow `.github/workflows/ci.yml` exists (#13) — shared tests, Android debug APK, iOS simulator tests and build; no distribution. See [toolchain](../development/toolchain.md).
+
 ## Repository workflow
 Use main as stable branch; short-lived feature branches and PRs. Add required CI checks after successful runs. Evaluate Dependabot when dependency manifests exist. Keep releases tagged and documented. No deployment on every PR.
 

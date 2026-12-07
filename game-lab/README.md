@@ -1,0 +1,27 @@
+# Game logic lab
+
+Four playable rule prototypes for [initial collection research](https://github.com/shmoonwalker/bazilo/issues/18), not a launch decision or a mobile application. Start with a rulebook; its companion state machine describes the Kotlin boundary and its test scenarios distinguish automated checks from device and group playtests.
+
+- [Bussen](../docs/games/bussen/game-design.md) — predict cards, resolve shared pyramid matches, then ride a personal bonus route.
+- [Pantomime](../docs/games/pantomime/game-design.md) — rotate actors and designated guessers; every team gets the same number of scoring opportunities.
+- [Outsider](../docs/games/outsider/game-design.md) — private role reveals, public clues and a private plurality ballot.
+- [Time Bomb](../docs/games/time-bomb/game-design.md) — a hidden fuse, rotating starters and one penalty per stop.
+
+## Run the four host suites
+
+Use Bash, JDK 21, `curl`, `sha256sum` or `shasum`, and the unpacked [Kotlin CLI 2.2.21 distribution](https://github.com/JetBrains/kotlin/releases/tag/v2.2.21) (zip SHA-256 `a623871f1cd9c938946948b70ef9170879f0758043885bbd30c32f024e511714`). Point `KOTLIN_HOME` to its `kotlinc` directory containing `bin/` and `lib/`. From the repository root:
+
+```sh
+export KOTLIN_HOME=/absolute/path/to/kotlinc
+./game-lab/test.sh
+```
+
+`JAVA_HOME` should point to JDK 21 if this isn't the system default. The script compiles each game's source and tests separately with the distribution's serialization plugin, then runs its named suite. A failed assertion exits nonzero. Its only external library is Kotlinx Serialization JSON 1.9.0 and its core runtime, used to exercise real persistent state. First use downloads two checksum-pinned JVM jars from Maven Central into `BAZILO_TEST_CACHE` (default `~/.cache/bazilo-game-lab`, or under `XDG_CACHE_HOME`). Further runs need no network. These are **lab tool versions**, not proposed changes to the application's version catalog. No wrapper, Android/iOS SDK, signing keys or backend is needed.
+
+## Moving a reviewed candidate into the app
+
+The [foundation work](https://github.com/shmoonwalker/bazilo/pull/31) supplies the platform projects and a core identifier, not a callable registry, session contract or game host in the revision inspected (`f49b523`). Do not register these candidates automatically. `src/` is common-compatible Kotlin; `test/` uses `check` and a host entry point so it runs before shared test infrastructure exists. Each directory is independent: no game imports another, and there is no shared gameplay engine.
+
+Once the [application contract](../docs/architecture/application-architecture.md) is available, move accepted source and original content together to that game's `commonMain`, split the executable checks into `commonTest` cases, and run them on the agreed Kotlin/serialization versions and targets. Write a thin adapter around the existing game-specific start/action/view/checkpoint functions. Keep metadata, setup validation, accessible controls and result mapping consistent with the linked rulebook; map Party IDs once rather than linking a running session to a mutable roster. The host supplies fresh seeds, foreground monotonic time, local atomic persistence, and privacy covers. Never put a checkpoint, seed, private prompt or raw ballot into public UI state or logs. A versioned checkpoint is a private recovery format, not a shareable game transcript.
+
+Before release, verify OS task-switcher privacy, process death/restore, accessible controls, real-device timing and whether groups want another round. Host tests establish rules and recovery semantics; they cannot establish those outcomes.

@@ -1,0 +1,16 @@
+name: Design
+description: Define a brand or application design task
+labels: [design]
+body:
+  - type: textarea
+    id: scope
+    attributes:
+      label: Design objective and scope
+    validations:
+      required: true
+  - type: textarea
+    id: deliverables
+    attributes:
+      label: Deliverables and acceptance criteria
+    validations:
+      required: true

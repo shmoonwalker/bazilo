@@ -15,7 +15,7 @@ Categories: Cards; Acting & Guessing; Bluff & Deduction; Speed & Reaction; Dice 
 | Speed & Reaction | Time Bomb, Only If I Say (prototype), Twin Spot, Buzz Count | | Twin Spot still a candidate; see [#62 candidates](strategy-and-speed-candidates.md) |
 | Dice & Luck | Mäxchen | Horse Race | — |
 | Strategy & Logic | Code Crackers (prototype), Last Pebble, Fence Off | | Second prototype needed; see [#62 candidates](strategy-and-speed-candidates.md) |
-| Social & Creative | Ridiculous Court, Broken Picture | Pantomime, Only If I Say (prototype) | No primary integrated game yet |
+| Social & Creative | Ridiculous Court, Broken Picture (prototype) | Pantomime, Only If I Say (prototype) | No primary integrated game yet |
 | Trivia & Words | Word Categories | Outsider, Time Bomb, Buzz Count | No primary prototype yet |
 
 ## Games
@@ -30,7 +30,7 @@ Categories: Cards; Acting & Guessing; Bluff & Deduction; Speed & Reaction; Dice 
 | Hidden Treasure | Bluff & Deduction | Teams bluff about who hides the object; inspired by Iranian Gol Ya Pooch | Candidate |
 | Mäxchen | Dice & Luck, Bluff & Deduction | Private dice roll, claim, believe or challenge; lives instead of drinking | Prototype (#58), [design](../games/maexchen/game-design.md) |
 | Ridiculous Court | Social & Creative | Humorous accusations, defence and a group verdict | Candidate |
-| Broken Picture | Social & Creative | Draw/guess chain where each player sees only the previous item | Candidate |
+| Broken Picture | Social & Creative | Draw/guess chain where each player sees only the previous item | Prototype (#60), [design](../games/broken-picture/game-design.md) |
 | Word Categories | Trivia & Words | Name a word for each category starting with a random letter; inspired by Esm-o Famil / Stadt Land Fluss | Candidate |
 | Code Crackers | Strategy & Logic, Bluff & Deduction | Teams deduce a secret code from exact/close clues; inspired by Bulls and Cows | Prototype (#67), [design](../games/code-crackers/game-design.md) |
 | Last Pebble | Strategy & Logic | Take 1–3 from a pile; last take loses; variant boards; inspired by Nim | Candidate (#69), [research](strategy-and-speed-candidates.md) |

@@ -24,8 +24,9 @@ kotlin {
             api(libs.kotlinx.serialization.json)
         }
         commonTest {
-            // Game-lab prototypes compiled into the tests to prove real games fit the plug.
+            // Prototypes compiled into the tests to prove real games fit the plug.
             kotlin.srcDir("../game-lab/outsider/src")
+            kotlin.srcDir("../game-lab/only-if-i-say/src")
             kotlin.srcDir("../game-lab/code-crackers/src")
             dependencies {
                 implementation(libs.kotlin.test)

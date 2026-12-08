@@ -6,6 +6,7 @@ Playable rule prototypes for [initial collection research](https://github.com/sh
 - [Pantomime](../docs/games/pantomime/game-design.md) — rotate actors and designated guessers; every team gets the same number of scoring opportunities.
 - [Outsider](../docs/games/outsider/game-design.md) — private role reveals, public clues and a private plurality ballot.
 - [Time Bomb](../docs/games/time-bomb/game-design.md) — a hidden fuse, rotating starters and one penalty per stop.
+- [Only If I Say](../docs/games/only-if-i-say/game-design.md) — phone calls actions; obey only with the round’s magic phrase; marks instead of elimination.
 - [Code Crackers](../docs/games/code-crackers/game-design.md) — rotating setter, shared exact/close clue log, optional app-set co-op code.
 
 ## Run the host suites

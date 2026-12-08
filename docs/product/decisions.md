@@ -15,6 +15,7 @@
 - Catalogue shape: a few games in each category; the lineup can grow or shrink without app changes.
 - English only for V1. Free with ads (see 2026-12-08 entry).
 - Android 8.0 (API 26) and iOS 16 minimums. Package and IDs `app.bazilo` (store signing IDs still to register).
+- Publisher: the owner's existing **individual** Google Play and Apple developer accounts; no company (2026-12-08). Stores show the owner's legal name as seller; the ad account is set up as an individual to match. Tax treatment of ad income to be confirmed with an adviser (#47).
 
 ## Proposed / pending
 - 4–6 launch games; final lineup, mechanics and player ranges TBD.

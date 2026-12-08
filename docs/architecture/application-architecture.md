@@ -262,7 +262,8 @@ CI ([ci-cd plan](../deployment/ci-cd.md)) runs all `commonTest` tasks on Linux a
 - Formats: a full-screen ad after a game's results: at most every 2nd finished game, at least 4 minutes apart, never in the first session or on cold start. Never during gameplay, setup, pause or secret phases; no banners. Rewarded ads come after V1. Details and sources: [ads research](../research/ads.md).
 - Offline: no ad loads, no error is shown, nothing is blocked. Ads are the only network use in V1.
 - SDK: Google Mobile Ads (AdMob) with the Google UMP SDK for consent; no mediation in V1. iOS via Swift Package Manager.
-- Boundary: an `AdService` interface in `:core` (for example `showAfterGameIfDue()`), implemented per platform in `:androidApp` and `iosApp`; a no-op fake in tests. Game modules never see ads.
+- Boundary (#43): `AdService` (`showInterstitial(onDone)`, privacy-options entry) in `:composeApp` `app.bazilo.ads`, not `:core`, because only the host uses it. `AdMobAdService` in `:androidApp`; `NoOpAdService` for tests and for iOS until the iOS SDK is added (follow-up). Game modules never see ads.
+- Pacing (#43): `AdPolicy` is pure and unit tested; `AdGate` counts finished games and app launches. `AppContainer.leaveResults` is the only call site, and navigation always continues in `onDone`. A "session" is one app launch (count persisted in `preferences.json`). The 2-game count restarts each launch and the cold start counts as the last ad, so no ad shows within 4 minutes of launch; nothing about the last ad time needs persisting.
 - Compliance: UMP consent form where required (EEA/UK/Switzerland) with a privacy-options entry in Settings; no iOS tracking prompt (non-IDFA ads); audience 13+ with ad content capped at T; a privacy policy and `app-ads.txt` on our own domain; Google Play Data safety and App Store privacy labels.
 
 ## 10. Not built in V1

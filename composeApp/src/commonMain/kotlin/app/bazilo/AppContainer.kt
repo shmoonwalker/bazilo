@@ -28,6 +28,8 @@ import app.bazilo.games.timebomb.TimeBombUi
 import app.bazilo.testgame.PracticeCounter
 import app.bazilo.testgame.PracticeCounterUi
 import app.bazilo.ui.game.GameUi
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 import kotlin.time.Clock
 import kotlin.time.TimeSource
 
@@ -83,10 +85,14 @@ class AppContainer(
 
     fun ui(id: GameId): GameUi? = uis[id]
 
-    /** Leaving results (S13) clears the outcome, may show a full-screen ad, then [then] navigates. The only ad call site. */
+    /**
+     * Leaving results (S13): may show a full-screen ad over the results, then clears the outcome and [then] navigates.
+     * The only ad call site. The outcome is cleared after the ad so the results screen stays put underneath it.
+     */
     suspend fun leaveResults(then: () -> Unit) {
+        suspendCoroutine { done -> ads.afterResults { done.resume(Unit) } }
         flow.finish()
-        ads.afterResults(then)
+        then()
     }
 
     /** Settings "Reset all local data" (J07); UI confirms first. */

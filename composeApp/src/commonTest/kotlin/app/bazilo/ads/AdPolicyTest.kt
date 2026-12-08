@@ -14,8 +14,10 @@ import kotlin.test.assertTrue
 /** Records requests; [loaded] false behaves like offline or no fill. */
 class FakeAdService(var loaded: Boolean = true) : AdService {
     var requests = 0
+    var onShow: () -> Unit = {}
     override fun showInterstitial(onDone: (shown: Boolean) -> Unit) {
         requests++
+        onShow()
         onDone(loaded)
     }
     override val privacyOptionsRequired: StateFlow<Boolean> = MutableStateFlow(false)

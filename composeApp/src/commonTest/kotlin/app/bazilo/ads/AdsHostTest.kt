@@ -58,8 +58,11 @@ class AdsHostTest {
         playToResults()
         assertEquals(0, ads.requests)
 
+        var resultsUnderAd = false
+        ads.onShow = { resultsUnderAd = app.flow.active.value != null }
         app.leaveResults { navigated++ }
         assertEquals(1, ads.requests)
+        assertTrue(resultsUnderAd, "the outcome is cleared only after the ad closes")
         assertEquals(2, navigated, "navigation continues after every results exit")
         assertNull(app.flow.active.value)
         assertTrue(app.flow.lastPlayed != null)

@@ -14,6 +14,8 @@ import app.bazilo.core.Store
 import app.bazilo.core.resetAllLocalData
 import app.bazilo.data.BaziloStores
 import app.bazilo.game.GameFlow
+import app.bazilo.games.outsider.OutsiderGame
+import app.bazilo.games.outsider.OutsiderUi
 import app.bazilo.testgame.PracticeCounter
 import app.bazilo.testgame.PracticeCounterUi
 import app.bazilo.ui.game.GameUi
@@ -28,7 +30,9 @@ class BundledGame(val definition: GameDefinition, val ui: GameUi) {
 }
 
 /** Real games, one line per game module (#51–#54). */
-private val realGames: List<BundledGame> = emptyList()
+private val realGames: List<BundledGame> = listOf(
+    BundledGame(OutsiderGame, OutsiderUi),
+)
 
 /** The test game is bundled only until a real game exists, so the flow is usable now and never ships beside real games. */
 val bundledGames: List<BundledGame> = realGames.ifEmpty { listOf(BundledGame(PracticeCounter, PracticeCounterUi)) }

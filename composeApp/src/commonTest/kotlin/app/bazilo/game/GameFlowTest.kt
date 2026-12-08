@@ -1,6 +1,7 @@
 package app.bazilo.game
 
 import app.bazilo.AppContainer
+import app.bazilo.BundledGame
 import app.bazilo.core.GameResult
 import app.bazilo.core.GameSetup
 import app.bazilo.core.GameStatus
@@ -16,6 +17,7 @@ import app.bazilo.core.StartResult
 import app.bazilo.core.Team
 import app.bazilo.core.validateSetup
 import app.bazilo.testgame.PracticeCounter
+import app.bazilo.testgame.PracticeCounterUi
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -29,7 +31,7 @@ import kotlin.test.assertTrue
 class GameFlowTest {
     private val sessionStore = InMemoryStore<String?>(null)
     private val library = InMemoryStore(Library())
-    private val app = AppContainer(InMemoryStore(Preferences()), library, InMemoryStore(Party()), sessionStore)
+    private val app = AppContainer(InMemoryStore(Preferences()), library, InMemoryStore(Party()), sessionStore, listOf(BundledGame(PracticeCounter, PracticeCounterUi)))
     private val flow = app.flow
     private val game = PracticeCounter
     private val two = Party(listOf(Player("a", "Ann", 0), Player("b", "Bo", 1)))

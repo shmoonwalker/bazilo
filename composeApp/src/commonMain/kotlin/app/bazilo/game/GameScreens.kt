@@ -147,12 +147,6 @@ internal fun SetupScreen(definition: GameDefinition, replay: Boolean, app: AppCo
             if (current.players.isEmpty()) Body("Who's playing?")
             current.players.forEach { Body(it.name.ifBlank { "Unnamed player" }) }
             Errors(SetupError.Section.PLAYERS)
-            BaziloSecondaryButton(
-                "Add player",
-                onClick = { scope.launch { app.party.addPlayer("Player ${current.players.size + 1}") } },
-                modifier = Modifier.fillMaxWidth(),
-                enabled = current.players.size < m.players.max,
-            )
             BaziloSecondaryButton("Edit players", onClick = { nav.push(Route.Players(m.id.value)) }, modifier = Modifier.fillMaxWidth())
         }
         val teams = m.players.teams

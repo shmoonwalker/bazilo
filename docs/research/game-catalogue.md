@@ -5,7 +5,7 @@ Issue #4. Bazilo offers **a few games in each category**. Games can be added or 
 ## Status by category
 Categories: Cards; Acting & Guessing; Bluff & Deduction; Speed & Reaction; Dice & Luck; Strategy & Logic; Social & Creative; Trivia & Words. A game may belong to several categories; empty categories are hidden in the app.
 
-**Prototype** = tested rules and Kotlin logic in [`game-lab/`](../../game-lab/README.md) with a design in [`docs/games/`](../games/). **Candidate** = idea only; each has a prototype issue, except #62 candidates awaiting owner acceptance ([research](strategy-and-speed-candidates.md)).
+**Prototype** = tested rules and Kotlin logic in [`game-lab/`](../../game-lab/README.md) with a design in [`docs/games/`](../games/). **Candidate** = idea only; each has a prototype issue. #62 candidates without one were held back ([research](strategy-and-speed-candidates.md)).
 
 | Category | Primary games | Also appears | Gap |
 |---|---|---|---|
@@ -32,12 +32,12 @@ Categories: Cards; Acting & Guessing; Bluff & Deduction; Speed & Reaction; Dice 
 | Ridiculous Court | Social & Creative | Humorous accusations, defence and a group verdict | Candidate |
 | Broken Picture | Social & Creative | Draw/guess chain where each player sees only the previous item | Candidate |
 | Word Categories | Trivia & Words | Name a word for each category starting with a random letter; inspired by Esm-o Famil / Stadt Land Fluss | Candidate |
-| Code Crackers | Strategy & Logic, Bluff & Deduction | Teams deduce a secret code from exact/close clues; inspired by Bulls and Cows | Candidate (#62), [research](strategy-and-speed-candidates.md) |
-| Last Pebble | Strategy & Logic | Take 1–3 from a pile; last take loses; variant boards; inspired by Nim | Candidate (#62), [research](strategy-and-speed-candidates.md) |
-| Fence Off | Strategy & Logic | Draw lines, close boxes, most boxes wins; inspired by Dots and Boxes | Candidate (#62), [research](strategy-and-speed-candidates.md) |
-| Only If I Say | Speed & Reaction, Social & Creative | Phone calls actions; obey only with the round's magic phrase; inspired by Simon Says | Candidate (#62), [research](strategy-and-speed-candidates.md) |
-| Twin Spot | Speed & Reaction, Cards | Tap your zone when a card matches the last; call-out mode; inspired by Snap | Candidate (#62), [research](strategy-and-speed-candidates.md) |
-| Buzz Count | Speed & Reaction, Trivia & Words | Count around the circle, replacing numbers by escalating rules; inspired by Fizz buzz | Candidate (#62), [research](strategy-and-speed-candidates.md) |
+| Code Crackers | Strategy & Logic, Bluff & Deduction | Teams deduce a secret code from exact/close clues; inspired by Bulls and Cows | Candidate (#67), [research](strategy-and-speed-candidates.md) |
+| Last Pebble | Strategy & Logic | Take 1–3 from a pile; last take loses; variant boards; inspired by Nim | Candidate (#69), [research](strategy-and-speed-candidates.md) |
+| Fence Off | Strategy & Logic | Draw lines, close boxes, most boxes wins; inspired by Dots and Boxes | Held back (#62), [research](strategy-and-speed-candidates.md) |
+| Only If I Say | Speed & Reaction, Social & Creative | Phone calls actions; obey only with the round's magic phrase; inspired by Simon Says | Candidate (#68), [research](strategy-and-speed-candidates.md) |
+| Twin Spot | Speed & Reaction, Cards | Tap your zone when a card matches the last; call-out mode; inspired by Snap | Candidate (#70), [research](strategy-and-speed-candidates.md) |
+| Buzz Count | Speed & Reaction, Trivia & Words | Count around the circle, replacing numbers by escalating rules; inspired by Fizz buzz | Held back (#62), [research](strategy-and-speed-candidates.md) |
 
 Every game needs original or cleared names, rules text, artwork and content. No drinking or wagering mechanics; use points or lives. English content only for V1.
 

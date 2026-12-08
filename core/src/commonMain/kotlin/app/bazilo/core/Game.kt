@@ -52,9 +52,17 @@ data class GameMetadata(
 
 @Serializable
 sealed interface SettingValue {
-    @Serializable @SerialName("int") data class IntValue(val value: Int) : SettingValue
-    @Serializable @SerialName("choice") data class Choice(val value: String) : SettingValue
-    @Serializable @SerialName("toggle") data class Toggle(val value: Boolean) : SettingValue
+    @Serializable
+    @SerialName("int")
+    data class IntValue(val value: Int) : SettingValue
+
+    @Serializable
+    @SerialName("choice")
+    data class Choice(val value: String) : SettingValue
+
+    @Serializable
+    @SerialName("toggle")
+    data class Toggle(val value: Boolean) : SettingValue
 }
 typealias Settings = Map<String, SettingValue>
 

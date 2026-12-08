@@ -46,6 +46,7 @@ internal fun RouteScreen(
             ),
             topBar = { BaziloTopBar("Home", onSettings = { nav.push(Route.Settings) }) },
         )
+
         Route.Explore -> Placeholder(
             "Explore",
             links = listOf(
@@ -54,6 +55,7 @@ internal fun RouteScreen(
                 "Game details" to { nav.push(Route.GameDetails(SAMPLE_GAME)) },
             ),
         )
+
         Route.Party -> Placeholder(
             "Party",
             links = listOf(
@@ -62,6 +64,7 @@ internal fun RouteScreen(
                 "Resume" to { nav.push(Route.Resume(SAMPLE_SESSION)) },
             ),
         )
+
         Route.Library -> Placeholder(
             "Library",
             links = listOf(
@@ -69,30 +72,37 @@ internal fun RouteScreen(
                 "Resume" to { nav.push(Route.Resume(SAMPLE_SESSION)) },
             ),
         )
+
         Route.Settings -> Placeholder("Settings", onBack = back, content = settingsContent)
+
         is Route.Category -> Placeholder(
             "Category",
             "categoryId: ${route.categoryId}",
             onBack = back,
             links = listOf("Game details" to { nav.push(Route.GameDetails(SAMPLE_GAME)) }),
         )
+
         is Route.Search -> Placeholder(
             "Search",
             "query: \"${route.query}\"",
             onBack = back,
             links = listOf("Filters" to { nav.push(Route.Filters) }),
         )
+
         Route.Filters -> Placeholder("Filters", onBack = back)
+
         Route.Finder -> Placeholder(
             "Game finder",
             onBack = back,
             links = listOf("Recommendations" to { nav.push(Route.Recommendations) }),
         )
+
         Route.Recommendations -> Placeholder(
             "Recommendations",
             onBack = back,
             links = listOf("Game details" to { nav.push(Route.GameDetails(SAMPLE_GAME)) }),
         )
+
         is Route.GameDetails -> GameScreen(registry, route.gameId, back) {
             Placeholder(
                 "Game details",
@@ -104,6 +114,7 @@ internal fun RouteScreen(
                 ),
             )
         }
+
         is Route.Instructions -> GameScreen(registry, route.gameId, back) {
             Placeholder(
                 "Instructions",
@@ -112,6 +123,7 @@ internal fun RouteScreen(
                 links = if (route.fromPause) emptyList() else listOf("Set up" to { nav.push(Route.Setup(route.gameId)) }),
             )
         }
+
         is Route.Setup -> GameScreen(registry, route.gameId, back) {
             Placeholder(
                 "Game setup",
@@ -124,8 +136,11 @@ internal fun RouteScreen(
                 ),
             )
         }
+
         is Route.Players -> PlayersOrTeams("Players", route.gameId, registry, back)
+
         is Route.Teams -> PlayersOrTeams("Teams", route.gameId, registry, back)
+
         is Route.Gameplay -> {
             InterceptBack(back)
             Placeholder(
@@ -138,6 +153,7 @@ internal fun RouteScreen(
                 ),
             )
         }
+
         is Route.Pause -> Placeholder(
             "Paused",
             "sessionId: ${route.sessionId}",
@@ -146,6 +162,7 @@ internal fun RouteScreen(
                 "Exit to Home" to { nav.leaveGame(BaziloDestination.Home) },
             ),
         )
+
         is Route.Results -> Placeholder(
             "Results",
             "resultId: ${route.resultId}",
@@ -155,6 +172,7 @@ internal fun RouteScreen(
                 "Home" to { nav.leaveGame(BaziloDestination.Home) },
             ),
         )
+
         is Route.Resume -> Placeholder(
             "Resume game",
             "sessionId: ${route.sessionId}",

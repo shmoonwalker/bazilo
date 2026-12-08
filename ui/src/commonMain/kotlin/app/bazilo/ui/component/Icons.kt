@@ -63,10 +63,12 @@ private fun DrawScope.drawBaziloIcon(icon: BaziloIcon, color: Color, strokeUnits
                 drawPath(path { moveTo(4f, 11f); lineTo(12f, 4f); lineTo(20f, 11f) }, color, style = stroke)
                 drawPath(path { moveTo(7f, 10.5f); lineTo(7f, 20f); lineTo(17f, 20f); lineTo(17f, 10.5f) }, color, style = stroke)
             }
+
             BaziloIcon.Explore -> {
                 drawCircle(color, radius = 5.5f, center = Offset(10.5f, 10.5f), style = stroke)
                 drawPath(path { moveTo(15f, 15f); lineTo(20.5f, 20.5f) }, color, style = stroke)
             }
+
             BaziloIcon.Party -> {
                 drawCircle(color, radius = 2.4f, center = Offset(8.5f, 8f), style = stroke)
                 drawPath(
@@ -89,6 +91,7 @@ private fun DrawScope.drawBaziloIcon(icon: BaziloIcon, color: Color, strokeUnits
                     style = stroke,
                 )
             }
+
             BaziloIcon.Library -> {
                 drawPath(
                     path {
@@ -103,29 +106,35 @@ private fun DrawScope.drawBaziloIcon(icon: BaziloIcon, color: Color, strokeUnits
                     style = stroke,
                 )
             }
+
             BaziloIcon.Settings -> {
                 drawPath(path { moveTo(4f, 8f); lineTo(20f, 8f) }, color, style = stroke)
                 drawCircle(color, radius = 2.2f, center = Offset(9f, 8f), style = stroke)
                 drawPath(path { moveTo(4f, 16f); lineTo(20f, 16f) }, color, style = stroke)
                 drawCircle(color, radius = 2.2f, center = Offset(15f, 16f), style = stroke)
             }
+
             BaziloIcon.Check -> {
                 drawPath(path { moveTo(5f, 12.5f); lineTo(10f, 17.5f); lineTo(19f, 7f) }, color, style = stroke)
             }
+
             BaziloIcon.Close -> {
                 drawPath(path { moveTo(7f, 7f); lineTo(17f, 17f) }, color, style = stroke)
                 drawPath(path { moveTo(17f, 7f); lineTo(7f, 17f) }, color, style = stroke)
             }
+
             BaziloIcon.Warning -> {
                 drawPath(path { moveTo(12f, 3.5f); lineTo(21f, 20f); lineTo(3f, 20f); close() }, color, style = stroke)
                 drawPath(path { moveTo(12f, 9f); lineTo(12f, 14f) }, color, style = stroke)
                 drawCircle(color, radius = 0.9f, center = Offset(12f, 17f))
             }
+
             BaziloIcon.Error -> {
                 drawCircle(color, radius = 8f, center = Offset(12f, 12f), style = stroke)
                 drawPath(path { moveTo(9f, 9f); lineTo(15f, 15f) }, color, style = stroke)
                 drawPath(path { moveTo(15f, 9f); lineTo(9f, 15f) }, color, style = stroke)
             }
+
             BaziloIcon.Information -> {
                 drawCircle(color, radius = 8f, center = Offset(12f, 12f), style = stroke)
                 drawCircle(color, radius = 0.9f, center = Offset(12f, 8f))

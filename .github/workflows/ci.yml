@@ -31,7 +31,24 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :core:testAndroidHostTest :data:testAndroidHostTest :composeApp:testAndroidHostTest :androidApp:assembleDebug
+      - run: ./gradlew ktlintCheck
+      - run: ./gradlew :core:testAndroidHostTest :data:testAndroidHostTest :ui:testAndroidHostTest :composeApp:testAndroidHostTest :androidApp:assembleDebug
+      - id: kotlinc
+        uses: actions/cache@v4
+        with:
+          path: ~/kotlinc-2.5.0
+          key: kotlin-compiler-2.5.0
+      - name: Download Kotlin 2.5.0 CLI for game-lab
+        if: steps.kotlinc.outputs.cache-hit != 'true'
+        run: |
+          base=https://github.com/JetBrains/kotlin/releases/download/v2.5.0
+          curl -fsSLO "$base/kotlin-compiler-2.5.0.zip"
+          # Same hash as game-lab/README.md.
+          echo "eed3e0c994d7588d27f74e80c5623a97118006d78ed2c5bb756af97903815a27  kotlin-compiler-2.5.0.zip" | sha256sum -c -
+          unzip -q kotlin-compiler-2.5.0.zip -d ~/kotlinc-2.5.0
+          rm kotlin-compiler-2.5.0.zip
+      - name: game-lab host tests
+        run: KOTLIN_HOME="$HOME/kotlinc-2.5.0/kotlinc" game-lab/test.sh
       - uses: actions/upload-artifact@v4
         with:
           name: bazilo-debug-apk

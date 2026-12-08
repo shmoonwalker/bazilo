@@ -4,12 +4,12 @@ import app.bazilo.games.codecrackers.CodeCrackers
 import app.bazilo.games.codecrackers.CodeSource
 import app.bazilo.games.codecrackers.Config
 import app.bazilo.games.codecrackers.Phase
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
-import kotlinx.coroutines.test.runTest
 import app.bazilo.games.codecrackers.Difficulty as CrackersDifficulty
 import app.bazilo.games.codecrackers.Player as CrackersPlayer
 
@@ -105,6 +105,7 @@ private data class CodeCrackersSession(
                     CodeCrackersSession(game.setCode(setter, code))
                 }
             }
+
             Phase.GUESSING -> {
                 val side = requireNotNull(v.actorSideId)
                 // Prefer cracking with 1..n when that is the code; otherwise burn a safe miss then crack.
@@ -114,7 +115,9 @@ private data class CodeCrackersSession(
                 val guess = if (v.clueLog.isEmpty()) miss else crack
                 CodeCrackersSession(game.guess(side, guess))
             }
+
             Phase.ROUND_RESULT -> CodeCrackersSession(game.nextRound())
+
             Phase.FINISHED -> this
         }
     }

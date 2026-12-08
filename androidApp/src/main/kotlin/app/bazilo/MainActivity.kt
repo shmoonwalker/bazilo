@@ -9,6 +9,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContent { App(appContainer(this)) }
+        AdMobAdService.attach(this)
+        setContent { App(appContainer(this, AdMobAdService)) }
     }
 }

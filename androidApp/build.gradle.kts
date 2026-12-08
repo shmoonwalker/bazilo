@@ -38,4 +38,7 @@ android {
 dependencies {
     implementation(projects.composeApp)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.play.services.ads)
+    implementation(libs.ump)
+    implementation(libs.kotlinx.coroutines.core)
 }

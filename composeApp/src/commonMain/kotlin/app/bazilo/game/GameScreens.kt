@@ -322,9 +322,11 @@ internal fun ResultsScreen(app: AppContainer, nav: NavActions) {
     val summary = result.summary(active.setup)
     val m = active.definition.metadata
     val scope = rememberCoroutineScope()
-    fun leave(then: () -> Unit) = scope.launch {
-        app.flow.finish()
-        then()
+    var leaving by remember { mutableStateOf(false) }
+    fun leave(then: () -> Unit) {
+        if (leaving) return // a second tap or back press while an ad is up must not navigate twice
+        leaving = true
+        scope.launch { app.leaveResults(then) }
     }
     InterceptBack { leave(nav::back) }
     Placeholder("Results", m.name) {

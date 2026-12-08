@@ -1,5 +1,8 @@
 package app.bazilo
 
+import app.bazilo.ads.AdGate
+import app.bazilo.ads.AdService
+import app.bazilo.ads.NoOpAdService
 import app.bazilo.core.FavoritesService
 import app.bazilo.core.GameDefinition
 import app.bazilo.core.GameId
@@ -25,6 +28,8 @@ import app.bazilo.games.timebomb.TimeBombUi
 import app.bazilo.testgame.PracticeCounter
 import app.bazilo.testgame.PracticeCounterUi
 import app.bazilo.ui.game.GameUi
+import kotlin.coroutines.resume
+import kotlin.coroutines.suspendCoroutine
 import kotlin.time.Clock
 import kotlin.time.TimeSource
 
@@ -58,13 +63,13 @@ class AppContainer(
     games: List<BundledGame> = bundledGames,
     /** Editorial featured order for Home; unknown or unpublished IDs are skipped. */
     val featuredIds: List<GameId> = emptyList(),
+    /** Platform ads; only [leaveResults] can show one. */
+    adService: AdService = NoOpAdService,
+    /** Host monotonic foreground clock; shared by [flow], pause/checkpoint, ad pacing and timed game UIs. */
+    val nowMs: () -> Long = TimeSource.Monotonic.markNow().let { started -> { started.elapsedNow().inWholeMilliseconds } },
 ) {
     private val uis = games.associate { it.definition.metadata.id to it.ui }
     private val wallClockMs = { Clock.System.now().toEpochMilliseconds() }
-    private val started = TimeSource.Monotonic.markNow()
-
-    /** Host monotonic foreground clock; shared by [flow], pause/checkpoint and timed game UIs. */
-    val nowMs: () -> Long = { started.elapsedNow().inWholeMilliseconds }
     private val libraryStore = library
     private val partyStore = party
     private val sessionStore = session
@@ -76,8 +81,19 @@ class AppContainer(
     val history = HistoryService(library, registry, wallClockMs)
     val sessions = SessionService(session, registry, history, wallClockMs)
     val flow = GameFlow(sessions, nowMs = nowMs)
+    val ads = AdGate(adService, preferences, nowMs)
 
     fun ui(id: GameId): GameUi? = uis[id]
+
+    /**
+     * Leaving results (S13): may show a full-screen ad over the results, then clears the outcome and [then] navigates.
+     * The only ad call site. The outcome is cleared after the ad so the results screen stays put underneath it.
+     */
+    suspend fun leaveResults(then: () -> Unit) {
+        suspendCoroutine { done -> ads.afterResults { done.resume(Unit) } }
+        flow.finish()
+        then()
+    }
 
     /** Settings "Reset all local data" (J07); UI confirms first. */
     suspend fun resetLocalData() =
@@ -85,5 +101,5 @@ class AppContainer(
 }
 
 /** Build once per process: [BaziloStores] allows one live instance per file. */
-fun AppContainer(stores: BaziloStores) =
-    AppContainer(stores.preferences, stores.library, stores.party, stores.session)
+fun AppContainer(stores: BaziloStores, ads: AdService = NoOpAdService) =
+    AppContainer(stores.preferences, stores.library, stores.party, stores.session, adService = ads)

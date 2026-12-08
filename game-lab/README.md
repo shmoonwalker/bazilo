@@ -9,14 +9,14 @@ Four playable rule prototypes for [initial collection research](https://github.c
 
 ## Run the four host suites
 
-Use Bash, JDK 21, `curl`, `sha256sum` or `shasum`, and the unpacked [Kotlin CLI 2.2.21 distribution](https://github.com/JetBrains/kotlin/releases/tag/v2.2.21) (zip SHA-256 `a623871f1cd9c938946948b70ef9170879f0758043885bbd30c32f024e511714`). Point `KOTLIN_HOME` to its `kotlinc` directory containing `bin/` and `lib/`. From the repository root:
+Use Bash, JDK 21, `curl`, `sha256sum` or `shasum`, and the unpacked [Kotlin CLI 2.5.0 distribution](https://github.com/JetBrains/kotlin/releases/tag/v2.5.0) (zip SHA-256 `eed3e0c994d7588d27f74e80c5623a97118006d78ed2c5bb756af97903815a27`). Point `KOTLIN_HOME` to its `kotlinc` directory containing `bin/` and `lib/`. From the repository root:
 
 ```sh
 export KOTLIN_HOME=/absolute/path/to/kotlinc
 ./game-lab/test.sh
 ```
 
-`JAVA_HOME` should point to JDK 21 if this isn't the system default. The script compiles each game's source and tests separately with the distribution's serialization plugin, then runs its named suite. A failed assertion exits nonzero. Its only external library is Kotlinx Serialization JSON 1.9.0 and its core runtime, used to exercise real persistent state. First use downloads two checksum-pinned JVM jars from Maven Central into `BAZILO_TEST_CACHE` (default `~/.cache/bazilo-game-lab`, or under `XDG_CACHE_HOME`). Further runs need no network. These are **lab tool versions**, not proposed changes to the application's version catalog. No wrapper, Android/iOS SDK, signing keys or backend is needed.
+`JAVA_HOME` should point to JDK 21 if this isn't the system default. The script compiles each game's source and tests separately with the distribution's serialization plugin, then runs its named suite. A failed assertion exits nonzero. Its only external library is Kotlinx Serialization JSON 1.13.0 and its core runtime, used to exercise real persistent state. First use downloads two checksum-pinned JVM jars from Maven Central into `BAZILO_TEST_CACHE` (default `~/.cache/bazilo-game-lab`, or under `XDG_CACHE_HOME`). Further runs need no network. These are **lab tool versions**, not proposed changes to the application's version catalog; the Kotlin version matches the app's (`gradle/libs.versions.toml`). No wrapper, Android/iOS SDK, signing keys or backend is needed.
 
 ## Moving a reviewed candidate into the app
 

@@ -1,5 +1,7 @@
 package app.bazilo.games.outsider
 
+import kotlin.test.Test
+
 private fun rejected(action: () -> Unit) {
     try { action() } catch (_: IllegalArgumentException) { return }
     error("Expected an invalid action or checkpoint")
@@ -16,12 +18,13 @@ private fun Outsider.roundTrip(): Outsider {
 private fun configTests() {
     val c = Config(roster(3))
     listOf(c, c.copy(players = roster(10), clueLaps = 2, rounds = 5)).forEach { it.validate() }
-    listOf(c.copy(players = roster(2)), c.copy(players = roster(11)), c.copy(rounds = 0),
+    listOf(
+        c.copy(players = roster(2)), c.copy(players = roster(11)), c.copy(rounds = 0),
         c.copy(rounds = 6), c.copy(clueLaps = 0), c.copy(clueLaps = 3),
         c.copy(teams = listOf(emptyList())), c.copy(teams = listOf(listOf("p0", "p1"))),
         c.copy(players = roster(2) + Player("p0", "Third")), c.copy(players = roster(2) + Player("", "Third")),
         c.copy(players = roster(2) + Player("p2", "PLAYER 0")), c.copy(players = roster(2) + Player("p2", " ")),
-        c.copy(players = roster(2) + Player("p2", "a".repeat(49)))
+        c.copy(players = roster(2) + Player("p2", "a".repeat(49))),
     ).forEach { rejected { Outsider.start(it, 1) } }
     val mutable = roster(3).toMutableList()
     val game = Outsider.start(Config(mutable), 5)
@@ -29,9 +32,15 @@ private fun configTests() {
     check(game.publicView().players == roster(3))
     val deck = englishDeck()
     check(deck.map { it.word }.distinct().size == deck.size)
-    for (theme in Theme.values()) for (difficulty in Difficulty.values()) {
-        check(deck.count { it.theme == theme && it.difficulty == difficulty &&
-            it.language == "en" && it.classification == Classification.FAMILY } >= 5)
+    for (theme in Theme.values()) {
+        for (difficulty in Difficulty.values()) {
+            check(
+                deck.count {
+                    it.theme == theme && it.difficulty == difficulty &&
+                        it.language == "en" && it.classification == Classification.FAMILY
+                } >= 5,
+            )
+        }
     }
 }
 
@@ -84,8 +93,11 @@ private fun runRound(initial: Outsider, verdict: Verdict): Pair<Outsider, Deal> 
     val r = requireNotNull(v.result)
     check(r.verdict == verdict && r.outsider == deal.outsider && r.word == deal.word && r.tally.values.sum() == ids.size)
     for (id in ids) {
-        val expected = if (verdict == Verdict.CAUGHT) (if (id == deal.outsider) 0 else 1)
-            else (if (id == deal.outsider) 2 else 0)
+        val expected = if (verdict == Verdict.CAUGHT) {
+            (if (id == deal.outsider) 0 else 1)
+        } else {
+            (if (id == deal.outsider) 2 else 0)
+        }
         check(r.points[id] == expected && v.scores[id] == previous.getValue(id) + expected)
     }
     return game to deal
@@ -231,11 +243,15 @@ private fun v1CheckpointFixture() {
     check(p2.session.hideAndPass("p2").actor() == "p2")
 }
 
-fun main() {
-    v1CheckpointFixture()
-    configTests()
-    matches()
-    votePrivacyAndPlurality()
-    interruptions()
-    println("Outsider checks passed")
+/** The game-lab checks (docs/games/outsider/test-scenarios.md), one test per group. */
+class OutsiderRulesTest {
+    @Test fun v1Checkpoint() = v1CheckpointFixture()
+
+    @Test fun setupAndContent() = configTests()
+
+    @Test fun dealsProgressionAndScoring() = matches()
+
+    @Test fun branchIndependenceAndPrivacy() = votePrivacyAndPlurality()
+
+    @Test fun interruptionsAndInvalidSaves() = interruptions()
 }

@@ -21,7 +21,7 @@ Base package `app.bazilo`; Android `applicationId` `app.bazilo`. Targets: Androi
 | `:core` | Pure Kotlin: domain models, game contract, registry, catalogue/search/recommendation logic, services, repository interfaces | kotlinx-coroutines, kotlinx-serialization only | #13 (skeleton + one `commonTest` so CI has real test tasks) |
 | `:ui` | Compose theme from [design tokens](../design/design-tokens.json), shared components (#8), `GameUi` host contract | `:core` | #8 |
 | `:data` | Local persistence implementations of `:core` repository interfaces | `:core`, DataStore | first persisted feature (#10) |
-| `:games:<id>` | One per game: metadata, settings, engine (pure) + game screens | `:core`, `:ui` | M06, per game |
+| `:games:<id>` | One per game: metadata, settings, engine (pure) + game screens. `:games:outsider` is the first | `:core`, `:ui` | M06, per game (#51) |
 
 Why not fewer: `:core` without Compose/storage is what makes logic testable and keeps game engines from touching UI or files. `:ui` must be separate so game modules can use the design system without depending on `:composeApp`. `:data` isolates the storage library so `:core` tests use in-memory fakes. Why not more: no per-feature shell modules (Home/Explore/...) — the shell is small and one team; split later only if build times demand it.
 
@@ -136,19 +136,30 @@ interface GameUi {                       // in :ui (app.bazilo.ui.game), built i
     val gameId: GameId
     @Composable fun Cover(modifier: Modifier)   // artwork for details/cards; a composable, so a game may draw it or show a resource
     @Composable fun Play(session: GameSession, onChange: (GameSession) -> Unit, effects: GameEffects)
+    @Composable fun Results(session: GameSession) {}   // optional detail under the shared results (#51)
 }
 interface GameEffects { fun sound(cue: Cue); fun vibrate() }  // host skips what the player turned off (FR-12)
 ```
 Games own their gameplay screens and intermediate states; the shell owns setup, pause, results, resume, ads and persistence.
 
-Host behaviour (#41, `:composeApp` `app.bazilo.game`): `AppContainer` pairs each `GameDefinition` with its `GameUi` (`BundledGame`) and builds stores and services once per process. `GameFlow` holds the game in play for gameplay, pause and results; routes use the fixed ID `current` because there is one saved session. The game calls `onChange` after every move; the host keeps the new session, and the first `Completed` status saves the outcome and opens results. Checkpoints are written at start, on pause, on app background (lifecycle `ON_PAUSE`, which is iOS will-resign-active) and on completion. While `secretOnScreen()` is true, Android sets `FLAG_SECURE`; on background the host also draws a full-screen cover until the app is active again. Until real games are bundled, a test game ("Practice Counter", `app.bazilo.testgame`) is the only entry so the flow can be used.
+Host behaviour (#41, `:composeApp` `app.bazilo.game`): `AppContainer` pairs each `GameDefinition` with its `GameUi` (`BundledGame`) and builds stores and services once per process. `GameFlow` holds the game in play for gameplay, pause and results; routes use the fixed ID `current` because there is one saved session. The game calls `onChange` after every move; the host keeps the new session, and the first `Completed` status saves the outcome and opens results. Checkpoints are written at start, on pause, on app background (lifecycle `ON_PAUSE`, which is iOS will-resign-active) and on completion. While `secretOnScreen()` is true, Android sets `FLAG_SECURE`; on background the host also draws a full-screen cover until the app is active again. The test game ("Practice Counter", `app.bazilo.testgame`) is bundled only while no real game is; host tests construct it explicitly. A game may add detail under the shared results summary with the optional `GameUi.Results(session)` (Outsider shows the final round's reveal there, because the host opens results right after the last vote).
+
+### How to integrate a game
+Checklist used for Outsider (#51); copy `games/outsider` for #52–#54:
+1. `settings.gradle.kts`: `include(":games:<id>")`; copy `games/outsider/build.gradle.kts`, changing only the namespace (`app.bazilo.games.<id>`).
+2. `git mv game-lab/<id>/src/*` to `games/<id>/src/commonMain/kotlin/app/bazilo/games/<id>/` and `test/Tests.kt` to `commonTest` as `<Game>RulesTest.kt`; replace `main()` with a test class whose `@Test`s call the existing check functions. Run `./gradlew ktlintFormat`. Remove the game from `game-lab/test.sh`, `game-lab/README.md` and any `:core` test srcDir/plug test.
+3. `<Game>Game.kt`: an `object : GameDefinition` with metadata, instructions and `SettingSpec`s copied from the rulebook (defaults = the engine's defaults), `validate` only for rules the generic checks miss, `start` mapping `GameSetup` to the engine config (`seed.toInt()` if the engine takes an `Int`), `restore` = engine restore. A `GameSession` adapter holds the engine plus the private view on screen (never saved): `secretOnScreen()` = a private view is open; `pause` = engine pause, dropping it; `checkpoint` = engine checkpoint.
+4. `<Game>Ui.kt`: an `object : GameUi` with a decorative `Cover` and `Play` drawing every phase with `:ui` components and theme tokens only; the only place engine moves are called. Explicit pass gates before and hide buttons on private screens; headings, 48dp controls, scrolling for large text, text rather than colour.
+5. `<Game>GameTest.kt`: a full game through the adapter to `Completed`; pause, checkpoint and restore land on a covered gate; same seed, same game; invalid setups rejected by `validateSetup`; `GameRegistry` accepts the metadata.
+6. Register `BundledGame(<Game>Game, <Game>Ui)` in `realGames` (`AppContainer.kt`) and add `implementation(projects.games.<id>)` to `composeApp/build.gradle.kts`.
+7. CI: add one line to each gradle step in `.github/workflows/ci.yml`: `:games:<id>:testAndroidHostTest` and `:games:<id>:iosSimulatorArm64Test`. Catalogue status in `docs/research/game-catalogue.md`: "Integrated (#n)".
 
 ## 4. Game registry
 Static, compile-time list assembled in `:composeApp`:
 
 ```kotlin
 val bundledGames: List<BundledGame> = listOf(
-    BundledGame(OutsiderDefinition, OutsiderUi),
+    BundledGame(OutsiderGame, OutsiderUi),
     // one line per game module
 )
 class GameRegistry(definitions: List<GameDefinition>) {  // :core
@@ -222,7 +233,7 @@ Alternatives considered:
 ## 7. Validation against representative games
 | Game | Needs | How the plug covers it | Notes |
 |---|---|---|---|
-| Outsider (prototype) | Secret word per player, private role and ballot handoffs, voting | `openPrivate`/`cover` inside the game UI; `secretOnScreen` while a role or ballot is open; checkpoint restores to the pass gate | English word content bundled in the module |
+| Outsider (`:games:outsider`) | Secret word per player, private role and ballot handoffs, voting | `openPrivate`/`cover` inside the game UI; `secretOnScreen` while a role or ballot is open; checkpoint restores to the pass gate | English word content bundled in the module |
 | Time Bomb (prototype) | Hidden random fuse, passing under pressure, backgrounding | Fuse derived from the seed; `nowMs` passed in; `pause` freezes the fuse; checkpoint pauses first | Must not leak remaining time in the UI |
 | Pantomime (prototype) | Teams, rounds, private scene, turn timer, scores | Team rules in metadata, `PartyService.balance`; `secretOnScreen` during the private phase; `Ranking` result | |
 | Bussen (prototype) | Cards dealt from a seed, private hand handoffs, pyramid scoring | Deck shuffled from the seed; covered step between players; `Ranking` result | No drinking or wagering; points only |

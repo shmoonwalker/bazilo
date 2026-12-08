@@ -52,3 +52,13 @@ User decisions on the open architecture and product questions:
 - Language: English only.
 - Pricing: free with ads. Allowed formats: a full-screen ad between games (after results, frequency-capped) and optional rewarded ads. No banners and no paid "remove ads" for now. Never during gameplay, setup, pause or secret phases; offline shows no ads and blocks nothing. Requires consent where legally needed, a privacy policy and store privacy declarations. This replaces the earlier "no personal data transmission" stance only for the ad SDK.
 - Manual dependency injection and the module plan in the architecture doc are adopted as proposed.
+
+## Ads — 2026-12-08
+
+Research: [ads](../research/ads.md).
+- Audience 13+, teen-safe base content, no adult packs in V1; not in Play Families or the Apple Kids category; ad content rating capped at T.
+- Google AdMob only (no mediation in V1) with the Google UMP SDK for EEA/UK/Swiss consent; refusing consent still allows play with non-personalised or limited ads.
+- No iOS App Tracking Transparency prompt in V1.
+- Full-screen ad after results only: at most every 2nd finished game, at least 4 minutes apart, never in the first session or on cold start.
+- Rewarded ads postponed until there is bonus content worth unlocking (planned: a 24-hour unlock). V1 ships full-screen ads only.
+- A developer website on our own domain is required (privacy policy, `app-ads.txt`).

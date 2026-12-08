@@ -259,18 +259,17 @@ Notes:
 CI ([ci-cd plan](../deployment/ci-cd.md)) runs all `commonTest` tasks on Linux and iOS simulator tests on macOS.
 
 ## 9. Ads (decided 2026-12-08)
-- Formats: a full-screen ad after a game's results (frequency-capped) and optional rewarded ads. Never during gameplay, setup, pause or secret phases; no banners.
+- Formats: a full-screen ad after a game's results: at most every 2nd finished game, at least 4 minutes apart, never in the first session or on cold start. Never during gameplay, setup, pause or secret phases; no banners. Rewarded ads come after V1. Details and sources: [ads research](../research/ads.md).
 - Offline: no ad loads, no error is shown, nothing is blocked. Ads are the only network use in V1.
-- Boundary: an `AdService` interface in `:core` (for example `showAfterGameIfDue()`, `showRewarded(): Boolean`), implemented per platform in `:androidApp` and `iosApp` with the chosen ad SDK; a no-op fake in tests. Game modules never see ads.
-- Compliance: consent form where required (EEA/UK), iOS App Tracking Transparency or non-personalized ads, a privacy policy, Google Play Data safety and App Store privacy labels, and family-safe ad content settings.
+- SDK: Google Mobile Ads (AdMob) with the Google UMP SDK for consent; no mediation in V1. iOS via Swift Package Manager.
+- Boundary: an `AdService` interface in `:core` (for example `showAfterGameIfDue()`), implemented per platform in `:androidApp` and `iosApp`; a no-op fake in tests. Game modules never see ads.
+- Compliance: UMP consent form where required (EEA/UK/Switzerland) with a privacy-options entry in Settings; no iOS tracking prompt (non-IDFA ads); audience 13+ with ad content capped at T; a privacy policy and `app-ads.txt` on our own domain; Google Play Data safety and App Store privacy labels.
 
 ## 10. Not built in V1
 Backend, accounts or cloud sync, analytics SDKs, network use other than ads, dynamic/downloadable game plugins or reflection-based discovery, local/online multiplayer rooms, permanent saved groups, detailed statistics, save-state migrations, DI framework, database engine, languages other than English. Consistent with requirements "Out of scope".
 
 ## 11. Decisions and open questions
-Decided 2026-12-08 (see [decisions](../product/decisions.md)): DataStore + JSON files; manual DI; the module plan above; mood removed; incompatible saves discarded with an explanation; Android 8.0 / iOS 16; the six-handle game plug; English only; free with ads.
+Decided 2026-12-08 (see [decisions](../product/decisions.md)): DataStore + JSON files; manual DI; the module plan above; mood removed; incompatible saves discarded with an explanation; Android 8.0 / iOS 16; the six-handle game plug; English only; free with ads (AdMob + UMP, full-screen only in V1, audience 13+).
 
 Still open:
-1. What rewarded ads unlock (for example an extra content pack or a hint).
-2. Which ad SDK (Google Mobile Ads proposed) — decide in the ads issue.
-3. Does restarting from pause count as a new history start (proposed: yes, updates the timestamp, never duplicates)?
+1. Does restarting from pause count as a new history start (proposed: yes, updates the timestamp, never duplicates)?

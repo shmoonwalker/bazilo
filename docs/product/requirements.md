@@ -40,7 +40,7 @@ Cold launch within 3 s, catalogue within 500 ms after init, search within 300 ms
 All 15 requirements accepted; 4–6 polished games proposed, exact lineup TBD; offline tests, interruption recovery, accessibility, Android/iOS builds, group playtesting and licensing/privacy/store review complete. No known blocking defects. Proposed playtest goals: simple game starts within 30 seconds; 90% start unaided; 80% understand rules; 70% willing to play again; satisfaction 4/5. These are targets, not measured outcomes.
 
 ## Language and monetization
-English only for V1. Free with ads: a full-screen ad may appear after a game's results (frequency-capped) and players may choose to watch an optional rewarded ad. Never during gameplay, setup, pause or private (secret) phases. Offline, no ads load and nothing is blocked. Ads require a consent flow where legally needed, a privacy policy and store privacy declarations.
+English only for V1. Free with ads: a full-screen ad may appear after a game's results (at most every 2nd finished game, at least 4 minutes apart, never in the first session). Optional rewarded ads are planned after V1, once there is bonus content to unlock. Never during gameplay, setup, pause or private (secret) phases. Offline, no ads load and nothing is blocked. Ads require a consent flow where legally needed, a privacy policy and store privacy declarations.
 
 ## Out of scope
 Accounts, cloud sync, permanent saved groups, online/local multiplayer rooms, remote matchmaking, tournaments, user-created packs, advanced statistics, additional languages and backend infrastructure. No real-money wagering or explicit drinking challenges; use points/lives instead.

@@ -39,6 +39,16 @@ flowchart TD
 
 Rules: `:core` depends on no other project module. Games never depend on each other, `:data` or `:composeApp`. Only `:composeApp` sees every module; `:androidApp` only hosts it.
 
+### Navigation (#38)
+**Decision:** JetBrains Navigation 3 for Compose Multiplatform, `org.jetbrains.androidx.navigation3:navigation3-ui` **1.2.0** (stable), in `:composeApp` (`app.bazilo.navigation`).
+- Routes are one `@Serializable sealed interface Route` matching the [route contract](../design/information-architecture.md#route-contract-logical-identifiers-not-library-choice). Parameters are stable IDs stored as `String`s, so an unknown or malformed game ID reaches the screen and shows "This game isn't available" with a back action.
+- The app owns the state: an immutable `NavState` with one back stack per tab. Tab switching, reselect-to-root, back (gameplay opens pause; another tab's root goes to Home) and tab visibility are pure functions with host tests. `NavDisplay` shows Home's stack plus the selected tab's stack, which is the library's multiple-back-stacks pattern. Every tab's entries stay decorated, so each tab keeps its saved UI state. The state is saved as JSON through `rememberSaveable`.
+- Gameplay registers its own `NavigationBackHandler`, so Android back and iOS swipe-back open pause instead of previewing a pop.
+
+Evidence (2026-12-08): Maven Central lists `navigation3-ui` 1.2.0 as the latest stable. Its metadata depends on `androidx.navigation3:navigation3-runtime` 1.2.0 and `navigationevent-compose` 1.1.0, the same `navigationevent-compose` version that Compose Multiplatform `ui` 1.13.0 uses. The 1.2.0 sources have an `iosMain` `NavDisplay` with iOS-style transitions and an edge-swipe predictive pop. They also have `NavDisplay(entries, onBack)` plus `rememberDecoratedNavEntries` for multiple back stacks; the Android Navigation 3 docs (via Context7) show the same per-tab pattern.
+
+Rejected: `org.jetbrains.androidx.navigation:navigation-compose` 2.10.0 (stable, type-safe `@Serializable` routes). It works, but its per-tab stacks rely on `saveState`/`restoreState` inside the `NavController`, which is hard to unit test, and special back cases need controller callbacks. With Navigation 3, the back stack is plain state that the app already controls.
+
 ## 2. Layering
 | Layer | Lives in | Responsibility | Platform-free? |
 |---|---|---|---|

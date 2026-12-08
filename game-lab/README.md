@@ -2,11 +2,10 @@
 
 Playable rule prototypes for [initial collection research](https://github.com/shmoonwalker/bazilo/issues/18), not a launch decision or a mobile application. Start with a rulebook; its companion state machine describes the Kotlin boundary and its test scenarios distinguish automated checks from device and group playtests.
 
-- [Bussen](../docs/games/bussen/game-design.md) — predict cards, resolve shared pyramid matches, then ride a personal bonus route.
 - [Only If I Say](../docs/games/only-if-i-say/game-design.md) — phone calls actions; obey only with the round’s magic phrase; marks instead of elimination.
 - [Code Crackers](../docs/games/code-crackers/game-design.md) — rotating setter, shared exact/close clue log, optional app-set co-op code.
 
-Integrated games live in `games/<id>` (Outsider: [`games/outsider`](../games/outsider), Time Bomb: [`games/time-bomb`](../games/time-bomb), Pantomime: [`games/pantomime`](../games/pantomime)).
+Integrated games live in `games/<id>` (Outsider: [`games/outsider`](../games/outsider), Time Bomb: [`games/time-bomb`](../games/time-bomb), Pantomime: [`games/pantomime`](../games/pantomime), Bussen: [`games/bussen`](../games/bussen)).
 
 ## Run the host suites
 

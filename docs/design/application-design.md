@@ -1,7 +1,7 @@
 # Application design brief
 
 ## Brand
-Bazilo, inspired by Persian bazi (play). Tagline proposal: One phone. Everyone plays. Playful modern, expressive rather than childish. Proposed violet/pink accents, lavender light surfaces and deep purple dark surfaces. Logo, icon, typography and accessible palette remain open. No Figma requirement: mockups and Compose prototypes are acceptable.
+Bazilo, inspired by Persian bazi (play). Approved tagline: The best stories happen between turns. Playful modern, expressive rather than childish. Final identity, palette and typography: [brand identity](brand-identity.md); final logo and app icon: [Good Company](logo-exploration/README.md). No Figma requirement: mockups and Compose prototypes are acceptable.
 
 ## Information architecture (proposed)
 Home: featured, quick finder, recent, resume, settings.

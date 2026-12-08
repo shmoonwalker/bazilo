@@ -21,7 +21,7 @@ P0 = foundation; P1 = still required for V1, after foundation.
 | FR-11 | P0 | All core features and bundled games work offline | Airplane-mode launch, discovery, setup, play and save succeed |
 | FR-12 | P1 | Global sound and vibration controls; local persistence | Disabled effects stop; essential cues have visual alternatives |
 | FR-13 | P0 | Pause/resume, restart, exit, safe checkpoints, background handling | Restore players, settings, score and round; protect secrets; confirm destructive actions |
-| FR-14 | P1 | Offline rule-based recommendations by count, duration, mood, format, difficulty; surprise option | Hard constraints never violated; explain matches and no-result alternatives |
+| FR-14 | P1 | Offline rule-based recommendations by count, duration, format, difficulty; surprise option | Hard constraints never violated; explain matches and no-result alternatives |
 | FR-15 | P1 | Light, dark and system theme; persistent selection | Theme changes preserve navigation and game state |
 
 ## Shared gameplay
@@ -31,13 +31,16 @@ Discover → details → optional instructions → setup → gameplay → result
 Stable ID, name, short/full description, artwork, categories, tags, minimum/maximum/recommended players, duration, difficulty, format, interaction mode, instructions, settings, content classification, cultural origin if applicable, state version and resume capability.
 
 ## Data
-Bundle game definitions and assets. Persist preferences, favorites, history, current group/teams and active session locally. No unnecessary permissions or personal data transmission. Provide local reset and history clearing.
+Bundle game definitions and assets. Persist preferences, favorites, history, current group/teams and active session locally. No unnecessary permissions. No personal data transmission except by the ad SDK, only as the user's consent allows (see Monetization). Provide local reset and history clearing.
 
 ## Quality targets (proposed)
 Cold launch within 3 s, catalogue within 500 ms after init, search within 300 ms, smooth animations where practical. Accessible controls, contrast, scalable text, reduced motion, non-color cues, alternatives to gestures/audio. Support Android/iOS phone sizes; OS minimums TBD. Independent game logic tests and physical-device verification.
 
 ## Release gate
 All 15 requirements accepted; 4–6 polished games proposed, exact lineup TBD; offline tests, interruption recovery, accessibility, Android/iOS builds, group playtesting and licensing/privacy/store review complete. No known blocking defects. Proposed playtest goals: simple game starts within 30 seconds; 90% start unaided; 80% understand rules; 70% willing to play again; satisfaction 4/5. These are targets, not measured outcomes.
+
+## Language and monetization
+English only for V1. Free with ads: a full-screen ad may appear after a game's results (frequency-capped) and players may choose to watch an optional rewarded ad. Never during gameplay, setup, pause or private (secret) phases. Offline, no ads load and nothing is blocked. Ads require a consent flow where legally needed, a privacy policy and store privacy declarations.
 
 ## Out of scope
 Accounts, cloud sync, permanent saved groups, online/local multiplayer rooms, remote matchmaking, tournaments, user-created packs, advanced statistics, additional languages and backend infrastructure. No real-money wagering or explicit drinking challenges; use points/lives instead.

@@ -19,9 +19,9 @@ Issue #2 implementation baseline. All layouts remain subject to the selected vis
 | S13 | Results / focused | Outcome, scores/winners if relevant, replay, another game, home | Completed, tie, cooperative/no-score outcome; FR-13 |
 | S14 | Party / tab | Current roster, team summary, active game, reset group | Empty, populated, active session; FR-07,08,13 |
 | S15 | Library / tab | Favorites, recently played, resume shortcut if applicable, clear history | Empty, populated; FR-09,10,13 |
-| S16 | Game finder / focused | Group size required or prefilled, optional time/mood/format/difficulty, surprise action | Default, incomplete, valid; FR-14 |
+| S16 | Game finder / focused | Group size required or prefilled, optional time/format/difficulty, surprise action | Default, incomplete, valid; FR-14 |
 | S17 | Recommendations / focused | Ranked compatible cards, reasons, edit preferences | Matches, no exact match, no compatible games; FR-14 |
-| S18 | Settings / focused | Light/dark/system, sound, vibration, clear history/reset local data, app info | Persisted values, destructive confirmation; FR-12,15 |
+| S18 | Settings / focused | Light/dark/system, sound, vibration, privacy and ad choices, clear history/reset local data, app info | Persisted values, destructive confirmation; FR-12,15 |
 
 S03/S04 may share Explore list implementation; S05/S07/S09/S12 presentation can adapt by device. IDs are design references, not a requirement for separate Kotlin classes.
 

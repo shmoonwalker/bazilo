@@ -10,13 +10,16 @@
 - Private repository; GitHub as primary project workspace.
 - No AGENTS.md or CONTRIBUTING.md needed; Figma optional, not required.
 - Plan CI/CD now; activate build workflows when Gradle project exists; add store distribution when credentials and builds are ready.
+- Home, Explore, Party, Library navigation (issue #2).
+- Logo and app icon: Good Company (issue #6). Tagline: "The best stories happen between turns." (2026-12-08); the brand may also be used without it.
+- Catalogue shape: a few games in each category; the lineup can grow or shrink without app changes.
+- English only for V1. Free with ads (see 2026-12-08 entry).
+- Android 8.0 (API 26) and iOS 16 minimums. Package and IDs `app.bazilo` (store signing IDs still to register).
 
 ## Proposed / pending
-- Home, Explore, Party, Library navigation.
-- Final logo and app icon remain scoped to issue #6; the visual identity, light/dark palettes and typography are finalized in the brand identity specification.
 - 4–6 launch games; final lineup, mechanics and player ranges TBD.
 - One active saved session; 20 unique recent games.
-- Local persistence library, OS minimums, signing IDs, language and pricing TBD.
+- Store signing setup (issues #20, #21); what rewarded ads unlock; ad SDK choice.
 - Trademark/domain clearance, store compliance and commercial validation pending.
 
 Record new decisions here with rationale and date.
@@ -25,14 +28,26 @@ Record new decisions here with rationale and date.
 
 - The user selected **Option D — Character Driven** after reviewing the interactive brand exploration.
 - Use expressive abstract companions, plum/pink/lavender colors, soft asymmetric shapes and a welcoming, non-childish voice as the direction for further refinement.
-- The user subsequently requested finalization as the official identity. The approved visual system is specified in [brand identity](../design/brand-identity.md) and [design tokens](../design/design-tokens.json). This does not initialize production implementation. Final logo and app icon remain scoped to issue #6.
+- The user subsequently requested finalization as the official identity. The approved visual system is specified in [brand identity](../design/brand-identity.md) and [design tokens](../design/design-tokens.json). This does not initialize production implementation. Final logo and app icon were scoped to issue #6, since completed (Good Company).
 - Keep the other five exploration concepts available for reference. See [brand exploration](../design/brand-exploration.md).
 
-## Proposed application architecture — 2026-12-07
+## Application architecture — proposed 2026-12-07, approved 2026-12-08
 
-Proposed in issue #16; awaiting user approval. See [application architecture](../architecture/application-architecture.md).
+Issue #16. See [application architecture](../architecture/application-architecture.md).
 - Modules: `:androidApp` (Android entry point, required by AGP 9), `:composeApp` and pure-Kotlin `:core` at #13; `:ui` (design system, #8), `:data` (persistence) and one `:games:<id>` per game added when needed. Base package and Android applicationId `app.bazilo`.
-- Games are pure state-machine engines behind one contract, registered in a static compile-time list; no reflection or dynamic loading.
+- Games are independent modules behind one contract (the game plug below), registered in a static compile-time list; no reflection or dynamic loading.
 - Persistence: kotlinx-serialization JSON with typed androidx DataStore, one file per concern (preferences, library, party, session). Rationale: data is tiny; SQLDelight/Room add schema and codegen without benefit.
 - DI: manual constructor injection via one app container; no DI framework. Rationale: ~10 objects; keeps startup and tests simple.
 - Incompatible saved state (changed `stateVersion`) is discarded with explanation; no migrations in V1.
+- Game plug (2026-12-08): each game is an immutable session object with its own move functions, started from the setup and a seed, saved as a versioned private JSON checkpoint (the style of the `game-lab/` prototypes). The shell uses only six standard handles; see the architecture doc. Chosen over a single shared state/action engine so very different future games fit without changing the shell.
+
+## V1 decisions — 2026-12-08
+
+User decisions on the open architecture and product questions:
+- Storage: small JSON files with androidx DataStore, one file per concern. A database can be added later if needed.
+- Mood removed from the game finder (FR-14): it adds per-game data for little benefit with a small catalogue. Can be reintroduced later.
+- A paused game whose save format changed in an app update is discarded with an explanation; no per-game save migrations in V1.
+- OS minimums: Android 8.0 (API 26), iOS 16.
+- Language: English only.
+- Pricing: free with ads. Allowed formats: a full-screen ad between games (after results, frequency-capped) and optional rewarded ads. No banners and no paid "remove ads" for now. Never during gameplay, setup, pause or secret phases; offline shows no ads and blocks nothing. Requires consent where legally needed, a privacy policy and store privacy declarations. This replaces the earlier "no personal data transmission" stance only for the ad SDK.
+- Manual dependency injection and the module plan in the architecture doc are adopted as proposed.

@@ -3,5 +3,5 @@ BUNDLE_ID=app.bazilo
 APP_NAME=Bazilo
 MARKETING_VERSION=0.1.0
 CURRENT_PROJECT_VERSION=1
-// Provisional minimum, pending the OS-minimums decision (docs/product/decisions.md).
-IPHONEOS_DEPLOYMENT_TARGET=15.0
+// Decided 2026-12-08 (docs/product/decisions.md).
+IPHONEOS_DEPLOYMENT_TARGET=16.0

@@ -21,7 +21,7 @@ fun App() {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text("Bazilo", style = MaterialTheme.typography.displayMedium)
-                Text("One phone. Everyone plays.", style = MaterialTheme.typography.titleMedium)
+                Text("The best stories happen between turns.", style = MaterialTheme.typography.titleMedium)
             }
         }
     }

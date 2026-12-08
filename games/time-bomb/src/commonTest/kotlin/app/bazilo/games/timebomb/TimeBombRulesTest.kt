@@ -1,6 +1,14 @@
 package app.bazilo.games.timebomb
 
-import kotlinx.serialization.json.*
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlin.test.Test
 
 private val base = Config(listOf(Player("a", "Ada"), Player("b", "Bo")), theme = Theme.EVERYDAY)
 private val teams = listOf(Team("x", "Comets", listOf("a", "b")), Team("y", "Moons", listOf("c", "d")))
@@ -18,10 +26,14 @@ private fun restored(g: TimeBomb, now: Long): TimeBomb {
 
 private fun setup() {
     val twelve = (1..12).map { Player("p$it", "Seat $it") }
-    val boundary = base.copy(players = twelve, rounds = 12,
-        teams = twelve.chunked(3).mapIndexed { i, ps -> Team("t$i", "Team $i", ps.map { it.id }) })
+    val boundary = base.copy(
+        players = twelve,
+        rounds = 12,
+        teams = twelve.chunked(3).mapIndexed { i, ps -> Team("t$i", "Team $i", ps.map { it.id }) },
+    )
     for (c in listOf(base.copy(rounds = 1), base, boundary, squad)) restored(TimeBomb.start(c, -1), 0)
-    val wrong = listOf(base.copy(players = emptyList()), base.copy(players = base.players.take(1)),
+    val wrong = listOf(
+        base.copy(players = emptyList()), base.copy(players = base.players.take(1)),
         base.copy(players = twelve + Player("p13", "Seat 13")), base.copy(rounds = 0), base.copy(rounds = 13),
         base.copy(players = base.players + Player("a", "Other")), base.copy(players = base.players + Player("z", "ADA")),
         base.copy(players = base.players + Player("", "Other")), base.copy(players = base.players + Player("z", "  ")),
@@ -31,7 +43,8 @@ private fun setup() {
         squad.copy(teams = listOf(teams.first(), teams.last().copy(id = "x"))),
         squad.copy(teams = listOf(teams.first(), teams.last().copy(name = "COMETS"))),
         squad.copy(teams = listOf(teams.first(), teams.last().copy(members = listOf("a", "d")))),
-        squad.copy(teams = listOf(teams.first(), teams.last().copy(members = listOf("c", "stranger")))))
+        squad.copy(teams = listOf(teams.first(), teams.last().copy(members = listOf("c", "stranger")))),
+    )
     wrong.forEach { rejected { TimeBomb.start(it, 0) } }
     val members = mutableListOf("a", "b")
     val players = squad.players.toMutableList()
@@ -123,13 +136,17 @@ private fun contentAndDraws() {
             card.id to fuse
         }
     }
-    for (theme in listOf(null) + Theme.values().toList()) for (difficulty in Difficulty.values()) for (pace in Pace.values()) {
-        val c = base.copy(theme = theme, difficulty = difficulty, pace = pace)
-        val result = sequence(c, 42)
-        check(result == sequence(c, 42) && result != sequence(c, -1))
-        val deckSize = if (theme == null) 12 else 4
-        val ids = result.map { it.first }
-        check(ids.chunked(deckSize).all { it.distinct().size == deckSize } && ids.zipWithNext().none { it.first == it.second })
+    for (theme in listOf(null) + Theme.values().toList()) {
+        for (difficulty in Difficulty.values()) {
+            for (pace in Pace.values()) {
+                val c = base.copy(theme = theme, difficulty = difficulty, pace = pace)
+                val result = sequence(c, 42)
+                check(result == sequence(c, 42) && result != sequence(c, -1))
+                val deckSize = if (theme == null) 12 else 4
+                val ids = result.map { it.first }
+                check(ids.chunked(deckSize).all { it.distinct().size == deckSize } && ids.zipWithNext().none { it.first == it.second })
+            }
+        }
     }
 }
 
@@ -176,7 +193,17 @@ private fun independentForks() {
     check(TimeBomb.restore(wireAtStart).view().phase == Phase.PAUSED)
 }
 
-fun main() {
-    setup(); timing(); teamGame(); contentAndDraws(); corruptSaves(); independentForks()
-    println("Time Bomb: all checks passed")
+/** The game-lab checks (docs/games/time-bomb/test-scenarios.md), one test per group. */
+class TimeBombRulesTest {
+    @Test fun setupAndBoundaries() = setup()
+
+    @Test fun timingPauseExpiryAndRestore() = timing()
+
+    @Test fun teamRelayAndScoring() = teamGame()
+
+    @Test fun contentAndDeterministicDraws() = contentAndDraws()
+
+    @Test fun corruptSavesRejected() = corruptSaves()
+
+    @Test fun branchIndependence() = independentForks()
 }

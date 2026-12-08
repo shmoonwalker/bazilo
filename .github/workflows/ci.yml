@@ -35,7 +35,7 @@ jobs:
       # One line per game module (#51-#54).
       - run: >
           ./gradlew :core:testAndroidHostTest :data:testAndroidHostTest :ui:testAndroidHostTest :composeApp:testAndroidHostTest :androidApp:assembleDebug
-          :games:outsider:testAndroidHostTest
+          :games:outsider:testAndroidHostTest :games:time-bomb:testAndroidHostTest
       - id: kotlinc
         uses: actions/cache@v6
         with:
@@ -75,7 +75,7 @@ jobs:
       # One line per game module (#51-#54).
       - run: >
           ./gradlew :core:iosSimulatorArm64Test :data:iosSimulatorArm64Test :composeApp:iosSimulatorArm64Test
-          :games:outsider:iosSimulatorArm64Test
+          :games:outsider:iosSimulatorArm64Test :games:time-bomb:iosSimulatorArm64Test
       - run: >
           xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug
           -sdk iphonesimulator -destination 'generic/platform=iOS Simulator'

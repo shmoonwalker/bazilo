@@ -13,7 +13,7 @@ Categories: Cards; Acting & Guessing; Bluff & Deduction; Speed & Reaction; Dice 
 | Acting & Guessing | Pantomime, Guess Me | | — |
 | Bluff & Deduction | Outsider, Hidden Treasure | Mäxchen, Code Crackers | — |
 | Speed & Reaction | Time Bomb, Only If I Say (prototype), Twin Spot, Buzz Count | | Twin Spot still a candidate; see [#62 candidates](strategy-and-speed-candidates.md) |
-| Dice & Luck | Mäxchen | Horse Race | No prototype yet |
+| Dice & Luck | Mäxchen (prototype) | Horse Race | — |
 | Strategy & Logic | Code Crackers (prototype), Last Pebble, Fence Off | | Second prototype needed; see [#62 candidates](strategy-and-speed-candidates.md) |
 | Social & Creative | Ridiculous Court, Broken Picture | Pantomime, Only If I Say (prototype) | No primary integrated game yet |
 | Trivia & Words | Word Categories | Outsider, Time Bomb, Buzz Count | No primary prototype yet |
@@ -28,7 +28,7 @@ Categories: Cards; Acting & Guessing; Bluff & Deduction; Speed & Reaction; Dice 
 | Horse Race | Cards, Dice & Luck | Card-driven race with picks and points, no betting | Candidate |
 | Guess Me | Acting & Guessing | Forehead guessing; tilt control with an accessible button alternative | Candidate |
 | Hidden Treasure | Bluff & Deduction | Teams bluff about who hides the object; inspired by Iranian Gol Ya Pooch | Candidate |
-| Mäxchen | Dice & Luck, Bluff & Deduction | Private dice roll, claim, believe or challenge; lives instead of drinking | Candidate |
+| Mäxchen | Dice & Luck, Bluff & Deduction | Private dice roll, claim, believe or challenge; lives instead of drinking | Prototype (#58), [design](../games/maexchen/game-design.md) |
 | Ridiculous Court | Social & Creative | Humorous accusations, defence and a group verdict | Candidate |
 | Broken Picture | Social & Creative | Draw/guess chain where each player sees only the previous item | Candidate |
 | Word Categories | Trivia & Words | Name a word for each category starting with a random letter; inspired by Esm-o Famil / Stadt Land Fluss | Candidate |

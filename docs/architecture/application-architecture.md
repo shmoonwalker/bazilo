@@ -47,7 +47,7 @@ Rules: `:core` depends on no other project module. Games never depend on each ot
 | Domain services & engines | `:core`, game engines | Rules, validation, session lifecycle, catalogue queries | Yes |
 | Repositories | interfaces in `:core`, impls in `:data` | Load/save typed local data | Interfaces yes; impls platform-file-backed |
 
-Direction is strictly downward. State holders take services via constructor; services take repository interfaces and a `Clock`. Engines take only their state, action and an injected `Random`. Everything except Compose code and `:data` impls compiles in `commonMain` and is tested in `commonTest`.
+Direction is strictly downward. State holders take services via constructor; services take repository interfaces and a `Clock`. Game sessions take only their own moves, a seed and the host's `nowMs`. Everything except Compose code and `:data` impls compiles in `commonMain` and is tested in `commonTest`.
 
 ## 3. Game module contract
 Each game exposes one `GameDefinition` (pure, `:core` types) and one `GameUi` (Compose, `:ui` contract). Sketches below are signatures only; names may change in #13.
@@ -111,7 +111,7 @@ interface GameSession {                  // immutable: every move returns a new 
     fun checkpoint(nowMs: Long): String  // 6. save: versioned private JSON
 }
 
-data class GameSetup(val players: List<PlayerSnapshot>, val teams: List<TeamSnapshot>, val settings: Settings)
+data class GameSetup(val players: List<Player>, val teams: List<Team>, val settings: Settings)  // immutable copy taken at start
 sealed interface GameResult  // Winners | Ranking | Cooperative(success) | NoScore — covers S13 tie/coop/no-score
 ```
 - **Game-specific moves stay in the game.** Moves such as `TimeBomb.pass` or `Outsider.castVote`, and the public/private views, are called only by that game's own `GameUi`. Each game module wraps its prototype class in a small adapter implementing `GameSession`.
@@ -138,14 +138,14 @@ val bundledGames: List<BundledGame> = listOf(
     BundledGame(OutsiderDefinition, OutsiderUi),
     // one line per game module
 )
-class GameRegistry(definitions: List<GameDefinition<*, *>>) {  // :core
-    fun all(): List<GameMetadata>
-    fun find(id: GameId): GameDefinition<*, *>?   // null => "unknown game" state (IA route contract)
+class GameRegistry(definitions: List<GameDefinition>) {  // :core
+    val games: List<GameMetadata>
+    fun find(id: GameId): GameDefinition?   // null => "unknown game" state (IA route contract)
 }
 ```
 - Registration = being in this list = published (FR-02). No reflection, service loading or downloads.
 - Construction validates: unique IDs, `min ≤ recommended ≤ max`, ≥1 known category, every setting default valid. Checked by a `commonTest` so a broken entry fails CI.
-- Pure functions over `registry.all()` in `:core`:
+- Pure functions over `registry.games` in `:core` (`Catalogue.kt`):
   - `Catalogue`: all games, non-empty categories (FR-02/03), featured list (static ordered list of IDs in `:composeApp`, editorial).
   - `GameSearch`: case-insensitive name/tags/description + count/duration/difficulty/category/format filters (FR-04).
   - `Recommender`: hard filter on player count, score soft preferences, reasons list, surprise = random pick among hard-compatible only (FR-14).
@@ -154,13 +154,13 @@ class GameRegistry(definitions: List<GameDefinition<*, *>>) {  // :core
 ## 5. Shared services (`:core`)
 | Service | Responsibility | Key rules | FR |
 |---|---|---|---|
-| `PartyService` | Current roster and teams (one current group; no saved groups) | Unique local IDs + color per player; optional names; no player in two teams; `balance(players, teamCount)` evenly with seeded shuffle; `snapshot()` produces immutable `PlayerSnapshot`/`TeamSnapshot` | 07, 08 |
-| `SetupValidator` | Generic count/team/setting checks + game `validate` | Errors identify the first invalid section | 06–08 |
+| `PartyService` | Current roster and teams (one current group; no saved groups) | Unique local IDs + color per player; optional names; no player in two teams; `balance(players, teamCount)` evenly with seeded shuffle; `setupFor(settings)` copies the current `Player`/`Team` list into an immutable `GameSetup` | 07, 08 |
+| `validateSetup()` | Generic count/team/name/setting checks + game `validate` | Errors identify the first invalid section | 06–08 |
 | `SessionService` | The single active saved session | See below | 13 |
 | `FavoritesService` | Toggle/observe favorite game IDs | Flow-based so every screen updates; unknown IDs ignored on read | 09 |
 | `HistoryService` | Recent games | Record only on actual start (new game, Play again, restart); unique by `gameId`, newest first, cap 20; `clear()` | 10 |
-| `PreferencesService` | Theme (system/light/dark), sound, vibration | Applied immediately; theme change never touches session state | 12, 15 |
-| `LocalDataReset` | Clear history / reset all local data | Includes the saved session; UI confirms first | J07 |
+| `Store<Preferences>` | Theme (system/light/dark), sound, vibration; read and update the store directly | Applied immediately; theme change never touches session state | 12, 15 |
+| `resetAllLocalData()` | Reset all local data (clear history is `HistoryService.clear`) | Includes the saved session; UI confirms first | J07 |
 
 ### Session lifecycle
 ```mermaid
@@ -174,7 +174,8 @@ stateDiagram-v2
   Active --> Unreadable: load fails (corrupt or stateVersion mismatch)
   Unreadable --> None: explicit discard
 ```
-- Envelope (`:core`, `@Serializable`): `sessionId, gameId, stateVersion, setup: GameSetup, state: String (game JSON), status, updatedAt`. The setup snapshot makes the session independent of later Party edits.
+- Envelope (`:core`, `@Serializable` `SessionEnvelope`): `gameId, stateVersion, setup: GameSetup, checkpoint: String (game JSON), completed, updatedAtMs`. One saved game at a time, so no session ID is needed. The setup snapshot makes the session independent of later Party edits.
+- Persistence goes through `Store<T>` (same shape as DataStore: `data: Flow<T>`, atomic `update`); the session store holds the raw envelope JSON so corruption is detected in `:core`. `InMemoryStore` serves tests and non-resumable games.
 - `start()` when a session exists returns `ReplaceRequired`; the UI confirms ("Start a new game? This replaces your saved game.") and calls `start(replace = true)`. Browsing never prompts.
 - Checkpoints are written on game-declared safe points, on pause and on app background, not every tick.
 - `load()` returns `Ready | None | Corrupt | Incompatible | UnknownGame`. Never auto-discards; discard is an explicit call (S08/S12 copy, J05).

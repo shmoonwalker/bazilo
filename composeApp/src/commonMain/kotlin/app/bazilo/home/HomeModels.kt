@@ -19,6 +19,7 @@ const val ACTIVE_SESSION_ID = "current"
 sealed interface ResumeBanner {
     data object Hidden : ResumeBanner
     data class Ready(val gameName: String, val sessionId: String = ACTIVE_SESSION_ID) : ResumeBanner
+
     /** Corrupt, incompatible or unknown save — explain and discard explicitly. */
     data class Unreadable(val message: String) : ResumeBanner
 }
@@ -34,7 +35,9 @@ data class HomeContent(
 /** Maps a session load to Home resume UI. Unit-tested; no Compose. */
 fun resolveResumeBanner(load: SessionLoad): ResumeBanner = when (load) {
     SessionLoad.None -> ResumeBanner.Hidden
+
     is SessionLoad.Ready -> ResumeBanner.Ready(load.game.definition.metadata.name)
+
     SessionLoad.Corrupt,
     is SessionLoad.Incompatible,
     is SessionLoad.UnknownGame,

@@ -9,6 +9,8 @@ androidx-datastore = "1.3.0"
 okio = "3.18.2"
 # Navigation 3 for Compose Multiplatform; choice and evidence in docs/architecture/application-architecture.md.
 navigation3 = "1.2.0"
+ktlint = "1.8.0"
+ktlintPlugin = "15.0.0"
 # OS minimums decided 2026-12-08 (docs/product/decisions.md): Android 8.0.
 android-minSdk = "26"
 # compileSdk 37.1 is required by Compose Multiplatform 1.13 / androidx (AAR metadata).
@@ -39,3 +41,4 @@ kotlinMultiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref =
 composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "compose-multiplatform" }
 composeCompiler = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlinSerialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
+ktlint = { id = "org.jlleitschuh.gradle.ktlint", version.ref = "ktlintPlugin" }

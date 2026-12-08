@@ -53,9 +53,24 @@ xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug 
 ```
 On Linux, iOS Kotlin compiles (`compileKotlinIos*`) but framework linking and simulator tests are skipped.
 
+## Code style
+[ktlint](https://pinterest.github.io/ktlint/) via the `org.jlleitschuh.gradle.ktlint` plugin, applied to every Gradle project from the root `build.gradle.kts` (all source sets, including iOS and tests, plus `*.gradle.kts`). Rules live in [`.editorconfig`](../../.editorconfig); `@Composable` functions may be PascalCase. Generated sources and `game-lab/` are not linted.
+
+```sh
+./gradlew ktlintCheck    # what CI runs; also part of ./gradlew check
+./gradlew ktlintFormat   # auto-fix what can be fixed, then re-run the check
+```
+
+## Dependency updates
+Dependabot (`.github/dependabot.yml`) opens weekly PRs: one for Gradle dependencies, one for GitHub Actions. Kotlin, Compose Multiplatform and AGP arrive as their own grouped PR (`kotlin-compose-agp`) because they must move together:
+- Kotlin and Compose Multiplatform: check the Compose release notes for the Kotlin version it supports; the Compose compiler plugin uses the `kotlin` version.
+- AGP: check its required Gradle version (wrapper) and compileSdk; raising compileSdk (and `compileSdkMinor`) may be required by newer androidx/Compose AARs.
+- Update the Kotlin version in `game-lab/` (README and the CI download) and the table above in the same PR.
+Merge only with CI green; if the group does not build, close it and upgrade by hand.
+
 ## CI
 `.github/workflows/ci.yml` on pull requests and pushes to `main` (doc-only changes skipped):
-- `android` (ubuntu-latest): `:core:testAndroidHostTest`, `:androidApp:assembleDebug`; uploads the debug APK and test reports.
+- `android` (ubuntu-latest): `ktlintCheck`, `:core:testAndroidHostTest`, `:androidApp:assembleDebug`, then the `game-lab/` host suites on the Kotlin 2.5.0 CLI (downloaded from the GitHub release, SHA-256 checked, cached); uploads the debug APK and test reports.
 - `ios` (macos-26): `:core:iosSimulatorArm64Test`, simulator `xcodebuild`; uploads test reports.
 
 Build and tests only; no signing or distribution.

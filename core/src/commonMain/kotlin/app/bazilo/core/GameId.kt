@@ -1,7 +1,7 @@
 package app.bazilo.core
 
-import kotlin.jvm.JvmInline
 import kotlinx.serialization.Serializable
+import kotlin.jvm.JvmInline
 
 /** Stable game identifier, e.g. "outsider". Never reused once published. */
 @Serializable

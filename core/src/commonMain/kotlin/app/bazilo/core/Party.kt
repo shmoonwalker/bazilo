@@ -1,11 +1,12 @@
 package app.bazilo.core
 
-import kotlin.random.Random
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.Serializable
+import kotlin.random.Random
 
 @Serializable data class Player(val id: String, val name: String, val colorIndex: Int)
+
 @Serializable data class Team(val id: String, val name: String, val colorIndex: Int, val memberIds: List<String>)
 
 /** The one current group (no saved groups in V1). */
@@ -50,10 +51,12 @@ class PartyService(
     suspend fun balanceTeams(teamCount: Int, random: Random) = store.update { p ->
         require(teamCount >= 2 && teamCount <= p.players.size) { "Choose 2 teams or more, with at least one player each." }
         val groups = p.players.map { it.id }.shuffled(random).withIndex().groupBy({ it.index % teamCount }, { it.value })
-        p.copy(teams = (0 until teamCount).map { i ->
-            val old = p.teams.getOrNull(i)
-            Team(old?.id ?: newId(), old?.name ?: "Team ${i + 1}", old?.colorIndex ?: i, groups[i].orEmpty())
-        })
+        p.copy(
+            teams = (0 until teamCount).map { i ->
+                val old = p.teams.getOrNull(i)
+                Team(old?.id ?: newId(), old?.name ?: "Team ${i + 1}", old?.colorIndex ?: i, groups[i].orEmpty())
+            },
+        )
     }
 
     suspend fun reset() = store.update { Party() }

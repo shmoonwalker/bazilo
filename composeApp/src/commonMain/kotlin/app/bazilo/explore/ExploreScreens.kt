@@ -97,8 +97,11 @@ fun CategoryScreen(
 ) {
     val category = categoryFromRouteId(categoryId)
     val scoped = remember(filters, category) {
-        if (category == null) filters
-        else filters.copy(categories = setOf(category) + filters.categories)
+        if (category == null) {
+            filters
+        } else {
+            filters.copy(categories = setOf(category) + filters.categories)
+        }
     }
     val results = remember(container.registry, scoped) { exploreResults(container.registry, scoped) }
     CatalogueBrowser(
@@ -188,6 +191,7 @@ private fun CatalogueBrowser(
                 ResultsCount(results.games.size)
                 GameCardColumn(results.games, onOpen = { onOpenGame(it.id) })
             }
+
             results.emptyBecauseFilters -> {
                 BaziloEmptyState(
                     title = emptyTitle,
@@ -196,6 +200,7 @@ private fun CatalogueBrowser(
                     onAction = { onFiltersChange(filters.resetFilters()) },
                 )
             }
+
             else -> {
                 Text(
                     text = "Games will appear here when the catalogue is ready.",

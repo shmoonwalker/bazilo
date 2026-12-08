@@ -54,6 +54,7 @@ internal fun RouteScreen(
             onOpenCategory = { nav.push(Route.Category(it)) },
             onResume = { nav.push(Route.Resume(it)) },
         )
+
         Route.Explore -> ExploreScreen(
             container = container,
             filters = exploreFilters,
@@ -61,6 +62,7 @@ internal fun RouteScreen(
             onOpenFilters = { nav.push(Route.Filters) },
             onOpenGame = { nav.push(Route.GameDetails(it.value)) },
         )
+
         Route.Party -> Placeholder(
             "Party",
             links = listOf(
@@ -69,6 +71,7 @@ internal fun RouteScreen(
                 "Resume" to { nav.push(Route.Resume(SAMPLE_SESSION)) },
             ),
         )
+
         Route.Library -> Placeholder(
             "Library",
             links = listOf(
@@ -76,7 +79,9 @@ internal fun RouteScreen(
                 "Resume" to { nav.push(Route.Resume(SAMPLE_SESSION)) },
             ),
         )
+
         Route.Settings -> Placeholder("Settings", onBack = back, content = settingsContent)
+
         is Route.Category -> CategoryScreen(
             container = container,
             categoryId = route.categoryId,
@@ -86,6 +91,7 @@ internal fun RouteScreen(
             onOpenGame = { nav.push(Route.GameDetails(it.value)) },
             onBack = back,
         )
+
         is Route.Search -> {
             LaunchedEffect(route.query) {
                 if (route.query.isNotEmpty() && exploreFilters.query != route.query) {
@@ -101,6 +107,7 @@ internal fun RouteScreen(
                 onBack = back,
             )
         }
+
         Route.Filters -> FiltersScreen(
             filters = exploreFilters,
             categoriesInUse = container.filterCategories(),
@@ -108,16 +115,19 @@ internal fun RouteScreen(
             onApply = back,
             onBack = back,
         )
+
         Route.Finder -> Placeholder(
             "Game finder",
             onBack = back,
             links = listOf("Recommendations" to { nav.push(Route.Recommendations) }),
         )
+
         Route.Recommendations -> Placeholder(
             "Recommendations",
             onBack = back,
             links = listOf("Game details" to { nav.push(Route.GameDetails(SAMPLE_GAME)) }),
         )
+
         is Route.GameDetails -> GameScreen(container, route.gameId, back) {
             Placeholder(
                 "Game details",
@@ -129,14 +139,20 @@ internal fun RouteScreen(
                 ),
             )
         }
+
         is Route.Instructions -> GameScreen(container, route.gameId, back) {
             Placeholder(
                 "Instructions",
                 "gameId: ${route.gameId}",
                 onBack = back,
-                links = if (route.fromPause) emptyList() else listOf("Set up" to { nav.push(Route.Setup(route.gameId)) }),
+                links = if (route.fromPause) {
+                    emptyList()
+                } else {
+                    listOf("Set up" to { nav.push(Route.Setup(route.gameId)) })
+                },
             )
         }
+
         is Route.Setup -> GameScreen(container, route.gameId, back) {
             Placeholder(
                 "Game setup",
@@ -149,8 +165,11 @@ internal fun RouteScreen(
                 ),
             )
         }
+
         is Route.Players -> PlayersOrTeams("Players", route.gameId, container, back)
+
         is Route.Teams -> PlayersOrTeams("Teams", route.gameId, container, back)
+
         is Route.Gameplay -> {
             InterceptBack(back)
             Placeholder(
@@ -162,6 +181,7 @@ internal fun RouteScreen(
                 ),
             )
         }
+
         is Route.Pause -> Placeholder(
             "Paused",
             "sessionId: ${route.sessionId}",
@@ -170,6 +190,7 @@ internal fun RouteScreen(
                 "Exit to Home" to { nav.leaveGame(BaziloDestination.Home) },
             ),
         )
+
         is Route.Results -> Placeholder(
             "Results",
             "resultId: ${route.resultId}",
@@ -179,6 +200,7 @@ internal fun RouteScreen(
                 "Home" to { nav.leaveGame(BaziloDestination.Home) },
             ),
         )
+
         is Route.Resume -> Placeholder(
             "Resume game",
             "sessionId: ${route.sessionId}",
@@ -193,7 +215,9 @@ private fun PlayersOrTeams(title: String, gameId: String?, container: AppContain
     if (gameId == null) {
         Placeholder(title, "from Party", onBack = onBack)
     } else {
-        GameScreen(container, gameId, onBack) { Placeholder(title, "setup draft for gameId: $gameId", onBack = onBack) }
+        GameScreen(container, gameId, onBack) {
+            Placeholder(title, "setup draft for gameId: $gameId", onBack = onBack)
+        }
     }
 }
 
@@ -240,7 +264,9 @@ private fun Placeholder(
             )
         }
         if (details != null) Text(details, style = BaziloTheme.typography.body, color = BaziloTheme.colors.textMuted)
-        links.forEach { (label, onClick) -> BaziloPrimaryButton(label, onClick = onClick, modifier = Modifier.fillMaxWidth()) }
+        links.forEach { (label, onClick) ->
+            BaziloPrimaryButton(label, onClick = onClick, modifier = Modifier.fillMaxWidth())
+        }
         content()
     }
 }

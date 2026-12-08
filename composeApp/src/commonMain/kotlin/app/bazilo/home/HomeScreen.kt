@@ -81,10 +81,12 @@ fun HomeScreen(
 
         when (val banner = resume) {
             ResumeBanner.Hidden -> Unit
+
             is ResumeBanner.Ready -> ResumeReadyBanner(
                 gameName = banner.gameName,
                 onResume = { onResume(banner.sessionId) },
             )
+
             is ResumeBanner.Unreadable -> ResumeUnreadableBanner(
                 message = banner.message,
                 onDiscard = {

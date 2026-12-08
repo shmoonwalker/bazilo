@@ -2,15 +2,15 @@ package app.bazilo.navigation
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.navigation3.runtime.NavEntry
@@ -20,7 +20,8 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import app.bazilo.core.GameRegistry
+import app.bazilo.AppContainer
+import app.bazilo.explore.ExploreFilterState
 import app.bazilo.ui.component.BaziloBottomBar
 import app.bazilo.ui.component.BaziloDestination
 import app.bazilo.ui.theme.BaziloScreen
@@ -33,6 +34,12 @@ private val navStateSaver = Saver<NavState, String>(
     restore = { Json.decodeFromString(it) },
 )
 
+/** String saver so we do not require @Serializable on :core enums. */
+private val exploreFilterSaver = Saver<ExploreFilterState, String>(
+    save = { it.encode() },
+    restore = { ExploreFilterState.decode(it) },
+)
+
 /**
  * App shell: one Navigation 3 back stack per tab. Every tab's entries stay decorated (so each keeps its
  * saved UI state); NavDisplay shows Home's stack plus the selected tab's, so back from another tab's
@@ -40,10 +47,13 @@ private val navStateSaver = Saver<NavState, String>(
  */
 @Composable
 fun AppShell(
-    registry: GameRegistry,
+    container: AppContainer,
     settingsContent: @Composable ColumnScope.() -> Unit,
 ) {
     var nav by rememberSaveable(stateSaver = navStateSaver) { mutableStateOf(NavState()) }
+    var exploreFilters by rememberSaveable(stateSaver = exploreFilterSaver) {
+        mutableStateOf(ExploreFilterState())
+    }
     val actions = NavActions(
         state = { nav },
         update = { nav = it },
@@ -54,7 +64,18 @@ fun AppShell(
             // The tab is part of the key so the same route in two tabs keeps separate state.
             backStack = nav.stacks.getValue(tab).map { tab to it },
             entryDecorators = listOf(stateHolder),
-            entryProvider = { key -> NavEntry(key) { RouteScreen(key.second, registry, actions, settingsContent) } },
+            entryProvider = { key ->
+                NavEntry(key) {
+                    RouteScreen(
+                        route = key.second,
+                        container = container,
+                        nav = actions,
+                        exploreFilters = exploreFilters,
+                        onExploreFiltersChange = { exploreFilters = it },
+                        settingsContent = settingsContent,
+                    )
+                }
+            },
         )
     }
     val home = entriesByTab.getValue(BaziloDestination.Home)

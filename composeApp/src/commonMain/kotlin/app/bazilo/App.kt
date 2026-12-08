@@ -5,21 +5,20 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import app.bazilo.core.GameRegistry
 import app.bazilo.navigation.AppShell
 import app.bazilo.ui.gallery.DesignSystemGallery
 import app.bazilo.ui.theme.BaziloTheme
 import app.bazilo.ui.theme.BaziloThemeMode
 
-// shortcut: no games are bundled yet, so every game ID is unknown; replace with the bundled list when games land.
-private val registry = GameRegistry(emptyList())
+/** Editorial featured order — empty until games are bundled. Unknown IDs are skipped. */
+val FeaturedGameIds = emptyList<app.bazilo.core.GameId>()
 
 @Composable
-fun App() {
+fun App(container: AppContainer) {
     var mode by remember { mutableStateOf(BaziloThemeMode.System) }
     var reducedMotionOverride by remember { mutableStateOf<Boolean?>(null) }
     BaziloTheme(mode = mode, reducedMotion = reducedMotionOverride) {
-        AppShell(registry) {
+        AppShell(container) {
             // Settings placeholder hosts the design-system gallery until real settings exist.
             DesignSystemGallery(
                 mode = mode,

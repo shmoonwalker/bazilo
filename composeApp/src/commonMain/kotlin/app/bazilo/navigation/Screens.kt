@@ -11,48 +11,55 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import app.bazilo.core.GameRegistry
+import app.bazilo.AppContainer
+import app.bazilo.explore.CategoryScreen
+import app.bazilo.explore.ExploreFilterState
+import app.bazilo.explore.ExploreScreen
+import app.bazilo.explore.FiltersScreen
+import app.bazilo.explore.SearchScreen
+import app.bazilo.explore.filterCategories
+import app.bazilo.home.HomeScreen
 import app.bazilo.ui.component.BaziloDestination
 import app.bazilo.ui.component.BaziloPrimaryButton
 import app.bazilo.ui.component.BaziloSecondaryButton
-import app.bazilo.ui.component.BaziloTopBar
 import app.bazilo.ui.theme.BaziloScreen
 import app.bazilo.ui.theme.BaziloSpacing
 import app.bazilo.ui.theme.BaziloTheme
 
-// Placeholder IDs so every route can be reached before catalogue and sessions exist.
+// Placeholder IDs so every other route can be reached before remaining screens land.
 private const val SAMPLE_GAME = "outsider"
 private const val SAMPLE_SESSION = "current"
 
-/** Empty placeholder per route; links follow the sitemap so every route can be reached. */
+/** Real Home/Explore (S01–S05); other routes stay placeholders from #38. */
 @Composable
 internal fun RouteScreen(
     route: Route,
-    registry: GameRegistry,
+    container: AppContainer,
     nav: NavActions,
+    exploreFilters: ExploreFilterState,
+    onExploreFiltersChange: (ExploreFilterState) -> Unit,
     settingsContent: @Composable ColumnScope.() -> Unit,
 ) {
     val back = nav::back
     when (route) {
-        Route.Home -> Placeholder(
-            "Home",
-            links = listOf(
-                "Find a game" to { nav.push(Route.Finder) },
-                "Game details" to { nav.push(Route.GameDetails(SAMPLE_GAME)) },
-                "Resume" to { nav.push(Route.Resume(SAMPLE_SESSION)) },
-            ),
-            topBar = { BaziloTopBar("Home", onSettings = { nav.push(Route.Settings) }) },
+        Route.Home -> HomeScreen(
+            container = container,
+            onSettings = { nav.push(Route.Settings) },
+            onFinder = { nav.push(Route.Finder) },
+            onOpenGame = { nav.push(Route.GameDetails(it.value)) },
+            onOpenCategory = { nav.push(Route.Category(it)) },
+            onResume = { nav.push(Route.Resume(it)) },
         )
-        Route.Explore -> Placeholder(
-            "Explore",
-            links = listOf(
-                "Search" to { nav.push(Route.Search()) },
-                "Category" to { nav.push(Route.Category("party")) },
-                "Game details" to { nav.push(Route.GameDetails(SAMPLE_GAME)) },
-            ),
+        Route.Explore -> ExploreScreen(
+            container = container,
+            filters = exploreFilters,
+            onFiltersChange = onExploreFiltersChange,
+            onOpenFilters = { nav.push(Route.Filters) },
+            onOpenGame = { nav.push(Route.GameDetails(it.value)) },
         )
         Route.Party -> Placeholder(
             "Party",
@@ -70,19 +77,37 @@ internal fun RouteScreen(
             ),
         )
         Route.Settings -> Placeholder("Settings", onBack = back, content = settingsContent)
-        is Route.Category -> Placeholder(
-            "Category",
-            "categoryId: ${route.categoryId}",
+        is Route.Category -> CategoryScreen(
+            container = container,
+            categoryId = route.categoryId,
+            filters = exploreFilters,
+            onFiltersChange = onExploreFiltersChange,
+            onOpenFilters = { nav.push(Route.Filters) },
+            onOpenGame = { nav.push(Route.GameDetails(it.value)) },
             onBack = back,
-            links = listOf("Game details" to { nav.push(Route.GameDetails(SAMPLE_GAME)) }),
         )
-        is Route.Search -> Placeholder(
-            "Search",
-            "query: \"${route.query}\"",
+        is Route.Search -> {
+            LaunchedEffect(route.query) {
+                if (route.query.isNotEmpty() && exploreFilters.query != route.query) {
+                    onExploreFiltersChange(exploreFilters.withQuery(route.query))
+                }
+            }
+            SearchScreen(
+                container = container,
+                filters = exploreFilters,
+                onFiltersChange = onExploreFiltersChange,
+                onOpenFilters = { nav.push(Route.Filters) },
+                onOpenGame = { nav.push(Route.GameDetails(it.value)) },
+                onBack = back,
+            )
+        }
+        Route.Filters -> FiltersScreen(
+            filters = exploreFilters,
+            categoriesInUse = container.filterCategories(),
+            onFiltersChange = onExploreFiltersChange,
+            onApply = back,
             onBack = back,
-            links = listOf("Filters" to { nav.push(Route.Filters) }),
         )
-        Route.Filters -> Placeholder("Filters", onBack = back)
         Route.Finder -> Placeholder(
             "Game finder",
             onBack = back,
@@ -93,7 +118,7 @@ internal fun RouteScreen(
             onBack = back,
             links = listOf("Game details" to { nav.push(Route.GameDetails(SAMPLE_GAME)) }),
         )
-        is Route.GameDetails -> GameScreen(registry, route.gameId, back) {
+        is Route.GameDetails -> GameScreen(container, route.gameId, back) {
             Placeholder(
                 "Game details",
                 "gameId: ${route.gameId}",
@@ -104,7 +129,7 @@ internal fun RouteScreen(
                 ),
             )
         }
-        is Route.Instructions -> GameScreen(registry, route.gameId, back) {
+        is Route.Instructions -> GameScreen(container, route.gameId, back) {
             Placeholder(
                 "Instructions",
                 "gameId: ${route.gameId}",
@@ -112,7 +137,7 @@ internal fun RouteScreen(
                 links = if (route.fromPause) emptyList() else listOf("Set up" to { nav.push(Route.Setup(route.gameId)) }),
             )
         }
-        is Route.Setup -> GameScreen(registry, route.gameId, back) {
+        is Route.Setup -> GameScreen(container, route.gameId, back) {
             Placeholder(
                 "Game setup",
                 "gameId: ${route.gameId}, replay of: ${route.replayResultId ?: "none"}",
@@ -124,14 +149,13 @@ internal fun RouteScreen(
                 ),
             )
         }
-        is Route.Players -> PlayersOrTeams("Players", route.gameId, registry, back)
-        is Route.Teams -> PlayersOrTeams("Teams", route.gameId, registry, back)
+        is Route.Players -> PlayersOrTeams("Players", route.gameId, container, back)
+        is Route.Teams -> PlayersOrTeams("Teams", route.gameId, container, back)
         is Route.Gameplay -> {
             InterceptBack(back)
             Placeholder(
                 "Gameplay",
                 "sessionId: ${route.sessionId}",
-                // Visible control too: the rules say not to rely on gestures alone.
                 links = listOf(
                     "Pause" to back,
                     "Finish game" to { nav.replaceTop(Route.Results("result-${route.sessionId}")) },
@@ -165,18 +189,18 @@ internal fun RouteScreen(
 }
 
 @Composable
-private fun PlayersOrTeams(title: String, gameId: String?, registry: GameRegistry, onBack: () -> Unit) {
+private fun PlayersOrTeams(title: String, gameId: String?, container: AppContainer, onBack: () -> Unit) {
     if (gameId == null) {
         Placeholder(title, "from Party", onBack = onBack)
     } else {
-        GameScreen(registry, gameId, onBack) { Placeholder(title, "setup draft for gameId: $gameId", onBack = onBack) }
+        GameScreen(container, gameId, onBack) { Placeholder(title, "setup draft for gameId: $gameId", onBack = onBack) }
     }
 }
 
 /** Game routes resolve the ID first; unknown IDs get a safe message and a way back, never a crash. */
 @Composable
-private fun GameScreen(registry: GameRegistry, gameId: String, onBack: () -> Unit, content: @Composable () -> Unit) {
-    if (registry.findOrNull(gameId) == null) {
+private fun GameScreen(container: AppContainer, gameId: String, onBack: () -> Unit, content: @Composable () -> Unit) {
+    if (container.registry.findOrNull(gameId) == null) {
         Placeholder(
             "This game isn't available",
             "It may have been removed in an update. Go back to choose another game.",

@@ -10,19 +10,19 @@ Categories: Cards; Acting & Guessing; Bluff & Deduction; Speed & Reaction; Dice 
 | Category | Primary games | Also appears | Gap |
 |---|---|---|---|
 | Cards | Bussen (prototype), Horse Race | Twin Spot | — |
-| Acting & Guessing | Pantomime (prototype), Guess Me | | — |
+| Acting & Guessing | Pantomime, Guess Me | | — |
 | Bluff & Deduction | Outsider, Hidden Treasure | Mäxchen, Code Crackers | — |
 | Speed & Reaction | Time Bomb, Only If I Say (prototype), Twin Spot, Buzz Count | | Twin Spot still a candidate; see [#62 candidates](strategy-and-speed-candidates.md) |
 | Dice & Luck | Mäxchen | Horse Race | No prototype yet |
 | Strategy & Logic | Code Crackers (prototype), Last Pebble, Fence Off | | Second prototype needed; see [#62 candidates](strategy-and-speed-candidates.md) |
-| Social & Creative | Ridiculous Court, Broken Picture | Pantomime, Only If I Say (prototype) | No primary prototype yet |
+| Social & Creative | Ridiculous Court, Broken Picture | Pantomime, Only If I Say (prototype) | No primary integrated game yet |
 | Trivia & Words | Word Categories | Outsider, Time Bomb, Buzz Count | No primary prototype yet |
 
 ## Games
 | Game | Categories | Concept | Status |
 |---|---|---|---|
 | Bussen | Cards | Dutch-inspired card predictions and pyramid scoring; points instead of drinking | Prototype (#28), [design](../games/bussen/game-design.md) |
-| Pantomime | Acting & Guessing, Social & Creative | Act out private scenes for a guesser or team | Prototype (#26), [design](../games/pantomime/game-design.md) |
+| Pantomime | Acting & Guessing, Social & Creative | Act out private scenes for a guesser or team | Integrated (#53), [design](../games/pantomime/game-design.md) |
 | Outsider | Bluff & Deduction, Trivia & Words | Secret-word imposter with clues and a private vote | Integrated (#51), [design](../games/outsider/game-design.md) |
 | Time Bomb | Speed & Reaction, Trivia & Words | Hidden fuse; answer a prompt and pass the phone | Integrated (#52), [design](../games/time-bomb/game-design.md) |
 | Horse Race | Cards, Dice & Luck | Card-driven race with picks and points, no betting | Candidate |

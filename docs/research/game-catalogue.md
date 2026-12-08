@@ -12,7 +12,7 @@ Categories: Cards; Acting & Guessing; Bluff & Deduction; Speed & Reaction; Dice 
 | Cards | Bussen (prototype), Horse Race | Twin Spot | — |
 | Acting & Guessing | Pantomime (prototype), Guess Me | | — |
 | Bluff & Deduction | Outsider, Hidden Treasure | Mäxchen, Code Crackers | — |
-| Speed & Reaction | Time Bomb (prototype), Only If I Say (prototype), Twin Spot, Buzz Count | | Twin Spot still a candidate; see [#62 candidates](strategy-and-speed-candidates.md) |
+| Speed & Reaction | Time Bomb, Only If I Say (prototype), Twin Spot, Buzz Count | | Twin Spot still a candidate; see [#62 candidates](strategy-and-speed-candidates.md) |
 | Dice & Luck | Mäxchen | Horse Race | No prototype yet |
 | Strategy & Logic | Code Crackers (prototype), Last Pebble, Fence Off | | Second prototype needed; see [#62 candidates](strategy-and-speed-candidates.md) |
 | Social & Creative | Ridiculous Court, Broken Picture | Pantomime, Only If I Say (prototype) | No primary prototype yet |
@@ -24,7 +24,7 @@ Categories: Cards; Acting & Guessing; Bluff & Deduction; Speed & Reaction; Dice 
 | Bussen | Cards | Dutch-inspired card predictions and pyramid scoring; points instead of drinking | Prototype (#28), [design](../games/bussen/game-design.md) |
 | Pantomime | Acting & Guessing, Social & Creative | Act out private scenes for a guesser or team | Prototype (#26), [design](../games/pantomime/game-design.md) |
 | Outsider | Bluff & Deduction, Trivia & Words | Secret-word imposter with clues and a private vote | Integrated (#51), [design](../games/outsider/game-design.md) |
-| Time Bomb | Speed & Reaction, Trivia & Words | Hidden fuse; answer a prompt and pass the phone | Prototype (#30), [design](../games/time-bomb/game-design.md) |
+| Time Bomb | Speed & Reaction, Trivia & Words | Hidden fuse; answer a prompt and pass the phone | Integrated (#52), [design](../games/time-bomb/game-design.md) |
 | Horse Race | Cards, Dice & Luck | Card-driven race with picks and points, no betting | Candidate |
 | Guess Me | Acting & Guessing | Forehead guessing; tilt control with an accessible button alternative | Candidate |
 | Hidden Treasure | Bluff & Deduction | Teams bluff about who hides the object; inspired by Iranian Gol Ya Pooch | Candidate |

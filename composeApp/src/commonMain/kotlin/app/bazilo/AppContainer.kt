@@ -16,6 +16,8 @@ import app.bazilo.data.BaziloStores
 import app.bazilo.game.GameFlow
 import app.bazilo.games.outsider.OutsiderGame
 import app.bazilo.games.outsider.OutsiderUi
+import app.bazilo.games.timebomb.TimeBombGame
+import app.bazilo.games.timebomb.TimeBombUi
 import app.bazilo.testgame.PracticeCounter
 import app.bazilo.testgame.PracticeCounterUi
 import app.bazilo.ui.game.GameUi
@@ -32,6 +34,7 @@ class BundledGame(val definition: GameDefinition, val ui: GameUi) {
 /** Real games, one line per game module (#51–#54). */
 private val realGames: List<BundledGame> = listOf(
     BundledGame(OutsiderGame, OutsiderUi),
+    BundledGame(TimeBombGame, TimeBombUi),
 )
 
 /** The test game is bundled only until a real game exists, so the flow is usable now and never ships beside real games. */
@@ -53,6 +56,9 @@ class AppContainer(
     private val uis = games.associate { it.definition.metadata.id to it.ui }
     private val wallClockMs = { Clock.System.now().toEpochMilliseconds() }
     private val started = TimeSource.Monotonic.markNow()
+
+    /** Host monotonic foreground clock; shared by [flow], pause/checkpoint and timed game UIs. */
+    val nowMs: () -> Long = { started.elapsedNow().inWholeMilliseconds }
     private val libraryStore = library
     private val partyStore = party
     private val sessionStore = session
@@ -63,7 +69,7 @@ class AppContainer(
     val favorites = FavoritesService(library, registry)
     val history = HistoryService(library, registry, wallClockMs)
     val sessions = SessionService(session, registry, history, wallClockMs)
-    val flow = GameFlow(sessions, nowMs = { started.elapsedNow().inWholeMilliseconds })
+    val flow = GameFlow(sessions, nowMs = nowMs)
 
     fun ui(id: GameId): GameUi? = uis[id]
 

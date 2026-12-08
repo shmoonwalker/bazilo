@@ -239,7 +239,7 @@ internal fun GameplayScreen(app: AppContainer, nav: NavActions) {
         }
     }
     InterceptBack(pause)
-    val effects = rememberGameEffects(app.preferences)
+    val effects = rememberGameEffects(app.preferences, app.nowMs)
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(BaziloSpacing.xs), horizontalArrangement = Arrangement.End) {
             BaziloSecondaryButton("Pause", onClick = pause)
@@ -376,17 +376,19 @@ private fun RestoreScreen(
     }
 }
 
-/** Haptics honour the vibration preference. shortcut: no sound assets yet, so sound is silent; add playback with the first game that ships sounds. */
+/** Haptics honour the vibration preference. Sound is silent until assets ship. [nowMs] is the host clock. */
 @Composable
-private fun rememberGameEffects(preferences: Store<Preferences>): GameEffects {
+private fun rememberGameEffects(preferences: Store<Preferences>, nowMs: () -> Long): GameEffects {
     val prefs by remember { preferences.data }.collectAsState(Preferences())
     val haptics = LocalHapticFeedback.current
-    return remember(prefs, haptics) {
+    return remember(prefs, haptics, nowMs) {
         object : GameEffects {
             override fun sound(cue: GameEffects.Cue) = Unit
             override fun vibrate() {
                 if (prefs.vibration) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
             }
+
+            override fun nowMs() = nowMs()
         }
     }
 }

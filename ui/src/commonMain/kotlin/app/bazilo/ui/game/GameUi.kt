@@ -29,10 +29,16 @@ interface GameUi {
     fun Results(session: GameSession) = Unit
 }
 
-/** Sound and vibration cues (FR-12). The host's implementation skips what the player turned off. */
+/**
+ * Host-provided cues and clock (FR-12). The host skips sound/vibration the player turned off.
+ * [nowMs] is the same monotonic foreground clock used for pause and checkpoints (needed by timed games).
+ */
 interface GameEffects {
     fun sound(cue: Cue)
     fun vibrate()
+
+    /** Host monotonic milliseconds; default 0 for previews and games that ignore time. */
+    fun nowMs(): Long = 0L
 
     enum class Cue { TAP, SUCCESS, ALERT }
 

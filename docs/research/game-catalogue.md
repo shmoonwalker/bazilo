@@ -9,7 +9,7 @@ Categories: Cards; Acting & Guessing; Bluff & Deduction; Speed & Reaction; Dice 
 
 | Category | Primary games | Also appears | Gap |
 |---|---|---|---|
-| Cards | Bussen (prototype), Horse Race | Twin Spot | — |
+| Cards | Bussen, Horse Race | Twin Spot | — |
 | Acting & Guessing | Pantomime, Guess Me | | — |
 | Bluff & Deduction | Outsider, Hidden Treasure | Mäxchen, Code Crackers | — |
 | Speed & Reaction | Time Bomb, Only If I Say (prototype), Twin Spot, Buzz Count | | Twin Spot still a candidate; see [#62 candidates](strategy-and-speed-candidates.md) |
@@ -21,7 +21,7 @@ Categories: Cards; Acting & Guessing; Bluff & Deduction; Speed & Reaction; Dice 
 ## Games
 | Game | Categories | Concept | Status |
 |---|---|---|---|
-| Bussen | Cards | Dutch-inspired card predictions and pyramid scoring; points instead of drinking | Prototype (#28), [design](../games/bussen/game-design.md) |
+| Bussen | Cards | Dutch-inspired card predictions and pyramid scoring; points instead of drinking | Integrated (#54), [design](../games/bussen/game-design.md) |
 | Pantomime | Acting & Guessing, Social & Creative | Act out private scenes for a guesser or team | Integrated (#53), [design](../games/pantomime/game-design.md) |
 | Outsider | Bluff & Deduction, Trivia & Words | Secret-word imposter with clues and a private vote | Integrated (#51), [design](../games/outsider/game-design.md) |
 | Time Bomb | Speed & Reaction, Trivia & Words | Hidden fuse; answer a prompt and pass the phone | Integrated (#52), [design](../games/time-bomb/game-design.md) |

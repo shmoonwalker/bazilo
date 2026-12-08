@@ -6,13 +6,33 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 @Serializable data class Player(val id: String, val name: String, val color: String = "")
+
 @Serializable enum class Fourth { FAMILIAR_SUIT, EXACT_SUIT }
+
 @Serializable data class Rules(val pyramidRows: Int = 3, val stops: Int = 3, val fourth: Fourth = Fourth.FAMILIAR_SUIT)
 enum class Suit { HEARTS, DIAMONDS, CLUBS, SPADES }
-data class Card(val suit: Suit, val rank: Int) // 2..14; ace high
+data class Card(
+    val suit: Suit,
+    val rank: Int,
+)
+
+// 2..14; ace high
 @Serializable enum class Move {
-    OPEN, RED, BLACK, HIGHER, LOWER, INSIDE, OUTSIDE, SEEN, NEW,
-    HEARTS, DIAMONDS, CLUBS, SPADES, FLIP, NEXT
+    OPEN,
+    RED,
+    BLACK,
+    HIGHER,
+    LOWER,
+    INSIDE,
+    OUTSIDE,
+    SEEN,
+    NEW,
+    HEARTS,
+    DIAMONDS,
+    CLUBS,
+    SPADES,
+    FLIP,
+    NEXT,
 }
 enum class Stage { DEAL, PYRAMID, BUS, RESULTS }
 enum class Step { HANDOFF, CHOICE, FEEDBACK, FINISHED, COVERED }
@@ -20,15 +40,32 @@ data class Standing(val player: Player, val predictions: Int, val pyramid: Int, 
     val points: Int get() = predictions + pyramid
 }
 data class View(
-    val stage: Stage, val step: Step, val revision: Int, val actor: String?, val question: Int,
-    val pyramidRow: Int, val stop: Int, val choices: List<Move>, val references: List<Card>,
-    val reveal: Card?, val correct: Boolean?, val awards: Map<String, Int>, val standings: List<Standing>,
-    val winners: List<String>, val riders: List<String>
+    val stage: Stage,
+    val step: Step,
+    val revision: Int,
+    val actor: String?,
+    val question: Int,
+    val pyramidRow: Int,
+    val stop: Int,
+    val choices: List<Move>,
+    val references: List<Card>,
+    val reveal: Card?,
+    val correct: Boolean?,
+    val awards: Map<String, Int>,
+    val standings: List<Standing>,
+    val winners: List<String>,
+    val riders: List<String>,
 )
 
 @Serializable private data class Event(val actor: String?, val move: Move)
+
 @Serializable private data class Save(
-    val version: Int, val game: String, val players: List<Player>, val rules: Rules, val seed: Int, val events: List<Event>
+    val version: Int,
+    val game: String,
+    val players: List<Player>,
+    val rules: Rules,
+    val seed: Int,
+    val events: List<Event>,
 )
 
 // V1 replay contract: Park–Miller 16807 and descending Fisher–Yates (no platform RNG).
@@ -143,18 +180,25 @@ private class Machine private constructor(private val players: List<Player>, val
     fun view(): View {
         val expose = !covered && (step == Step.CHOICE || step == Step.FEEDBACK)
         val showResult = stage == Stage.RESULTS
-        val standings = if (covered) emptyList() else players.indices.map {
-            Standing(players[it], hits[it], matches[it], hands[it].size, busHits[it])
+        val standings = if (covered) {
+            emptyList()
+        } else {
+            players.indices.map {
+                Standing(players[it], hits[it], matches[it], hands[it].size, busHits[it])
+            }
         }
-        return View(stage, if (covered) Step.COVERED else step, events.size, actor(),
+        return View(
+            stage, if (covered) Step.COVERED else step, events.size, actor(),
             if (stage == Stage.DEAL) question else 0, if (stage == Stage.PYRAMID) row() else 0,
             if (stage == Stage.BUS) stop else 0, choices(), if (expose) refs() else emptyList(),
             if (expose) reveal else null, if (expose) correct else null, if (expose) awards.toMap() else emptyMap(),
             standings, if (showResult) standings.filter { it.points == standings.maxOf { p -> p.points } }.map { it.player.id } else emptyList(),
-            if (covered) emptyList() else riders.map { players[it].id })
+            if (covered) emptyList() else riders.map { players[it].id },
+        )
     }
     fun checkpoint(): String = Json.encodeToString(Save(VERSION, "bussen", players, rules, seed, events.toList()))
     fun pause() { covered = stage != Stage.RESULTS }
+
     // At a privacy screen confirmation means "I am [name]"; null means the table is ready.
     fun resume(actor: String?) {
         require(covered && actor == this.actor()) { "Confirm the current seat before resuming." }
@@ -164,7 +208,9 @@ private class Machine private constructor(private val players: List<Player>, val
         require(revision == events.size && actor == this.actor() && move in choices()) { "Stale, out-of-turn or unsupported action." }
         when (move) {
             Move.OPEN -> step = Step.CHOICE
+
             Move.NEXT -> advance()
+
             Move.FLIP -> {
                 reveal = deck.removeAt(0)
                 for (i in players.indices) {
@@ -178,6 +224,7 @@ private class Machine private constructor(private val players: List<Player>, val
                 }
                 step = Step.FEEDBACK
             }
+
             else -> {
                 val refs = refs()
                 val c = (if (stage == Stage.DEAL) deck else busDeck).removeAt(0)
@@ -195,7 +242,9 @@ private class Machine private constructor(private val players: List<Player>, val
                 if (stage == Stage.DEAL) {
                     hands[seat].add(c)
                     if (pass) { hits[seat]++; awards[players[seat].id] = 1 }
-                } else if (pass) busHits[seat]++
+                } else if (pass) {
+                    busHits[seat]++
+                }
                 correct = pass; reveal = c; step = Step.FEEDBACK
             }
         }
@@ -217,18 +266,26 @@ private class Machine private constructor(private val players: List<Player>, val
                 if (seat == 0) question++
                 if (question > 4) { stage = Stage.PYRAMID; step = Step.CHOICE } else step = Step.HANDOFF
             }
+
             Stage.PYRAMID -> {
                 tile++
                 if (tile == tiles) {
                     val most = hands.maxOf { it.size }
                     riders = if (most == 0) emptyList() else players.indices.filter { hands[it].size == most }
                     if (riders.isEmpty()) finish() else { stage = Stage.BUS; enterRider() }
-                } else step = Step.CHOICE
+                } else {
+                    step = Step.CHOICE
+                }
             }
+
             Stage.BUS -> {
-                if (stop < rules.stops) { stop++; reference = last; step = Step.HANDOFF }
-                else if (++riderIndex < riders.size) enterRider() else finish()
+                if (stop < rules.stops) { stop++; reference = last; step = Step.HANDOFF } else if (++riderIndex < riders.size) {
+                    enterRider()
+                } else {
+                    finish()
+                }
             }
+
             Stage.RESULTS -> error("Finished")
         }
     }

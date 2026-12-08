@@ -14,6 +14,8 @@ import app.bazilo.core.Store
 import app.bazilo.core.resetAllLocalData
 import app.bazilo.data.BaziloStores
 import app.bazilo.game.GameFlow
+import app.bazilo.games.bussen.BussenGame
+import app.bazilo.games.bussen.BussenUi
 import app.bazilo.games.outsider.OutsiderGame
 import app.bazilo.games.outsider.OutsiderUi
 import app.bazilo.games.pantomime.PantomimeGame
@@ -38,6 +40,7 @@ private val realGames: List<BundledGame> = listOf(
     BundledGame(OutsiderGame, OutsiderUi),
     BundledGame(TimeBombGame, TimeBombUi),
     BundledGame(PantomimeGame, PantomimeUi),
+    BundledGame(BussenGame, BussenUi),
 )
 
 /** The test game is bundled only until a real game exists, so the flow is usable now and never ships beside real games. */

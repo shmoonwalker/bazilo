@@ -1,5 +1,7 @@
 package app.bazilo.games.bussen
 
+import kotlin.test.Test
+
 private val pair = listOf(Player("a", "Ada", "plum"), Player("b", "Bea", "pink"))
 private fun reject(block: () -> Unit) {
     try { block() } catch (_: IllegalArgumentException) { return }
@@ -9,12 +11,21 @@ private fun Bussen.go(move: Move): Bussen = act(view().revision, view().actor, m
 
 private fun setup() {
     for (n in listOf(0, 1, 9)) reject { Bussen.start(List(n) { Player("$it", "Seat $it") }, seed = 0) }
-    for (bad in listOf(Player("a", "Other"), Player(" ", "C"), Player("c", "  "),
-        Player("c", " aDa "), Player("x".repeat(65), "C"), Player("c", "x".repeat(65)),
-        Player("c", "C", "x".repeat(49)))) reject { Bussen.start(listOf(pair[0], bad), seed = 0) }
+    for (bad in listOf(
+        Player("a", "Other"),
+        Player(" ", "C"),
+        Player("c", "  "),
+        Player("c", " aDa "),
+        Player("x".repeat(65), "C"),
+        Player("c", "x".repeat(65)),
+        Player("c", "C", "x".repeat(49)),
+    )) {
+        reject { Bussen.start(listOf(pair[0], bad), seed = 0) }
+    }
     for (r in listOf(Rules(1), Rules(6), Rules(stops = 0), Rules(stops = 6))) reject { Bussen.start(pair, r, 1) }
-    for (t in listOf(listOf(emptyList<String>()), listOf(listOf("a", "b")), listOf(listOf("a"), listOf("a", "ghost"))))
+    for (t in listOf(listOf(emptyList<String>()), listOf(listOf("a", "b")), listOf(listOf("a"), listOf("a", "ghost")))) {
         reject { Bussen.start(pair, seed = 0, teams = t) }
+    }
     val roster = pair.toMutableList()
     val s = Bussen.start(roster, seed = 1)
     roster.clear()
@@ -42,8 +53,10 @@ private fun roundTrip(s: Bussen) {
     check(restored.rules == s.rules && restored.roster == s.roster)
     if (initial.stage != Stage.RESULTS) {
         val mask = restored.view()
-        check(mask.step == Step.COVERED && mask.references.isEmpty() && mask.reveal == null &&
-            mask.awards.isEmpty() && mask.correct == null && mask.choices.isEmpty() && mask.standings.isEmpty())
+        check(
+            mask.step == Step.COVERED && mask.references.isEmpty() && mask.reveal == null &&
+                mask.awards.isEmpty() && mask.correct == null && mask.choices.isEmpty() && mask.standings.isEmpty(),
+        )
         reject { restored.go(Move.NEXT) }
         reject { restored.resume("unknown") }
         check(paused.pause().view() == mask)
@@ -114,8 +127,11 @@ private fun play(players: List<Player>, rules: Rules, seed: Int, recover: Boolea
                 check(v.references.isEmpty() && v.reveal == null && v.choices == listOf(Move.OPEN))
                 Move.OPEN
             }
+
             Step.FEEDBACK -> Move.NEXT
+
             Step.CHOICE -> v.choices[(v.revision + (seed and 7)) % v.choices.size]
+
             else -> error("Unexpected $v")
         }
         s = s.go(move)
@@ -139,13 +155,21 @@ private fun play(players: List<Player>, rules: Rules, seed: Int, recover: Boolea
         if (v.stage == Stage.DEAL) {
             check(id == order[guesses % players.size] && v.question == guesses / players.size + 1)
             check(v.references == hands.getValue(id))
-            check(v.choices == when (v.question) {
-                1 -> listOf(Move.RED, Move.BLACK)
-                2 -> listOf(Move.HIGHER, Move.LOWER)
-                3 -> listOf(Move.INSIDE, Move.OUTSIDE)
-                else -> if (rules.fourth == Fourth.FAMILIAR_SUIT) listOf(Move.SEEN, Move.NEW)
-                    else listOf(Move.HEARTS, Move.DIAMONDS, Move.CLUBS, Move.SPADES)
-            })
+            check(
+                v.choices == when (v.question) {
+                    1 -> listOf(Move.RED, Move.BLACK)
+
+                    2 -> listOf(Move.HIGHER, Move.LOWER)
+
+                    3 -> listOf(Move.INSIDE, Move.OUTSIDE)
+
+                    else -> if (rules.fourth == Fourth.FAMILIAR_SUIT) {
+                        listOf(Move.SEEN, Move.NEW)
+                    } else {
+                        listOf(Move.HEARTS, Move.DIAMONDS, Move.CLUBS, Move.SPADES)
+                    }
+                },
+            )
             guesses++
             hands.getValue(id).add(c)
         } else {
@@ -208,12 +232,30 @@ private fun examples() {
     check(noBus.riders.isEmpty() && noBus.standings.all { it.remaining == 0 })
 }
 
-fun main() {
-    setup(); corrupt(); examples()
+private fun recoverAndReplay() {
     val a = play(pair, Rules(2, 2), 2, recover = true)
     check(play(pair, Rules(2, 2), 2) == a)
-    for (n in 2..8) for (fourth in Fourth.values()) for (seed in listOf(Int.MIN_VALUE, -1, 0, 5, Int.MAX_VALUE)) {
-        play(List(n) { Player("id-$it", "Seat ${it + 1}") }, Rules(5, 5, fourth), seed)
+}
+
+private fun allSizesAndSeeds() {
+    for (n in 2..8) {
+        for (fourth in Fourth.entries) {
+            for (seed in listOf(Int.MIN_VALUE, -1, 0, 5, Int.MAX_VALUE)) {
+                play(List(n) { Player("id-$it", "Seat ${it + 1}") }, Rules(5, 5, fourth), seed)
+            }
+        }
     }
-    println("Bussen checks passed")
+}
+
+/** The game-lab checks (docs/games/bussen/test-scenarios.md), one test per group. */
+class BussenRulesTest {
+    @Test fun setupAndBoundaries() = setup()
+
+    @Test fun corruptSavesRejected() = corrupt()
+
+    @Test fun documentedExamples() = examples()
+
+    @Test fun recoveryAndDeterminism() = recoverAndReplay()
+
+    @Test fun exhaustiveSizesAndSeeds() = allSizesAndSeeds()
 }

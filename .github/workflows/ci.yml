@@ -31,7 +31,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :core:testAndroidHostTest :composeApp:testAndroidHostTest :androidApp:assembleDebug
+      - run: ./gradlew :core:testAndroidHostTest :data:testAndroidHostTest :composeApp:testAndroidHostTest :androidApp:assembleDebug
       - uses: actions/upload-artifact@v4
         with:
           name: bazilo-debug-apk
@@ -52,7 +52,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
-      - run: ./gradlew :core:iosSimulatorArm64Test :composeApp:iosSimulatorArm64Test
+      - run: ./gradlew :core:iosSimulatorArm64Test :data:iosSimulatorArm64Test :composeApp:iosSimulatorArm64Test
       - run: >
           xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp -configuration Debug
           -sdk iphonesimulator -destination 'generic/platform=iOS Simulator'

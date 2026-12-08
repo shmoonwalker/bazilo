@@ -16,4 +16,4 @@ dependencyResolutionManagement {
     }
 }
 
-include(":androidApp", ":composeApp", ":core", ":ui")
+include(":androidApp", ":composeApp", ":core", ":data", ":ui")

@@ -15,7 +15,8 @@ Base package `app.bazilo`; Android `applicationId` `app.bazilo`. Targets: Androi
 
 | Module | Contents | Depends on | Created |
 |---|---|---|---|
-| `:composeApp` | Android/iOS entry points, navigation (route contract), screens S01–S18, screen state holders, `AppContainer` wiring, bundled game list | all modules below | #13 |
+| `:androidApp` | Android application module: `MainActivity`, manifest, versioning. AGP 9 does not allow the KMP plugin in an application module | `:composeApp` | #13 |
+| `:composeApp` | Shared app (KMP library): iOS entry point, navigation (route contract), screens S01–S18, screen state holders, `AppContainer` wiring, bundled game list | all modules below | #13 |
 | `iosApp/` | Xcode project hosting the `composeApp` framework (not a Gradle module) | `:composeApp` | #13 |
 | `:core` | Pure Kotlin: domain models, game contract, registry, catalogue/search/recommendation logic, services, repository interfaces | kotlinx-coroutines, kotlinx-serialization only | #13 (skeleton + one `commonTest` so CI has real test tasks) |
 | `:ui` | Compose theme from [design tokens](../design/design-tokens.json), shared components (#8), `GameUi` host contract | `:core` | #8 |
@@ -36,7 +37,7 @@ flowchart TD
   composeApp --> core
 ```
 
-Rules: `:core` depends on no other project module. Games never depend on each other, `:data` or `:composeApp`. Only `:composeApp` sees every module.
+Rules: `:core` depends on no other project module. Games never depend on each other, `:data` or `:composeApp`. Only `:composeApp` sees every module; `:androidApp` only hosts it.
 
 ## 2. Layering
 | Layer | Lives in | Responsibility | Platform-free? |
@@ -233,7 +234,7 @@ Backend, network calls, analytics SDKs, accounts or cloud sync, dynamic/download
 ## 10. Open questions
 1. Approve DataStore + kotlinx-serialization JSON (one file per concern) as the persistence library?
 2. Approve manual constructor injection (no DI framework)?
-3. Approve modules `:composeApp`, `:core`, `:ui`, `:data`, `:games:<id>` — with only `:composeApp` and `:core` at #13?
+3. Approve modules `:composeApp`, `:core`, `:ui`, `:data`, `:games:<id>` — with only `:androidApp`, `:composeApp` and `:core` at #13?
 4. Add `moods` to game metadata for FR-14, or derive mood from tags/categories?
 5. Incompatible save after an app update (`stateVersion` changed): discard with explanation (proposed for V1) or require per-game migrations?
 6. Does restarting from pause count as a new history start (proposed: yes, updates the timestamp, never duplicates)?

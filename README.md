@@ -16,6 +16,7 @@ A shared-device game catalogue, discovery, configurable games, local players and
 - [Application design](docs/design/application-design.md)
 - [Application architecture](docs/architecture/application-architecture.md)
 - [CI/CD and release plan](docs/deployment/ci-cd.md)
+- [Toolchain and project setup](docs/development/toolchain.md)
 - [Issues](https://github.com/shmoonwalker/bazilo/issues)
 - [Milestones](https://github.com/shmoonwalker/bazilo/milestones)
 
@@ -23,6 +24,6 @@ A shared-device game catalogue, discovery, configurable games, local players and
 Kotlin Multiplatform and Compose Multiplatform; local persistence; modular game logic; GitHub Actions for builds and testing. No backend for V1.
 
 ## Status
-Product planning and workspace setup. Application shell before individual game development. Brand assets, game lineup and implementation decisions remain to be finalized.
+Kotlin/Compose Multiplatform project skeleton builds for Android and iOS with CI; no games yet. Application shell before individual game development. Brand assets, game lineup and implementation decisions remain to be finalized.
 
 Private commercial project. No open-source license granted.

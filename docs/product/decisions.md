@@ -31,7 +31,7 @@ Record new decisions here with rationale and date.
 ## Proposed application architecture — 2026-12-07
 
 Proposed in issue #16; awaiting user approval. See [application architecture](../architecture/application-architecture.md).
-- Modules: `:composeApp` and pure-Kotlin `:core` at #13; `:ui` (design system, #8), `:data` (persistence) and one `:games:<id>` per game added when needed. Base package and Android applicationId `app.bazilo`.
+- Modules: `:androidApp` (Android entry point, required by AGP 9), `:composeApp` and pure-Kotlin `:core` at #13; `:ui` (design system, #8), `:data` (persistence) and one `:games:<id>` per game added when needed. Base package and Android applicationId `app.bazilo`.
 - Games are pure state-machine engines behind one contract, registered in a static compile-time list; no reflection or dynamic loading.
 - Persistence: kotlinx-serialization JSON with typed androidx DataStore, one file per concern (preferences, library, party, session). Rationale: data is tiny; SQLDelight/Room add schema and codegen without benefit.
 - DI: manual constructor injection via one app container; no DI framework. Rationale: ~10 objects; keeps startup and tests simple.

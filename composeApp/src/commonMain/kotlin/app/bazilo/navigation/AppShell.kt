@@ -30,6 +30,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import app.bazilo.AppContainer
+import app.bazilo.explore.ExploreFilterState
 import app.bazilo.finder.FinderDraft
 import app.bazilo.game.SecureWindow
 import app.bazilo.ui.component.BaziloBottomBar
@@ -50,6 +51,12 @@ private val finderDraftSaver = Saver<FinderDraft, String>(
     restore = { FinderDraft.decode(it) },
 )
 
+/** String saver so we do not require @Serializable on :core enums. */
+private val exploreFilterSaver = Saver<ExploreFilterState, String>(
+    save = { it.encode() },
+    restore = { ExploreFilterState.decode(it) },
+)
+
 /**
  * App shell: one Navigation 3 back stack per tab. Every tab's entries stay decorated (so each keeps its
  * saved UI state); NavDisplay shows Home's stack plus the selected tab's, so back from another tab's
@@ -59,6 +66,9 @@ private val finderDraftSaver = Saver<FinderDraft, String>(
 fun AppShell(app: AppContainer) {
     var nav by rememberSaveable(stateSaver = navStateSaver) { mutableStateOf(NavState()) }
     var finderDraft by rememberSaveable(stateSaver = finderDraftSaver) { mutableStateOf(FinderDraft()) }
+    var exploreFilters by rememberSaveable(stateSaver = exploreFilterSaver) {
+        mutableStateOf(ExploreFilterState())
+    }
     val game by app.flow.active.collectAsState()
     val secret = game?.session?.secretOnScreen() == true
     var covered by remember { mutableStateOf(false) }
@@ -91,6 +101,8 @@ fun AppShell(app: AppContainer) {
                         nav = actions,
                         finderDraft = finderDraft,
                         onFinderDraftChange = { finderDraft = it },
+                        exploreFilters = exploreFilters,
+                        onExploreFiltersChange = { exploreFilters = it },
                     )
                 }
             },

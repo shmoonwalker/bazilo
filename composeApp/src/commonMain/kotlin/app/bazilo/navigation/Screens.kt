@@ -11,12 +11,19 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import app.bazilo.AppContainer
 import app.bazilo.core.GameDefinition
 import app.bazilo.core.GameRegistry
+import app.bazilo.explore.CategoryScreen
+import app.bazilo.explore.ExploreFilterState
+import app.bazilo.explore.ExploreScreen
+import app.bazilo.explore.FiltersScreen
+import app.bazilo.explore.SearchScreen
+import app.bazilo.explore.filterCategories
 import app.bazilo.finder.FinderDraft
 import app.bazilo.finder.FinderScreen
 import app.bazilo.finder.RecommendationsScreen
@@ -28,6 +35,7 @@ import app.bazilo.game.PauseScreen
 import app.bazilo.game.ResultsScreen
 import app.bazilo.game.ResumeScreen
 import app.bazilo.game.SetupScreen
+import app.bazilo.home.HomeScreen
 import app.bazilo.library.LibraryScreen
 import app.bazilo.party.PartyScreen
 import app.bazilo.party.PlayersScreen
@@ -36,12 +44,11 @@ import app.bazilo.settings.PrivacyPlaceholderScreen
 import app.bazilo.settings.SettingsScreen
 import app.bazilo.ui.component.BaziloPrimaryButton
 import app.bazilo.ui.component.BaziloSecondaryButton
-import app.bazilo.ui.component.BaziloTopBar
 import app.bazilo.ui.theme.BaziloScreen
 import app.bazilo.ui.theme.BaziloSpacing
 import app.bazilo.ui.theme.BaziloTheme
 
-/** Finder/Settings (S16–S18) are real; game flow from #41; Home/Explore left for #39. */
+/** Home/Explore (S01–S05), Finder/Settings (S16–S18), and game flow from #41. */
 @Composable
 internal fun RouteScreen(
     route: Route,
@@ -49,29 +56,29 @@ internal fun RouteScreen(
     nav: NavActions,
     finderDraft: FinderDraft,
     onFinderDraftChange: (FinderDraft) -> Unit,
+    exploreFilters: ExploreFilterState,
+    onExploreFiltersChange: (ExploreFilterState) -> Unit,
 ) {
     val back = nav::back
     val registry = app.registry
-    // Placeholder link until Home/Explore list the catalogue (#39): the first bundled game.
+    // Placeholder link until remaining tabs list the catalogue: the first bundled game.
     val sampleGame = registry.games.firstOrNull()?.id?.value ?: "outsider"
     when (route) {
-        Route.Home -> Placeholder(
-            "Home",
-            links = listOf(
-                "Find a game" to { nav.push(Route.Finder) },
-                "Game details" to { nav.push(Route.GameDetails(sampleGame)) },
-                "Continue saved game" to { nav.push(Route.Resume(CURRENT)) },
-            ),
-            topBar = { BaziloTopBar("Home", onSettings = { nav.push(Route.Settings) }) },
+        Route.Home -> HomeScreen(
+            app = app,
+            onSettings = { nav.push(Route.Settings) },
+            onFinder = { nav.push(Route.Finder) },
+            onOpenGame = { nav.push(Route.GameDetails(it.value)) },
+            onOpenCategory = { nav.push(Route.Category(it)) },
+            onResume = { nav.push(Route.Resume(CURRENT)) },
         )
 
-        Route.Explore -> Placeholder(
-            "Explore",
-            links = listOf(
-                "Search" to { nav.push(Route.Search()) },
-                "Category" to { nav.push(Route.Category("party")) },
-                "Game details" to { nav.push(Route.GameDetails(sampleGame)) },
-            ),
+        Route.Explore -> ExploreScreen(
+            app = app,
+            filters = exploreFilters,
+            onFiltersChange = onExploreFiltersChange,
+            onOpenFilters = { nav.push(Route.Filters) },
+            onOpenGame = { nav.push(Route.GameDetails(it.value)) },
         )
 
         Route.Party -> PartyScreen(app, nav)
@@ -86,21 +93,39 @@ internal fun RouteScreen(
 
         Route.Privacy -> PrivacyPlaceholderScreen(onBack = back)
 
-        is Route.Category -> Placeholder(
-            "Category",
-            "categoryId: ${route.categoryId}",
+        is Route.Category -> CategoryScreen(
+            app = app,
+            categoryId = route.categoryId,
+            filters = exploreFilters,
+            onFiltersChange = onExploreFiltersChange,
+            onOpenFilters = { nav.push(Route.Filters) },
+            onOpenGame = { nav.push(Route.GameDetails(it.value)) },
             onBack = back,
-            links = listOf("Game details" to { nav.push(Route.GameDetails(sampleGame)) }),
         )
 
-        is Route.Search -> Placeholder(
-            "Search",
-            "query: \"${route.query}\"",
-            onBack = back,
-            links = listOf("Filters" to { nav.push(Route.Filters) }),
-        )
+        is Route.Search -> {
+            LaunchedEffect(route.query) {
+                if (route.query.isNotEmpty() && exploreFilters.query != route.query) {
+                    onExploreFiltersChange(exploreFilters.withQuery(route.query))
+                }
+            }
+            SearchScreen(
+                app = app,
+                filters = exploreFilters,
+                onFiltersChange = onExploreFiltersChange,
+                onOpenFilters = { nav.push(Route.Filters) },
+                onOpenGame = { nav.push(Route.GameDetails(it.value)) },
+                onBack = back,
+            )
+        }
 
-        Route.Filters -> Placeholder("Filters", onBack = back)
+        Route.Filters -> FiltersScreen(
+            filters = exploreFilters,
+            categoriesInUse = app.filterCategories(),
+            onFiltersChange = onExploreFiltersChange,
+            onApply = back,
+            onBack = back,
+        )
 
         Route.Finder -> FinderScreen(
             app = app,

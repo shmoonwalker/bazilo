@@ -47,6 +47,8 @@ class AppContainer(
     party: Store<Party>,
     session: Store<String?>,
     games: List<BundledGame> = bundledGames,
+    /** Editorial featured order for Home; unknown or unpublished IDs are skipped. */
+    val featuredIds: List<GameId> = emptyList(),
 ) {
     private val uis = games.associate { it.definition.metadata.id to it.ui }
     private val wallClockMs = { Clock.System.now().toEpochMilliseconds() }

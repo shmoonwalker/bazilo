@@ -1,13 +1,14 @@
 # Game logic lab
 
-Four playable rule prototypes for [initial collection research](https://github.com/shmoonwalker/bazilo/issues/18), not a launch decision or a mobile application. Start with a rulebook; its companion state machine describes the Kotlin boundary and its test scenarios distinguish automated checks from device and group playtests.
+Five playable rule prototypes for [initial collection research](https://github.com/shmoonwalker/bazilo/issues/18), not a launch decision or a mobile application. Start with a rulebook; its companion state machine describes the Kotlin boundary and its test scenarios distinguish automated checks from device and group playtests.
 
 - [Bussen](../docs/games/bussen/game-design.md) — predict cards, resolve shared pyramid matches, then ride a personal bonus route.
 - [Pantomime](../docs/games/pantomime/game-design.md) — rotate actors and designated guessers; every team gets the same number of scoring opportunities.
 - [Outsider](../docs/games/outsider/game-design.md) — private role reveals, public clues and a private plurality ballot.
 - [Time Bomb](../docs/games/time-bomb/game-design.md) — a hidden fuse, rotating starters and one penalty per stop.
+- [Only If I Say](../docs/games/only-if-i-say/game-design.md) — phone calls actions; obey only with the round’s magic phrase; marks instead of elimination.
 
-## Run the four host suites
+## Run the five host suites
 
 Use Bash, JDK 21, `curl`, `sha256sum` or `shasum`, and the unpacked [Kotlin CLI 2.5.0 distribution](https://github.com/JetBrains/kotlin/releases/tag/v2.5.0) (zip SHA-256 `eed3e0c994d7588d27f74e80c5623a97118006d78ed2c5bb756af97903815a27`). Point `KOTLIN_HOME` to its `kotlinc` directory containing `bin/` and `lib/`. From the repository root:
 

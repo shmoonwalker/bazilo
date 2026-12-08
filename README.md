@@ -19,6 +19,7 @@ A shared-device game catalogue with a few games in each category, discovery, con
 - [Game designs](docs/games/) and [game logic lab](game-lab/README.md)
 - [Application architecture](docs/architecture/application-architecture.md)
 - [CI/CD and release plan](docs/deployment/ci-cd.md)
+- [Publisher accounts and business details](docs/release/publisher-accounts.md)
 - [Toolchain and project setup](docs/development/toolchain.md)
 - [Issues](https://github.com/shmoonwalker/bazilo/issues)
 - [Milestones](https://github.com/shmoonwalker/bazilo/milestones)

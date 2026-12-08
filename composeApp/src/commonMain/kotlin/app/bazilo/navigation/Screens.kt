@@ -17,6 +17,9 @@ import androidx.compose.ui.semantics.semantics
 import app.bazilo.AppContainer
 import app.bazilo.core.GameDefinition
 import app.bazilo.core.GameRegistry
+import app.bazilo.finder.FinderDraft
+import app.bazilo.finder.FinderScreen
+import app.bazilo.finder.RecommendationsScreen
 import app.bazilo.game.CURRENT
 import app.bazilo.game.GameDetailsScreen
 import app.bazilo.game.GameplayScreen
@@ -25,6 +28,8 @@ import app.bazilo.game.PauseScreen
 import app.bazilo.game.ResultsScreen
 import app.bazilo.game.ResumeScreen
 import app.bazilo.game.SetupScreen
+import app.bazilo.settings.PrivacyPlaceholderScreen
+import app.bazilo.settings.SettingsScreen
 import app.bazilo.ui.component.BaziloPrimaryButton
 import app.bazilo.ui.component.BaziloSecondaryButton
 import app.bazilo.ui.component.BaziloTopBar
@@ -32,13 +37,14 @@ import app.bazilo.ui.theme.BaziloScreen
 import app.bazilo.ui.theme.BaziloSpacing
 import app.bazilo.ui.theme.BaziloTheme
 
-/** Empty placeholder per route; links follow the sitemap so every route can be reached. */
+/** Finder/Settings (S16–S18) are real; game flow from #41; Home/Explore left for #39. */
 @Composable
 internal fun RouteScreen(
     route: Route,
     app: AppContainer,
     nav: NavActions,
-    settingsContent: @Composable ColumnScope.() -> Unit,
+    finderDraft: FinderDraft,
+    onFinderDraftChange: (FinderDraft) -> Unit,
 ) {
     val back = nav::back
     val registry = app.registry
@@ -81,7 +87,13 @@ internal fun RouteScreen(
             ),
         )
 
-        Route.Settings -> Placeholder("Settings", onBack = back, content = settingsContent)
+        Route.Settings -> SettingsScreen(
+            app = app,
+            onPrivacy = { nav.push(Route.Privacy) },
+            onBack = back,
+        )
+
+        Route.Privacy -> PrivacyPlaceholderScreen(onBack = back)
 
         is Route.Category -> Placeholder(
             "Category",
@@ -99,16 +111,21 @@ internal fun RouteScreen(
 
         Route.Filters -> Placeholder("Filters", onBack = back)
 
-        Route.Finder -> Placeholder(
-            "Game finder",
+        Route.Finder -> FinderScreen(
+            app = app,
+            draft = finderDraft,
+            onDraftChange = onFinderDraftChange,
+            onShowRecommendations = { nav.push(Route.Recommendations) },
+            onSurprise = { gameId -> nav.push(Route.GameDetails(gameId.value)) },
             onBack = back,
-            links = listOf("Recommendations" to { nav.push(Route.Recommendations) }),
         )
 
-        Route.Recommendations -> Placeholder(
-            "Recommendations",
+        Route.Recommendations -> RecommendationsScreen(
+            app = app,
+            draft = finderDraft,
+            onEditPreferences = back,
+            onOpenGame = { nav.push(Route.GameDetails(it.value)) },
             onBack = back,
-            links = listOf("Game details" to { nav.push(Route.GameDetails(sampleGame)) }),
         )
 
         is Route.GameDetails -> GameScreen(registry, route.gameId, back) { GameDetailsScreen(it, app, nav) }

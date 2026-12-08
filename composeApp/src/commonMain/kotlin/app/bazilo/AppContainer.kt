@@ -11,6 +11,7 @@ import app.bazilo.core.PartyService
 import app.bazilo.core.Preferences
 import app.bazilo.core.SessionService
 import app.bazilo.core.Store
+import app.bazilo.core.resetAllLocalData
 import app.bazilo.data.BaziloStores
 import app.bazilo.game.GameFlow
 import app.bazilo.testgame.PracticeCounter
@@ -32,7 +33,10 @@ private val realGames: List<BundledGame> = emptyList()
 /** The test game is bundled only until a real game exists, so the flow is usable now and never ships beside real games. */
 val bundledGames: List<BundledGame> = realGames.ifEmpty { listOf(BundledGame(PracticeCounter, PracticeCounterUi)) }
 
-/** The app's object graph, built once per process (manual DI, architecture doc §8). */
+/**
+ * The app's object graph, built once per process (manual DI, architecture doc §8).
+ * Extends the #41 graph with [history] and store handles for Settings reset (#42).
+ */
 class AppContainer(
     preferences: Store<Preferences>,
     library: Store<Library>,
@@ -43,16 +47,25 @@ class AppContainer(
     private val uis = games.associate { it.definition.metadata.id to it.ui }
     private val wallClockMs = { Clock.System.now().toEpochMilliseconds() }
     private val started = TimeSource.Monotonic.markNow()
+    private val libraryStore = library
+    private val partyStore = party
+    private val sessionStore = session
 
     val registry = GameRegistry(games.map { it.definition })
     val preferences = preferences
     val party = PartyService(party)
     val favorites = FavoritesService(library, registry)
-    val sessions = SessionService(session, registry, HistoryService(library, registry, wallClockMs), wallClockMs)
+    val history = HistoryService(library, registry, wallClockMs)
+    val sessions = SessionService(session, registry, history, wallClockMs)
     val flow = GameFlow(sessions, nowMs = { started.elapsedNow().inWholeMilliseconds })
 
     fun ui(id: GameId): GameUi? = uis[id]
+
+    /** Settings "Reset all local data" (J07); UI confirms first. */
+    suspend fun resetLocalData() =
+        resetAllLocalData(preferences, libraryStore, partyStore, sessionStore)
 }
 
 /** Build once per process: [BaziloStores] allows one live instance per file. */
-fun AppContainer(stores: BaziloStores) = AppContainer(stores.preferences, stores.library, stores.party, stores.session)
+fun AppContainer(stores: BaziloStores) =
+    AppContainer(stores.preferences, stores.library, stores.party, stores.session)

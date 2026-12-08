@@ -1,5 +1,8 @@
 package app.bazilo
 
+import app.bazilo.ads.AdGate
+import app.bazilo.ads.AdService
+import app.bazilo.ads.NoOpAdService
 import app.bazilo.core.FavoritesService
 import app.bazilo.core.GameDefinition
 import app.bazilo.core.GameId
@@ -58,13 +61,13 @@ class AppContainer(
     games: List<BundledGame> = bundledGames,
     /** Editorial featured order for Home; unknown or unpublished IDs are skipped. */
     val featuredIds: List<GameId> = emptyList(),
+    /** Platform ads; only [leaveResults] can show one. */
+    adService: AdService = NoOpAdService,
+    /** Host monotonic foreground clock; shared by [flow], pause/checkpoint, ad pacing and timed game UIs. */
+    val nowMs: () -> Long = TimeSource.Monotonic.markNow().let { started -> { started.elapsedNow().inWholeMilliseconds } },
 ) {
     private val uis = games.associate { it.definition.metadata.id to it.ui }
     private val wallClockMs = { Clock.System.now().toEpochMilliseconds() }
-    private val started = TimeSource.Monotonic.markNow()
-
-    /** Host monotonic foreground clock; shared by [flow], pause/checkpoint and timed game UIs. */
-    val nowMs: () -> Long = { started.elapsedNow().inWholeMilliseconds }
     private val libraryStore = library
     private val partyStore = party
     private val sessionStore = session
@@ -76,8 +79,15 @@ class AppContainer(
     val history = HistoryService(library, registry, wallClockMs)
     val sessions = SessionService(session, registry, history, wallClockMs)
     val flow = GameFlow(sessions, nowMs = nowMs)
+    val ads = AdGate(adService, preferences, nowMs)
 
     fun ui(id: GameId): GameUi? = uis[id]
+
+    /** Leaving results (S13) clears the outcome, may show a full-screen ad, then [then] navigates. The only ad call site. */
+    suspend fun leaveResults(then: () -> Unit) {
+        flow.finish()
+        ads.afterResults(then)
+    }
 
     /** Settings "Reset all local data" (J07); UI confirms first. */
     suspend fun resetLocalData() =
@@ -85,5 +95,5 @@ class AppContainer(
 }
 
 /** Build once per process: [BaziloStores] allows one live instance per file. */
-fun AppContainer(stores: BaziloStores) =
-    AppContainer(stores.preferences, stores.library, stores.party, stores.session)
+fun AppContainer(stores: BaziloStores, ads: AdService = NoOpAdService) =
+    AppContainer(stores.preferences, stores.library, stores.party, stores.session, adService = ads)

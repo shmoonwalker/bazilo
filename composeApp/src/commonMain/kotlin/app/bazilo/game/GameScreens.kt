@@ -322,10 +322,7 @@ internal fun ResultsScreen(app: AppContainer, nav: NavActions) {
     val summary = result.summary(active.setup)
     val m = active.definition.metadata
     val scope = rememberCoroutineScope()
-    fun leave(then: () -> Unit) = scope.launch {
-        app.flow.finish()
-        then()
-    }
+    fun leave(then: () -> Unit) = scope.launch { app.leaveResults(then) }
     InterceptBack { leave(nav::back) }
     Placeholder("Results", m.name) {
         Text(summary.headline, style = BaziloTheme.typography.titleLarge, color = BaziloTheme.colors.text)

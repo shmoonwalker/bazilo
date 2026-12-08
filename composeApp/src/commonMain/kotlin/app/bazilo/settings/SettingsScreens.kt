@@ -46,6 +46,7 @@ fun SettingsScreen(
 ) {
     val preferences by app.preferences.data.collectAsState(initial = Preferences())
     val view = preferences.toSettingsViewState()
+    val privacyOptionsRequired by app.ads.service.privacyOptionsRequired.collectAsState()
     val scope = rememberCoroutineScope()
     var pendingConfirm by remember { mutableStateOf<SettingsConfirmAction?>(null) }
 
@@ -112,6 +113,14 @@ fun SettingsScreen(
                 onClick = onPrivacy,
                 modifier = Modifier.fillMaxWidth(),
             )
+            // Only where the consent SDK requires it (EEA/UK/Switzerland).
+            if (privacyOptionsRequired) {
+                BaziloSecondaryButton(
+                    label = "Privacy options",
+                    onClick = app.ads.service::showPrivacyOptions,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         }
 
         SettingsSection("Local data") {

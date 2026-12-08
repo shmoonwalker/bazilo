@@ -24,8 +24,9 @@ kotlin {
             api(libs.kotlinx.serialization.json)
         }
         commonTest {
-            // The Outsider prototype is compiled into the tests to prove a real game fits the plug.
+            // Prototypes compiled into the tests to prove real games fit the plug.
             kotlin.srcDir("../game-lab/outsider/src")
+            kotlin.srcDir("../game-lab/only-if-i-say/src")
             dependencies {
                 implementation(libs.kotlin.test)
                 implementation(libs.kotlinx.coroutines.test)

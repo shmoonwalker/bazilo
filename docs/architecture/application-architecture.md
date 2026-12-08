@@ -39,6 +39,16 @@ flowchart TD
 
 Rules: `:core` depends on no other project module. Games never depend on each other, `:data` or `:composeApp`. Only `:composeApp` sees every module; `:androidApp` only hosts it.
 
+### Navigation (#38)
+**Decision:** JetBrains Navigation 3 for Compose Multiplatform, `org.jetbrains.androidx.navigation3:navigation3-ui` **1.2.0** (stable), in `:composeApp` (`app.bazilo.navigation`).
+- Routes are one `@Serializable sealed interface Route` matching the [route contract](../design/information-architecture.md#route-contract-logical-identifiers-not-library-choice). Parameters are stable IDs stored as `String`s, so an unknown or malformed game ID reaches the screen and shows "This game isn't available" with a back action.
+- The app owns the state: an immutable `NavState` with one back stack per tab. Tab switching, reselect-to-root, back (gameplay opens pause; another tab's root goes to Home) and tab visibility are pure functions with host tests. `NavDisplay` shows Home's stack plus the selected tab's stack, which is the library's multiple-back-stacks pattern. Every tab's entries stay decorated, so each tab keeps its saved UI state. The state is saved as JSON through `rememberSaveable`.
+- Gameplay registers its own `NavigationBackHandler`, so Android back and iOS swipe-back open pause instead of previewing a pop.
+
+Evidence (2026-12-08): Maven Central lists `navigation3-ui` 1.2.0 as the latest stable. Its metadata depends on `androidx.navigation3:navigation3-runtime` 1.2.0 and `navigationevent-compose` 1.1.0, the same `navigationevent-compose` version that Compose Multiplatform `ui` 1.13.0 uses. The 1.2.0 sources have an `iosMain` `NavDisplay` with iOS-style transitions and an edge-swipe predictive pop. They also have `NavDisplay(entries, onBack)` plus `rememberDecoratedNavEntries` for multiple back stacks; the Android Navigation 3 docs (via Context7) show the same per-tab pattern.
+
+Rejected: `org.jetbrains.androidx.navigation:navigation-compose` 2.10.0 (stable, type-safe `@Serializable` routes). It works, but its per-tab stacks rely on `saveState`/`restoreState` inside the `NavController`, which is hard to unit test, and special back cases need controller callbacks. With Navigation 3, the back stack is plain state that the app already controls.
+
 ## 2. Layering
 | Layer | Lives in | Responsibility | Platform-free? |
 |---|---|---|---|
@@ -196,7 +206,7 @@ Data is small: 3 preferences, a favorites set, ≤20 history rows, one current g
 
 Separate files limit blast radius: a corrupt session cannot erase favorites. DataStore gives atomic writes, a `Flow` per file and a corruption hook. Serializers use `Json { ignoreUnknownKeys = true }` so additive model changes stay readable. Game state is stored as an opaque JSON string inside the envelope and decoded only by the game's own serializer.
 
-Evidence (Context7, 2026-12-07): DataStore docs list **1.3.0** with typed `datastore` and Android-free `datastore-core` artifacts, a kotlinx-serialization JSON `Serializer` pattern throwing `CorruptionException`, and `ReplaceFileCorruptionHandler`. kotlinx.serialization docs show plugin setup with Kotlin **2.4.10**, `ignoreUnknownKeys` and sealed-class polymorphism. Versions are indicative only; exact versions are pinned from Maven in the version catalog when each dependency is added. The iOS file-path/Okio setup for DataStore KMP was not in the returned snippets; verify when `:data` is created.
+Implemented in `:data` (#37) as `BaziloStores`: `DataStoreFactory.create` + `OkioStorage` + an `OkioSerializer` per file; typed files throw `CorruptionException` and use `ReplaceFileCorruptionHandler`; `session.json` holds the raw envelope text (missing or empty = no save, writing null empties it) and never throws, so `:core` reports `Corrupt`. Pinned from Maven on 2026-12-08: `androidx.datastore:datastore-core-okio` **1.3.0** (latest stable, publishes iosArm64/iosSimulatorArm64) and `com.squareup.okio:okio` **3.18.2** (DataStore requires ≥3.17.0). Directory: Android `Context.filesDir`; iOS the user-domain `NSApplicationSupportDirectory`, created if missing. One `BaziloStores` per process: DataStore rejects two live instances on one file.
 
 Alternatives considered:
 | Option | Verdict |

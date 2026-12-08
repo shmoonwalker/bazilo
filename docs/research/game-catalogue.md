@@ -14,7 +14,7 @@ Categories: Cards; Acting & Guessing; Bluff & Deduction; Speed & Reaction; Dice 
 | Bluff & Deduction | Outsider (prototype), Hidden Treasure | Mäxchen, Code Crackers | — |
 | Speed & Reaction | Time Bomb (prototype), Only If I Say (prototype), Twin Spot, Buzz Count | | Twin Spot still a candidate; see [#62 candidates](strategy-and-speed-candidates.md) |
 | Dice & Luck | Mäxchen | Horse Race | No prototype yet |
-| Strategy & Logic | Code Crackers, Last Pebble, Fence Off | | No prototype yet; see [#62 candidates](strategy-and-speed-candidates.md) |
+| Strategy & Logic | Code Crackers (prototype), Last Pebble, Fence Off | | Second prototype needed; see [#62 candidates](strategy-and-speed-candidates.md) |
 | Social & Creative | Ridiculous Court, Broken Picture | Pantomime, Only If I Say (prototype) | No primary prototype yet |
 | Trivia & Words | Word Categories | Outsider, Time Bomb, Buzz Count | No primary prototype yet |
 
@@ -32,7 +32,7 @@ Categories: Cards; Acting & Guessing; Bluff & Deduction; Speed & Reaction; Dice 
 | Ridiculous Court | Social & Creative | Humorous accusations, defence and a group verdict | Candidate |
 | Broken Picture | Social & Creative | Draw/guess chain where each player sees only the previous item | Candidate |
 | Word Categories | Trivia & Words | Name a word for each category starting with a random letter; inspired by Esm-o Famil / Stadt Land Fluss | Candidate |
-| Code Crackers | Strategy & Logic, Bluff & Deduction | Teams deduce a secret code from exact/close clues; inspired by Bulls and Cows | Candidate (#67), [research](strategy-and-speed-candidates.md) |
+| Code Crackers | Strategy & Logic, Bluff & Deduction | Teams deduce a secret code from exact/close clues; inspired by Bulls and Cows | Prototype (#67), [design](../games/code-crackers/game-design.md) |
 | Last Pebble | Strategy & Logic | Take 1–3 from a pile; last take loses; variant boards; inspired by Nim | Candidate (#69), [research](strategy-and-speed-candidates.md) |
 | Fence Off | Strategy & Logic | Draw lines, close boxes, most boxes wins; inspired by Dots and Boxes | Held back (#62), [research](strategy-and-speed-candidates.md) |
 | Only If I Say | Speed & Reaction, Social & Creative | Phone calls actions; obey only with the round's magic phrase; inspired by Simon Says | Prototype (#68), [design](../games/only-if-i-say/game-design.md) |

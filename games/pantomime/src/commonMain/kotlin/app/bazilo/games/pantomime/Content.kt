@@ -22,5 +22,5 @@ internal val cards = listOf(
     group("shop-h", Theme.WORKSHOP, Difficulty.HARD, "Mending an umbrella that keeps springing open", "Building a shelf in a shrinking room", "Tuning a piano with a sticky key"),
     group("myth-e", Theme.FANTASY, Difficulty.EASY, "Flapping tiny dragon wings", "Waving a magic wand", "Riding a bouncing broom"),
     group("myth-m", Theme.FANTASY, Difficulty.MEDIUM, "Knitting a scarf for a giant", "Walking an invisible puppy", "Gathering stars in a jar"),
-    group("myth-h", Theme.FANTASY, Difficulty.HARD, "Teaching a cloud to hold an umbrella", "Unpacking a castle from a tiny box", "Delivering letters to a door in the sky")
+    group("myth-h", Theme.FANTASY, Difficulty.HARD, "Teaching a cloud to hold an umbrella", "Unpacking a castle from a tiny box", "Delivering letters to a door in the sky"),
 ).flatten()

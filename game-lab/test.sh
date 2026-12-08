@@ -32,7 +32,7 @@ runtime() {
 core=$(runtime core db2eb98f585a408970ce726af9dfbaccbdfe5df498ccd9dba9918d208974302d)
 json=$(runtime json 389b0dd9b4b952db889c160a2478b1cbe54680804f5315756108389dbe9df251)
 deps="$core:$json"
-for game in bussen pantomime only-if-i-say code-crackers; do
+for game in bussen only-if-i-say code-crackers; do
   # A separate compiler invocation catches accidental cross-game imports.
   "$KOTLIN_HOME/bin/kotlinc" "$game"/src/*.kt "$game"/test/*.kt -cp "$deps" \
     -Xplugin="$KOTLIN_HOME/lib/kotlinx-serialization-compiler-plugin.jar" -d "$work/$game.jar"

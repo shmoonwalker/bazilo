@@ -19,3 +19,4 @@ dependencyResolutionManagement {
 include(":androidApp", ":composeApp", ":core", ":data", ":ui")
 include(":games:outsider")
 include(":games:time-bomb")
+include(":games:pantomime")

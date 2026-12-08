@@ -31,6 +31,7 @@ kotlin {
             implementation(projects.ui)
             implementation(projects.games.outsider)
             implementation(projects.games.timeBomb)
+            implementation(projects.games.pantomime)
             implementation(libs.compose.runtime)
             implementation(libs.compose.foundation)
             implementation(libs.compose.material3)

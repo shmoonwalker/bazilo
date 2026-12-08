@@ -1,6 +1,12 @@
 package app.bazilo.games.pantomime
 
-import kotlinx.serialization.json.*
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import kotlin.test.Test
 
 private fun people(n: Int) = List(n) { Player("p$it", "Player $it") }
 private fun teams(n: Int, k: Int): Config {
@@ -56,14 +62,14 @@ private fun configurations() {
         group.copy(teams = listOf(a, b.copy(members = a.members.take(2)))),
         group.copy(teams = listOf(a.copy(members = a.members.drop(1)), b)),
         group.copy(teams = listOf(a, b.copy(members = listOf("p1", "unknown")))),
-        Config(people(6), Mode.TEAMS, listOf(Team("a", "A", listOf("p0", "p1")), Team("b", "B", listOf("p2","p3","p4","p5"))))
+        Config(people(6), Mode.TEAMS, listOf(Team("a", "A", listOf("p0", "p1")), Team("b", "B", listOf("p2", "p3", "p4", "p5")))),
     )
     invalid.forEach { rejected { Pantomime.start(it, 0) } }
     val mutableRoster = people(4).toMutableList()
     val mutableTeam = mutableListOf("p0", "p1")
-    val g = Pantomime.start(Config(mutableRoster, Mode.TEAMS, listOf(Team("a", "A", mutableTeam), Team("b", "B", listOf("p2","p3")))), 0)
+    val g = Pantomime.start(Config(mutableRoster, Mode.TEAMS, listOf(Team("a", "A", mutableTeam), Team("b", "B", listOf("p2", "p3")))), 0)
     mutableRoster.clear(); mutableTeam.clear()
-    check(g.settings().players.size == 4 && g.settings().teams.first().members == listOf("p0","p1"))
+    check(g.settings().players.size == 4 && g.settings().teams.first().members == listOf("p0", "p1"))
 }
 
 private fun schedulingAndScores() {
@@ -73,28 +79,30 @@ private fun schedulingAndScores() {
         check(end.scores == people(n).associate { it.id to 2 } && end.winners.size == n)
         check(solo.map { it.actor } == (people(n) + people(n)).map { it.id })
         check(solo.map { it.guesser } == solo.map { it.actor }.let { it.drop(1) + it.take(1) })
-        for (k in 2..4) if (n >= k * 2) {
-            val c = teams(n, k).copy(cycles = 3)
-            val seats = mutableListOf<Seat>()
-            val scores = play(c, 9) { v, _ ->
-                val s = v.seat!!
-                seats.add(s)
-                if (s.scoringId == "t0") Outcome.CORRECT else Outcome.PASS
-            }
-            val slots = c.teams.maxOf { it.members.size } * c.cycles
-            check(scores.winners == listOf("t0") && scores.scores.getValue("t0") == slots)
-            check(seats.map { it.scoringId } == List(slots * k) { "t${it % k}" })
-            c.teams.forEach { team ->
-                val rotations = seats.filter { it.scoringId == team.id }
-                check(rotations.size == slots)
-                rotations.forEachIndexed { i, s ->
-                    check(s.actor == team.members[i % team.members.size] && s.guesser == team.members[(i+1) % team.members.size])
-                    check(s.actor != s.guesser)
+        for (k in 2..4) {
+            if (n >= k * 2) {
+                val c = teams(n, k).copy(cycles = 3)
+                val seats = mutableListOf<Seat>()
+                val scores = play(c, 9) { v, _ ->
+                    val s = v.seat!!
+                    seats.add(s)
+                    if (s.scoringId == "t0") Outcome.CORRECT else Outcome.PASS
+                }
+                val slots = c.teams.maxOf { it.members.size } * c.cycles
+                check(scores.winners == listOf("t0") && scores.scores.getValue("t0") == slots)
+                check(seats.map { it.scoringId } == List(slots * k) { "t${it % k}" })
+                c.teams.forEach { team ->
+                    val rotations = seats.filter { it.scoringId == team.id }
+                    check(rotations.size == slots)
+                    rotations.forEachIndexed { i, s ->
+                        check(s.actor == team.members[i % team.members.size] && s.guesser == team.members[(i + 1) % team.members.size])
+                        check(s.actor != s.guesser)
+                    }
                 }
             }
         }
     }
-    val draw = play(teams(5,2), 4) { _, _ -> Outcome.TIMEOUT }
+    val draw = play(teams(5, 2), 4) { _, _ -> Outcome.TIMEOUT }
     check(draw.winners == listOf("t0", "t1") && draw.scores.values.all { it == 0 })
 }
 
@@ -112,7 +120,7 @@ private fun contentAndSeed() {
         return got
     }
     for (t in listOf(null) + Theme.values().toList()) for (d in listOf(null) + Difficulty.values().toList()) ids(-1, t, d)
-    check(ids(42, Theme.EVERYDAY, Difficulty.EASY).take(3) == listOf("day-e-2","day-e-3","day-e-1"))
+    check(ids(42, Theme.EVERYDAY, Difficulty.EASY).take(3) == listOf("day-e-2", "day-e-3", "day-e-1"))
     check(ids(Int.MIN_VALUE, null, null) == ids(Int.MIN_VALUE, null, null))
     check(ids(1, null, null) != ids(2, null, null))
 }
@@ -212,12 +220,17 @@ private fun corruptCheckpoints() {
     rejected { Pantomime.restore("{") }; rejected { Pantomime.restore(JsonObject(valid - "version").toString()) }
 }
 
-fun main() {
-    configurations()
-    schedulingAndScores()
-    contentAndSeed()
-    interruptions()
-    independentBranches()
-    corruptCheckpoints()
-    println("Pantomime checks passed")
+/** The game-lab checks (docs/games/pantomime/test-scenarios.md), one test per group. */
+class PantomimeRulesTest {
+    @Test fun setupAndBoundaries() = configurations()
+
+    @Test fun fairnessAndScoring() = schedulingAndScores()
+
+    @Test fun contentAndDeterministicDraws() = contentAndSeed()
+
+    @Test fun timingPauseAndRestore() = interruptions()
+
+    @Test fun branchIndependence() = independentBranches()
+
+    @Test fun corruptSavesRejected() = corruptCheckpoints()
 }

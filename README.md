@@ -14,6 +14,7 @@ A shared-device game catalogue, discovery, configurable games, local players and
 - [Game catalogue](docs/research/game-catalogue.md)
 - [Market research](docs/research/market-research.md)
 - [Application design](docs/design/application-design.md)
+- [Application architecture](docs/architecture/application-architecture.md)
 - [CI/CD and release plan](docs/deployment/ci-cd.md)
 - [Toolchain and project setup](docs/development/toolchain.md)
 - [Issues](https://github.com/shmoonwalker/bazilo/issues)

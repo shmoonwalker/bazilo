@@ -17,3 +17,4 @@ dependencyResolutionManagement {
 }
 
 include(":androidApp", ":composeApp", ":core", ":data", ":ui")
+include(":games:outsider")

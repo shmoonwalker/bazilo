@@ -23,6 +23,10 @@ interface GameUi {
      */
     @Composable
     fun Play(session: GameSession, onChange: (GameSession) -> Unit, effects: GameEffects)
+
+    /** Optional game detail under the shared results summary, e.g. the last round's reveal. Never individual secrets. */
+    @Composable
+    fun Results(session: GameSession) = Unit
 }
 
 /** Sound and vibration cues (FR-12). The host's implementation skips what the player turned off. */

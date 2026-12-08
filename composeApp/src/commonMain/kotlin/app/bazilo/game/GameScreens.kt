@@ -336,6 +336,7 @@ internal fun ResultsScreen(app: AppContainer, nav: NavActions) {
     Placeholder("Results", m.name) {
         Text(summary.headline, style = BaziloTheme.typography.titleLarge, color = BaziloTheme.colors.text)
         summary.lines.forEach { Body(it) }
+        app.ui(m.id)?.Results(active.session)
         BaziloPrimaryButton("Play again", onClick = { leave { nav.replaceTop(Route.Setup(m.id.value, replayResultId = CURRENT)) } }, modifier = Modifier.fillMaxWidth())
         BaziloSecondaryButton("Another game", onClick = { leave { nav.leaveGame(BaziloDestination.Explore) } }, modifier = Modifier.fillMaxWidth())
         BaziloSecondaryButton("Home", onClick = { leave { nav.leaveGame(BaziloDestination.Home) } }, modifier = Modifier.fillMaxWidth())

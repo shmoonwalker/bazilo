@@ -4,12 +4,12 @@ import app.bazilo.games.onlyifisay.Config
 import app.bazilo.games.onlyifisay.OnlyIfISay
 import app.bazilo.games.onlyifisay.Pace
 import app.bazilo.games.onlyifisay.Phase
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
-import kotlinx.coroutines.test.runTest
 import app.bazilo.games.onlyifisay.Player as OnlyIfISayPlayer
 
 /** Proves the Only If I Say game-lab prototype fits the six-handle plug (issue #68). */

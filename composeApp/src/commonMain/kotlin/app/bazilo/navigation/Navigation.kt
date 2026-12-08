@@ -16,25 +16,43 @@ import kotlinx.serialization.Serializable
 @Serializable
 sealed interface Route {
     @Serializable data object Home : Route
+
     @Serializable data object Explore : Route
+
     @Serializable data object Party : Route
+
     @Serializable data object Library : Route
+
     @Serializable data object Settings : Route
+
     @Serializable data class Category(val categoryId: String) : Route
+
     @Serializable data class Search(val query: String = "") : Route
+
     @Serializable data object Filters : Route
+
     @Serializable data object Finder : Route
+
     @Serializable data object Recommendations : Route
+
     @Serializable data class GameDetails(val gameId: String) : Route
+
     /** [fromPause]: opened from pause, so it offers no setup action and back returns to pause. */
     @Serializable data class Instructions(val gameId: String, val fromPause: Boolean = false) : Route
+
     @Serializable data class Setup(val gameId: String, val replayResultId: String? = null) : Route
+
     /** [gameId] is the setup draft being edited; null when opened from Party. */
     @Serializable data class Players(val gameId: String? = null) : Route
+
     @Serializable data class Teams(val gameId: String? = null) : Route
+
     @Serializable data class Gameplay(val sessionId: String) : Route
+
     @Serializable data class Pause(val sessionId: String) : Route
+
     @Serializable data class Results(val resultId: String) : Route
+
     @Serializable data class Resume(val sessionId: String) : Route
 }
 

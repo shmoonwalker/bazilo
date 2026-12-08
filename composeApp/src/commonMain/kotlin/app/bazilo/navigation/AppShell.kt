@@ -153,6 +153,7 @@ class NavActions(private val state: () -> NavState, private val update: (NavStat
     fun push(route: Route) = update(state().push(route))
     fun replaceTop(route: Route) = update(state().replaceTop(route))
     fun back() { state().back()?.let(update) }
+    fun selectTab(destination: BaziloDestination) = update(state().selectTab(destination))
     fun leaveGame(destination: BaziloDestination) = update(state().leaveGame(destination))
 }
 

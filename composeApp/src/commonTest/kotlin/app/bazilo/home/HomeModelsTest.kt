@@ -12,6 +12,7 @@ import app.bazilo.core.SessionLoad
 import app.bazilo.core.SessionService
 import app.bazilo.core.StartResult
 import app.bazilo.fakeRegistry
+import app.bazilo.game.GameFlow
 import app.bazilo.validSetup
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
@@ -41,15 +42,16 @@ class HomeModelsTest {
 
     @Test
     fun corruptAndIncompatibleExplainAndAreUnreadable() {
-        val message = "This saved game can't be resumed. It may be damaged or from an older version of the app."
-        assertEquals(ResumeBanner.Unreadable(message), resolveResumeBanner(SessionLoad.Corrupt))
-        assertEquals(
-            ResumeBanner.Unreadable(message),
+        assertIs<ResumeBanner.Unreadable>(resolveResumeBanner(SessionLoad.Corrupt))
+        assertIs<ResumeBanner.Unreadable>(
             resolveResumeBanner(SessionLoad.Incompatible(GameId("quick-cards"))),
         )
-        assertEquals(
-            ResumeBanner.Unreadable(message),
+        assertIs<ResumeBanner.Unreadable>(
             resolveResumeBanner(SessionLoad.UnknownGame(GameId("gone-game"))),
+        )
+        assertEquals(
+            "This saved game can't be opened",
+            (resolveResumeBanner(SessionLoad.Corrupt) as ResumeBanner.Unreadable).title,
         )
     }
 
@@ -78,13 +80,13 @@ class HomeModelsTest {
     }
 
     @Test
-    fun loadResumeBannerReadsSessionService() = runTest {
-        val sessions = sessionService()
-        assertEquals(ResumeBanner.Hidden, sessions.loadResumeBanner())
-        sessions.start(cards, (cards as FakeGame).validSetup(), seed = 1, nowMs = 0)
-        assertEquals(ResumeBanner.Ready(cards.metadata.name), sessions.loadResumeBanner())
-        sessions.discard()
-        assertEquals(ResumeBanner.Hidden, sessions.loadResumeBanner())
+    fun loadResumeBannerReadsGameFlow() = runTest {
+        val flow = GameFlow(sessionService(), nowMs = { 0L })
+        assertEquals(ResumeBanner.Hidden, flow.loadResumeBanner())
+        flow.start(cards, (cards as FakeGame).validSetup())
+        assertEquals(ResumeBanner.Ready(cards.metadata.name), flow.loadResumeBanner())
+        flow.discard()
+        assertEquals(ResumeBanner.Hidden, flow.loadResumeBanner())
     }
 
     private fun sessionService(): SessionService {

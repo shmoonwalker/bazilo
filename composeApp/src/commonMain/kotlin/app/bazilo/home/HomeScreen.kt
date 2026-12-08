@@ -44,23 +44,23 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun HomeScreen(
-    container: AppContainer,
+    app: AppContainer,
     onSettings: () -> Unit,
     onFinder: () -> Unit,
     onOpenGame: (GameId) -> Unit,
     onOpenCategory: (String) -> Unit,
-    onResume: (String) -> Unit,
+    onResume: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val history by container.history.recent.collectAsState(initial = emptyList())
-    val content = remember(container.registry, container.featuredIds, history) {
-        buildHomeContent(container.registry, container.featuredIds, history)
+    val history by app.history.recent.collectAsState(initial = emptyList())
+    val content = remember(app.registry, app.featuredIds, history) {
+        buildHomeContent(app.registry, app.featuredIds, history)
     }
     var resume by remember { mutableStateOf<ResumeBanner>(ResumeBanner.Hidden) }
     val scope = rememberCoroutineScope()
 
-    LaunchedEffect(container.sessions) {
-        resume = container.sessions.loadResumeBanner()
+    LaunchedEffect(app.flow) {
+        resume = app.flow.loadResumeBanner()
     }
 
     Column(
@@ -84,15 +84,16 @@ fun HomeScreen(
 
             is ResumeBanner.Ready -> ResumeReadyBanner(
                 gameName = banner.gameName,
-                onResume = { onResume(banner.sessionId) },
+                onResume = onResume,
             )
 
             is ResumeBanner.Unreadable -> ResumeUnreadableBanner(
+                title = banner.title,
                 message = banner.message,
                 onDiscard = {
                     scope.launch {
-                        container.sessions.discard()
-                        resume = container.sessions.loadResumeBanner()
+                        app.flow.discard()
+                        resume = app.flow.loadResumeBanner()
                     }
                 },
             )
@@ -179,7 +180,7 @@ private fun ResumeReadyBanner(gameName: String, onResume: () -> Unit) {
 }
 
 @Composable
-private fun ResumeUnreadableBanner(message: String, onDiscard: () -> Unit) {
+private fun ResumeUnreadableBanner(title: String, message: String, onDiscard: () -> Unit) {
     val colors = BaziloTheme.colors
     Column(
         Modifier
@@ -191,7 +192,7 @@ private fun ResumeUnreadableBanner(message: String, onDiscard: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(BaziloSpacing.sm),
     ) {
         Text(
-            text = "Resume unavailable",
+            text = title,
             modifier = Modifier.semantics { heading() },
             style = BaziloTheme.typography.titleSmall,
             color = colors.text,

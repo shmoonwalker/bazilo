@@ -18,7 +18,7 @@ import app.bazilo.core.SettingSpec
 import app.bazilo.core.defaults
 
 /**
- * Tiny catalogue for composeApp host tests and previews only — not used by the shipped AppContainer.
+ * Tiny catalogue for composeApp host tests only — not used by the shipped AppContainer.
  */
 class FakeGame(
     id: String,
@@ -68,7 +68,14 @@ fun FakeGame.validSetup(n: Int = 3) = GameSetup(
 
 fun fakeRegistry() = app.bazilo.core.GameRegistry(
     listOf(
-        FakeGame("quick-cards", setOf(Category.CARDS), tags = setOf("Luck"), name = "Quick-cards", shortDescription = "Count to 3", fullDescription = "A test game."),
+        FakeGame(
+            "quick-cards",
+            setOf(Category.CARDS),
+            tags = setOf("Luck"),
+            name = "Quick-cards",
+            shortDescription = "Count to 3",
+            fullDescription = "A test game.",
+        ),
         FakeGame(
             "big-party",
             setOf(Category.ACTING_GUESSING, Category.SOCIAL_CREATIVE),

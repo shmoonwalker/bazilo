@@ -40,14 +40,14 @@ import app.bazilo.ui.theme.BaziloTheme
 
 @Composable
 fun ExploreScreen(
-    container: AppContainer,
+    app: AppContainer,
     filters: ExploreFilterState,
     onFiltersChange: (ExploreFilterState) -> Unit,
     onOpenFilters: () -> Unit,
     onOpenGame: (GameId) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val results = remember(container.registry, filters) { exploreResults(container.registry, filters) }
+    val results = remember(app.registry, filters) { exploreResults(app.registry, filters) }
     CatalogueBrowser(
         title = "Explore",
         filters = filters,
@@ -62,7 +62,7 @@ fun ExploreScreen(
 
 @Composable
 fun SearchScreen(
-    container: AppContainer,
+    app: AppContainer,
     filters: ExploreFilterState,
     onFiltersChange: (ExploreFilterState) -> Unit,
     onOpenFilters: () -> Unit,
@@ -70,7 +70,7 @@ fun SearchScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val results = remember(container.registry, filters) { exploreResults(container.registry, filters) }
+    val results = remember(app.registry, filters) { exploreResults(app.registry, filters) }
     CatalogueBrowser(
         title = "Search",
         filters = filters,
@@ -86,7 +86,7 @@ fun SearchScreen(
 
 @Composable
 fun CategoryScreen(
-    container: AppContainer,
+    app: AppContainer,
     categoryId: String,
     filters: ExploreFilterState,
     onFiltersChange: (ExploreFilterState) -> Unit,
@@ -103,7 +103,7 @@ fun CategoryScreen(
             filters.copy(categories = setOf(category) + filters.categories)
         }
     }
-    val results = remember(container.registry, scoped) { exploreResults(container.registry, scoped) }
+    val results = remember(app.registry, scoped) { exploreResults(app.registry, scoped) }
     CatalogueBrowser(
         title = category?.label() ?: "Category",
         filters = scoped,

@@ -1,0 +1,40 @@
+package app.bazilo.ui.game
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import app.bazilo.core.GameId
+import app.bazilo.core.GameSession
+
+/**
+ * A game's Compose side (architecture doc §3). The shell owns setup, pause, results and saving;
+ * the game owns everything drawn inside [Play].
+ */
+interface GameUi {
+    val gameId: GameId
+
+    /** Artwork for details and cards; decorative, so it needs no content description. */
+    @Composable
+    fun Cover(modifier: Modifier)
+
+    /**
+     * Full-screen gameplay. Call [onChange] with the new session after every move; the host keeps it,
+     * detects completion and saves on pause and background. Moves of the game's own session type are
+     * called here only.
+     */
+    @Composable
+    fun Play(session: GameSession, onChange: (GameSession) -> Unit, effects: GameEffects)
+}
+
+/** Sound and vibration cues (FR-12). The host's implementation skips what the player turned off. */
+interface GameEffects {
+    fun sound(cue: Cue)
+    fun vibrate()
+
+    enum class Cue { TAP, SUCCESS, ALERT }
+
+    /** For previews and tests. */
+    object None : GameEffects {
+        override fun sound(cue: Cue) = Unit
+        override fun vibrate() = Unit
+    }
+}

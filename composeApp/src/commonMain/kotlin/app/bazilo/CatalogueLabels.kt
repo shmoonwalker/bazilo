@@ -4,6 +4,9 @@ import app.bazilo.core.Category
 import app.bazilo.core.Difficulty
 import app.bazilo.core.GameFormat
 import app.bazilo.core.GameMetadata
+import app.bazilo.core.Reason
+import app.bazilo.core.ThemeMode
+import app.bazilo.ui.theme.BaziloThemeMode
 
 /** Human labels for catalogue enums — presentation only, not domain logic. */
 fun Category.label(): String = when (this) {
@@ -33,6 +36,31 @@ fun GameFormat.label(): String = when (this) {
     GameFormat.TEAMS -> "Teams"
     GameFormat.COOPERATIVE -> "Cooperative"
     GameFormat.MIXED -> "Mixed"
+}
+
+fun Reason.label(): String = when (this) {
+    Reason.PLAYERS -> "Player count"
+    Reason.TIME -> "Time"
+    Reason.FORMAT -> "Format"
+    Reason.DIFFICULTY -> "Difficulty"
+}
+
+fun ThemeMode.toBaziloThemeMode(): BaziloThemeMode = when (this) {
+    ThemeMode.SYSTEM -> BaziloThemeMode.System
+    ThemeMode.LIGHT -> BaziloThemeMode.Light
+    ThemeMode.DARK -> BaziloThemeMode.Dark
+}
+
+fun BaziloThemeMode.toThemeMode(): ThemeMode = when (this) {
+    BaziloThemeMode.System -> ThemeMode.SYSTEM
+    BaziloThemeMode.Light -> ThemeMode.LIGHT
+    BaziloThemeMode.Dark -> ThemeMode.DARK
+}
+
+fun ThemeMode.label(): String = when (this) {
+    ThemeMode.SYSTEM -> "System"
+    ThemeMode.LIGHT -> "Light"
+    ThemeMode.DARK -> "Dark"
 }
 
 /** Card caption: player range and duration (FR-02). */

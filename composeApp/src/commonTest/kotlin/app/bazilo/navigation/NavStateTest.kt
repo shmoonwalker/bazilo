@@ -70,7 +70,7 @@ class NavStateTest {
         listOf(Route.Home, Route.Explore, Route.Party, Route.Library, Route.Category("c"), Route.Search())
             .forEach { assertTrue(it.showsTabs, "$it") }
         listOf(
-            Route.Settings, Route.Filters, Route.Finder, Route.Recommendations, details,
+            Route.Settings, Route.Privacy, Route.Filters, Route.Finder, Route.Recommendations, details,
             Route.Instructions("g"), Route.Setup("g"), Route.Players(), Route.Teams(),
             Route.Gameplay("s"), Route.Pause("s"), Route.Results("r"), Route.Resume("s"),
         ).forEach { assertFalse(it.showsTabs, "$it") }

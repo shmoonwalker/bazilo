@@ -6,22 +6,20 @@ import app.bazilo.core.GameMetadata
 import app.bazilo.core.GameRegistry
 import app.bazilo.core.HistoryEntry
 import app.bazilo.core.SessionLoad
-import app.bazilo.core.SessionService
 import app.bazilo.core.categoriesInUse
-
-/** Single saved-session id used by the resume route until sessions get real IDs. */
-const val ACTIVE_SESSION_ID = "current"
+import app.bazilo.game.GameFlow
+import app.bazilo.game.problem
 
 /**
- * Resume strip on Home (FR-01 / FR-13). Built by [resolveResumeBanner] from [SessionService.load]
- * so Compose stays free of domain branching.
+ * Resume strip on Home (FR-01 / FR-13). Built by [resolveResumeBanner] from [GameFlow.load]
+ * so Compose stays free of domain branching; continuing opens [Route.Resume].
  */
 sealed interface ResumeBanner {
     data object Hidden : ResumeBanner
-    data class Ready(val gameName: String, val sessionId: String = ACTIVE_SESSION_ID) : ResumeBanner
+    data class Ready(val gameName: String) : ResumeBanner
 
     /** Corrupt, incompatible or unknown save — explain and discard explicitly. */
-    data class Unreadable(val message: String) : ResumeBanner
+    data class Unreadable(val title: String, val message: String) : ResumeBanner
 }
 
 data class HomeCategory(val category: Category, val count: Int)
@@ -32,18 +30,16 @@ data class HomeContent(
     val recent: List<GameMetadata>,
 )
 
-/** Maps a session load to Home resume UI. Unit-tested; no Compose. */
+/** Maps a session load to Home resume UI via [SessionLoad.problem]. Unit-tested; no Compose. */
 fun resolveResumeBanner(load: SessionLoad): ResumeBanner = when (load) {
     SessionLoad.None -> ResumeBanner.Hidden
 
     is SessionLoad.Ready -> ResumeBanner.Ready(load.game.definition.metadata.name)
 
-    SessionLoad.Corrupt,
-    is SessionLoad.Incompatible,
-    is SessionLoad.UnknownGame,
-    -> ResumeBanner.Unreadable(
-        "This saved game can't be resumed. It may be damaged or from an older version of the app.",
-    )
+    else -> {
+        val problem = checkNotNull(load.problem { null }) { "Expected a resume problem for $load" }
+        ResumeBanner.Unreadable(problem.title, problem.message)
+    }
 }
 
 /** Featured (editorial order), categories in use, and recent history — empty lists stay hidden in UI. */
@@ -60,5 +56,5 @@ fun buildHomeContent(
     return HomeContent(featured = featured, categories = categories, recent = recent)
 }
 
-/** Loads resume once; call again after discard or when Home becomes visible. */
-suspend fun SessionService.loadResumeBanner(): ResumeBanner = resolveResumeBanner(load())
+/** Loads resume once through [GameFlow]; call again after discard or when Home becomes visible. */
+suspend fun GameFlow.loadResumeBanner(): ResumeBanner = resolveResumeBanner(load())

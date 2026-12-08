@@ -28,6 +28,10 @@ import app.bazilo.game.PauseScreen
 import app.bazilo.game.ResultsScreen
 import app.bazilo.game.ResumeScreen
 import app.bazilo.game.SetupScreen
+import app.bazilo.library.LibraryScreen
+import app.bazilo.party.PartyScreen
+import app.bazilo.party.PlayersScreen
+import app.bazilo.party.TeamsScreen
 import app.bazilo.settings.PrivacyPlaceholderScreen
 import app.bazilo.settings.SettingsScreen
 import app.bazilo.ui.component.BaziloPrimaryButton
@@ -70,22 +74,9 @@ internal fun RouteScreen(
             ),
         )
 
-        Route.Party -> Placeholder(
-            "Party",
-            links = listOf(
-                "Players" to { nav.push(Route.Players()) },
-                "Teams" to { nav.push(Route.Teams()) },
-                "Continue saved game" to { nav.push(Route.Resume(CURRENT)) },
-            ),
-        )
+        Route.Party -> PartyScreen(app, nav)
 
-        Route.Library -> Placeholder(
-            "Library",
-            links = listOf(
-                "Game details" to { nav.push(Route.GameDetails(sampleGame)) },
-                "Continue saved game" to { nav.push(Route.Resume(CURRENT)) },
-            ),
-        )
+        Route.Library -> LibraryScreen(app, nav)
 
         Route.Settings -> SettingsScreen(
             app = app,
@@ -134,9 +125,9 @@ internal fun RouteScreen(
 
         is Route.Setup -> GameScreen(registry, route.gameId, back) { SetupScreen(it, route.replayResultId != null, app, nav) }
 
-        is Route.Players -> PlayersOrTeams("Players", route.gameId, registry, back)
+        is Route.Players -> PartyEditor(registry, route.gameId, back) { PlayersScreen(app, it, back) }
 
-        is Route.Teams -> PlayersOrTeams("Teams", route.gameId, registry, back)
+        is Route.Teams -> PartyEditor(registry, route.gameId, back) { TeamsScreen(app, it, back) }
 
         is Route.Gameplay -> GameplayScreen(app, nav)
 
@@ -148,13 +139,10 @@ internal fun RouteScreen(
     }
 }
 
+/** Players/teams editors: from Party ([gameId] null) or for a setup draft, which shows that game's rules. */
 @Composable
-private fun PlayersOrTeams(title: String, gameId: String?, registry: GameRegistry, onBack: () -> Unit) {
-    if (gameId == null) {
-        Placeholder(title, "from Party", onBack = onBack)
-    } else {
-        GameScreen(registry, gameId, onBack) { Placeholder(title, "setup draft for gameId: $gameId", onBack = onBack) }
-    }
+private fun PartyEditor(registry: GameRegistry, gameId: String?, onBack: () -> Unit, content: @Composable (GameDefinition?) -> Unit) {
+    if (gameId == null) content(null) else GameScreen(registry, gameId, onBack) { content(it) }
 }
 
 /** Game routes resolve the ID first; unknown IDs get a safe message and a way back, never a crash. */

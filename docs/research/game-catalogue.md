@@ -5,18 +5,18 @@ Issue #4. Bazilo offers **a few games in each category**. Games can be added or 
 ## Status by category
 Categories: Cards; Acting & Guessing; Bluff & Deduction; Speed & Reaction; Dice & Luck; Strategy & Logic; Social & Creative; Trivia & Words. A game may belong to several categories; empty categories are hidden in the app.
 
-**Prototype** = tested rules and Kotlin logic in [`game-lab/`](../../game-lab/README.md) with a design in [`docs/games/`](../games/). **Candidate** = idea only; each has a prototype issue.
+**Prototype** = tested rules and Kotlin logic in [`game-lab/`](../../game-lab/README.md) with a design in [`docs/games/`](../games/). **Candidate** = idea only; each has a prototype issue, except #62 candidates awaiting owner acceptance ([research](strategy-and-speed-candidates.md)).
 
 | Category | Primary games | Also appears | Gap |
 |---|---|---|---|
-| Cards | Bussen (prototype), Horse Race | | — |
+| Cards | Bussen (prototype), Horse Race | Twin Spot | — |
 | Acting & Guessing | Pantomime (prototype), Guess Me | | — |
-| Bluff & Deduction | Outsider (prototype), Hidden Treasure | Mäxchen | — |
-| Speed & Reaction | Time Bomb (prototype) | | Needs a second game |
+| Bluff & Deduction | Outsider (prototype), Hidden Treasure | Mäxchen, Code Crackers | — |
+| Speed & Reaction | Time Bomb (prototype), Only If I Say, Twin Spot, Buzz Count | | Second prototype needed; see [#62 candidates](strategy-and-speed-candidates.md) |
 | Dice & Luck | Mäxchen | Horse Race | No prototype yet |
-| Strategy & Logic | — | | **No candidates**; research needed |
-| Social & Creative | Ridiculous Court, Broken Picture | Pantomime | No prototype yet |
-| Trivia & Words | Word Categories | Outsider, Time Bomb | No primary prototype yet |
+| Strategy & Logic | Code Crackers, Last Pebble, Fence Off | | No prototype yet; see [#62 candidates](strategy-and-speed-candidates.md) |
+| Social & Creative | Ridiculous Court, Broken Picture | Pantomime, Only If I Say | No prototype yet |
+| Trivia & Words | Word Categories | Outsider, Time Bomb, Buzz Count | No primary prototype yet |
 
 ## Games
 | Game | Categories | Concept | Status |
@@ -32,6 +32,12 @@ Categories: Cards; Acting & Guessing; Bluff & Deduction; Speed & Reaction; Dice 
 | Ridiculous Court | Social & Creative | Humorous accusations, defence and a group verdict | Candidate |
 | Broken Picture | Social & Creative | Draw/guess chain where each player sees only the previous item | Candidate |
 | Word Categories | Trivia & Words | Name a word for each category starting with a random letter; inspired by Esm-o Famil / Stadt Land Fluss | Candidate |
+| Code Crackers | Strategy & Logic, Bluff & Deduction | Teams deduce a secret code from exact/close clues; inspired by Bulls and Cows | Candidate (#62), [research](strategy-and-speed-candidates.md) |
+| Last Pebble | Strategy & Logic | Take 1–3 from a pile; last take loses; variant boards; inspired by Nim | Candidate (#62), [research](strategy-and-speed-candidates.md) |
+| Fence Off | Strategy & Logic | Draw lines, close boxes, most boxes wins; inspired by Dots and Boxes | Candidate (#62), [research](strategy-and-speed-candidates.md) |
+| Only If I Say | Speed & Reaction, Social & Creative | Phone calls actions; obey only with the round's magic phrase; inspired by Simon Says | Candidate (#62), [research](strategy-and-speed-candidates.md) |
+| Twin Spot | Speed & Reaction, Cards | Tap your zone when a card matches the last; call-out mode; inspired by Snap | Candidate (#62), [research](strategy-and-speed-candidates.md) |
+| Buzz Count | Speed & Reaction, Trivia & Words | Count around the circle, replacing numbers by escalating rules; inspired by Fizz buzz | Candidate (#62), [research](strategy-and-speed-candidates.md) |
 
 Every game needs original or cleared names, rules text, artwork and content. No drinking or wagering mechanics; use points or lives. English content only for V1.
 

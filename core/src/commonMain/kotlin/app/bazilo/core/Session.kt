@@ -21,16 +21,20 @@ data class ActiveGame(val definition: GameDefinition, val setup: GameSetup, val 
 sealed interface SessionLoad {
     data object None : SessionLoad
     data class Ready(val game: ActiveGame) : SessionLoad
+
     /** Unreadable save. Never discarded automatically: the UI explains and the user discards. */
     data object Corrupt : SessionLoad
+
     /** Saved by an older version of the game after an app update; discard with an explanation. */
     data class Incompatible(val gameId: GameId) : SessionLoad
+
     /** The saved game is no longer bundled. */
     data class UnknownGame(val gameId: GameId) : SessionLoad
 }
 
 sealed interface StartResult {
     data class Started(val game: ActiveGame) : StartResult
+
     /** A saved game exists; ask "Start a new game? This replaces your saved game." then start with replace = true. */
     data object ReplaceRequired : StartResult
     data class Invalid(val errors: List<SetupError>) : StartResult

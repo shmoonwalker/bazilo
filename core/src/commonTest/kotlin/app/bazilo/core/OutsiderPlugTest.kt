@@ -4,12 +4,12 @@ import app.bazilo.games.outsider.Config
 import app.bazilo.games.outsider.Outsider
 import app.bazilo.games.outsider.Phase
 import app.bazilo.games.outsider.PrivateView
+import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
-import kotlinx.coroutines.test.runTest
 import app.bazilo.games.outsider.Player as OutsiderPlayer
 
 /** Proves an existing game-lab prototype fits the six-handle plug with a thin adapter (issue #36). */
@@ -46,14 +46,22 @@ private data class OutsiderSession(val game: Outsider, val revealed: PrivateView
         val v = game.publicView()
         val actor = v.actor
         return when (v.phase) {
-            Phase.ROLE_PASS -> if (revealed == null) game.openPrivate(actor!!).let { OutsiderSession(it.session, it.view) }
-                else OutsiderSession(game.hideAndPass(actor!!))
+            Phase.ROLE_PASS -> if (revealed == null) {
+                game.openPrivate(actor!!).let { OutsiderSession(it.session, it.view) }
+            } else {
+                OutsiderSession(game.hideAndPass(actor!!))
+            }
+
             Phase.CLUES -> OutsiderSession(game.finishClue(actor!!))
+
             Phase.DISCUSS -> OutsiderSession(game.startVote())
+
             Phase.VOTE_PASS -> game.openPrivate(actor!!).let { opened ->
                 OutsiderSession(opened.session.castVote(actor, (opened.view as PrivateView.Ballot).candidates.first()))
             }
+
             Phase.ROUND_RESULT -> OutsiderSession(game.nextRound())
+
             Phase.FINISHED -> this
         }
     }

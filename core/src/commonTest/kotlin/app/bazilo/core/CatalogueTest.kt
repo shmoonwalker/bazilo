@@ -7,10 +7,21 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class CatalogueTest {
-    private val quick = CountingGame("quick-cards", categories = setOf(Category.CARDS), durationMinutes = 5..10, tags = setOf("Luck"),
-        players = PlayerRules(2, 4, 2..3))
-    private val party = CountingGame("big-party", categories = setOf(Category.ACTING_GUESSING, Category.SOCIAL_CREATIVE),
-        durationMinutes = 15..20, difficulty = Difficulty.MEDIUM, format = GameFormat.TEAMS, players = PlayerRules(4, 12, 6..8))
+    private val quick = CountingGame(
+        "quick-cards",
+        categories = setOf(Category.CARDS),
+        durationMinutes = 5..10,
+        tags = setOf("Luck"),
+        players = PlayerRules(2, 4, 2..3),
+    )
+    private val party = CountingGame(
+        "big-party",
+        categories = setOf(Category.ACTING_GUESSING, Category.SOCIAL_CREATIVE),
+        durationMinutes = 15..20,
+        difficulty = Difficulty.MEDIUM,
+        format = GameFormat.TEAMS,
+        players = PlayerRules(4, 12, 6..8),
+    )
     private val games = listOf(quick, party).map { it.metadata }
 
     @Test

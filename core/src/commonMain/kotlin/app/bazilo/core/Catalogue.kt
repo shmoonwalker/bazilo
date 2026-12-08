@@ -19,8 +19,10 @@ data class GameFilter(
 fun List<GameMetadata>.search(filter: GameFilter): List<GameMetadata> {
     val q = filter.query.trim().lowercase()
     return filter { g ->
-        (q.isEmpty() || q in g.name.lowercase() || q in g.shortDescription.lowercase() ||
-            q in g.fullDescription.lowercase() || g.tags.any { q in it.lowercase() }) &&
+        (
+            q.isEmpty() || q in g.name.lowercase() || q in g.shortDescription.lowercase() ||
+                q in g.fullDescription.lowercase() || g.tags.any { q in it.lowercase() }
+            ) &&
             (filter.players == null || filter.players in g.players.min..g.players.max) &&
             (filter.maxMinutes == null || g.durationMinutes.first <= filter.maxMinutes) &&
             (filter.categories.isEmpty() || g.categories.any { it in filter.categories }) &&

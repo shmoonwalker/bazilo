@@ -1,0 +1,11 @@
+root = true
+
+[*.{kt,kts}]
+ktlint_code_style = intellij_idea
+ktlint_function_naming_ignore_when_annotated_with = Composable
+# Lines are not length-limited here, so this rule would join deliberately wrapped expression bodies.
+ktlint_standard_function-signature = disabled
+# Icon paths keep short `moveTo(..); lineTo(..)` segments on one line.
+ktlint_standard_statement-wrapping = disabled
+# Design tokens are camelCase `const val`s mirroring the token names.
+ktlint_standard_property-naming = disabled

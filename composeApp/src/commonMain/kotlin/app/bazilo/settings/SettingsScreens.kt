@@ -26,7 +26,6 @@ import androidx.compose.ui.semantics.semantics
 import app.bazilo.AppContainer
 import app.bazilo.core.Preferences
 import app.bazilo.core.ThemeMode
-import app.bazilo.core.resetAllLocalData
 import app.bazilo.label
 import app.bazilo.ui.SectionHeading
 import app.bazilo.ui.component.BaziloDialog
@@ -40,12 +39,12 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun SettingsScreen(
-    container: AppContainer,
+    app: AppContainer,
     onPrivacy: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val preferences by container.stores.preferences.data.collectAsState(initial = Preferences())
+    val preferences by app.preferences.data.collectAsState(initial = Preferences())
     val view = preferences.toSettingsViewState()
     val scope = rememberCoroutineScope()
     var pendingConfirm by remember { mutableStateOf<SettingsConfirmAction?>(null) }
@@ -74,7 +73,7 @@ fun SettingsScreen(
                         selected = view.theme == mode,
                         onClick = {
                             scope.launch {
-                                container.stores.preferences.update { it.copy(theme = mode) }
+                                app.preferences.update { it.copy(theme = mode) }
                             }
                         },
                         modifier = Modifier.semantics {
@@ -92,7 +91,7 @@ fun SettingsScreen(
                 enabled = view.sound,
                 onToggle = {
                     scope.launch {
-                        container.stores.preferences.update { it.copy(sound = !it.sound) }
+                        app.preferences.update { it.copy(sound = !it.sound) }
                     }
                 },
             )
@@ -101,7 +100,7 @@ fun SettingsScreen(
                 enabled = view.vibration,
                 onToggle = {
                     scope.launch {
-                        container.stores.preferences.update { it.copy(vibration = !it.vibration) }
+                        app.preferences.update { it.copy(vibration = !it.vibration) }
                     }
                 },
             )
@@ -155,14 +154,8 @@ fun SettingsScreen(
             onConfirm = {
                 scope.launch {
                     when (action) {
-                        SettingsConfirmAction.ClearHistory -> container.history.clear()
-
-                        SettingsConfirmAction.ResetAllLocalData -> resetAllLocalData(
-                            preferences = container.stores.preferences,
-                            library = container.stores.library,
-                            party = container.stores.party,
-                            session = container.stores.session,
-                        )
+                        SettingsConfirmAction.ClearHistory -> app.history.clear()
+                        SettingsConfirmAction.ResetAllLocalData -> app.resetLocalData()
                     }
                     pendingConfirm = null
                 }

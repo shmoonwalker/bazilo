@@ -25,6 +25,7 @@ import app.bazilo.cardMetadata
 import app.bazilo.core.Difficulty
 import app.bazilo.core.GameFormat
 import app.bazilo.core.GameId
+import app.bazilo.core.Party
 import app.bazilo.core.Recommendation
 import app.bazilo.label
 import app.bazilo.ui.SectionHeading
@@ -40,7 +41,7 @@ import kotlin.random.Random
 
 @Composable
 fun FinderScreen(
-    container: AppContainer,
+    app: AppContainer,
     draft: FinderDraft,
     onDraftChange: (FinderDraft) -> Unit,
     onShowRecommendations: () -> Unit,
@@ -48,7 +49,7 @@ fun FinderScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val party by container.party.party.collectAsState(initial = app.bazilo.core.Party())
+    val party by app.party.party.collectAsState(initial = Party())
     LaunchedEffect(party.players.size) {
         val next = draft.prefilledFromParty(party.players.size)
         if (next != draft) onDraftChange(next)
@@ -141,7 +142,7 @@ fun FinderScreen(
         BaziloSecondaryButton(
             label = "Surprise me",
             onClick = {
-                val pick = surprisePick(container.registry, draft, Random.Default)
+                val pick = surprisePick(app.registry, draft, Random.Default)
                 if (pick != null) onSurprise(pick.id)
             },
             modifier = Modifier.fillMaxWidth(),
@@ -159,15 +160,15 @@ fun FinderScreen(
 
 @Composable
 fun RecommendationsScreen(
-    container: AppContainer,
+    app: AppContainer,
     draft: FinderDraft,
     onEditPreferences: () -> Unit,
     onOpenGame: (GameId) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val results = remember(container.registry, draft) {
-        resolveFinderResults(container.registry, draft)
+    val results = remember(app.registry, draft) {
+        resolveFinderResults(app.registry, draft)
     }
 
     Column(

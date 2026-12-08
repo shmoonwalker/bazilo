@@ -15,12 +15,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import app.bazilo.AppContainer
+import app.bazilo.core.GameDefinition
+import app.bazilo.core.GameRegistry
 import app.bazilo.finder.FinderDraft
 import app.bazilo.finder.FinderScreen
 import app.bazilo.finder.RecommendationsScreen
+import app.bazilo.game.CURRENT
+import app.bazilo.game.GameDetailsScreen
+import app.bazilo.game.GameplayScreen
+import app.bazilo.game.InstructionsScreen
+import app.bazilo.game.PauseScreen
+import app.bazilo.game.ResultsScreen
+import app.bazilo.game.ResumeScreen
+import app.bazilo.game.SetupScreen
 import app.bazilo.settings.PrivacyPlaceholderScreen
 import app.bazilo.settings.SettingsScreen
-import app.bazilo.ui.component.BaziloDestination
 import app.bazilo.ui.component.BaziloPrimaryButton
 import app.bazilo.ui.component.BaziloSecondaryButton
 import app.bazilo.ui.component.BaziloTopBar
@@ -28,27 +37,26 @@ import app.bazilo.ui.theme.BaziloScreen
 import app.bazilo.ui.theme.BaziloSpacing
 import app.bazilo.ui.theme.BaziloTheme
 
-// Placeholder IDs so every other route can be reached before remaining screens land.
-private const val SAMPLE_GAME = "outsider"
-private const val SAMPLE_SESSION = "current"
-
-/** Finder/Settings (S16–S18) are real; other routes stay placeholders from #38. Home/Explore left for #39. */
+/** Finder/Settings (S16–S18) are real; game flow from #41; Home/Explore left for #39. */
 @Composable
 internal fun RouteScreen(
     route: Route,
-    container: AppContainer,
+    app: AppContainer,
     nav: NavActions,
     finderDraft: FinderDraft,
     onFinderDraftChange: (FinderDraft) -> Unit,
 ) {
     val back = nav::back
+    val registry = app.registry
+    // Placeholder link until Home/Explore list the catalogue (#39): the first bundled game.
+    val sampleGame = registry.games.firstOrNull()?.id?.value ?: "outsider"
     when (route) {
         Route.Home -> Placeholder(
             "Home",
             links = listOf(
                 "Find a game" to { nav.push(Route.Finder) },
-                "Game details" to { nav.push(Route.GameDetails(SAMPLE_GAME)) },
-                "Resume" to { nav.push(Route.Resume(SAMPLE_SESSION)) },
+                "Game details" to { nav.push(Route.GameDetails(sampleGame)) },
+                "Continue saved game" to { nav.push(Route.Resume(CURRENT)) },
             ),
             topBar = { BaziloTopBar("Home", onSettings = { nav.push(Route.Settings) }) },
         )
@@ -58,7 +66,7 @@ internal fun RouteScreen(
             links = listOf(
                 "Search" to { nav.push(Route.Search()) },
                 "Category" to { nav.push(Route.Category("party")) },
-                "Game details" to { nav.push(Route.GameDetails(SAMPLE_GAME)) },
+                "Game details" to { nav.push(Route.GameDetails(sampleGame)) },
             ),
         )
 
@@ -67,20 +75,20 @@ internal fun RouteScreen(
             links = listOf(
                 "Players" to { nav.push(Route.Players()) },
                 "Teams" to { nav.push(Route.Teams()) },
-                "Resume" to { nav.push(Route.Resume(SAMPLE_SESSION)) },
+                "Continue saved game" to { nav.push(Route.Resume(CURRENT)) },
             ),
         )
 
         Route.Library -> Placeholder(
             "Library",
             links = listOf(
-                "Game details" to { nav.push(Route.GameDetails(SAMPLE_GAME)) },
-                "Resume" to { nav.push(Route.Resume(SAMPLE_SESSION)) },
+                "Game details" to { nav.push(Route.GameDetails(sampleGame)) },
+                "Continue saved game" to { nav.push(Route.Resume(CURRENT)) },
             ),
         )
 
         Route.Settings -> SettingsScreen(
-            container = container,
+            app = app,
             onPrivacy = { nav.push(Route.Privacy) },
             onBack = back,
         )
@@ -91,7 +99,7 @@ internal fun RouteScreen(
             "Category",
             "categoryId: ${route.categoryId}",
             onBack = back,
-            links = listOf("Game details" to { nav.push(Route.GameDetails(SAMPLE_GAME)) }),
+            links = listOf("Game details" to { nav.push(Route.GameDetails(sampleGame)) }),
         )
 
         is Route.Search -> Placeholder(
@@ -104,7 +112,7 @@ internal fun RouteScreen(
         Route.Filters -> Placeholder("Filters", onBack = back)
 
         Route.Finder -> FinderScreen(
-            container = container,
+            app = app,
             draft = finderDraft,
             onDraftChange = onFinderDraftChange,
             onShowRecommendations = { nav.push(Route.Recommendations) },
@@ -113,94 +121,35 @@ internal fun RouteScreen(
         )
 
         Route.Recommendations -> RecommendationsScreen(
-            container = container,
+            app = app,
             draft = finderDraft,
             onEditPreferences = back,
             onOpenGame = { nav.push(Route.GameDetails(it.value)) },
             onBack = back,
         )
 
-        is Route.GameDetails -> GameScreen(container.registry, route.gameId, back) {
-            Placeholder(
-                "Game details",
-                "gameId: ${route.gameId}",
-                onBack = back,
-                links = listOf(
-                    "Instructions" to { nav.push(Route.Instructions(route.gameId)) },
-                    "Set up" to { nav.push(Route.Setup(route.gameId)) },
-                ),
-            )
-        }
+        is Route.GameDetails -> GameScreen(registry, route.gameId, back) { GameDetailsScreen(it, app, nav) }
 
-        is Route.Instructions -> GameScreen(container.registry, route.gameId, back) {
-            Placeholder(
-                "Instructions",
-                "gameId: ${route.gameId}",
-                onBack = back,
-                links = if (route.fromPause) emptyList() else listOf("Set up" to { nav.push(Route.Setup(route.gameId)) }),
-            )
-        }
+        is Route.Instructions -> GameScreen(registry, route.gameId, back) { InstructionsScreen(it, route.fromPause, nav) }
 
-        is Route.Setup -> GameScreen(container.registry, route.gameId, back) {
-            Placeholder(
-                "Game setup",
-                "gameId: ${route.gameId}, replay of: ${route.replayResultId ?: "none"}",
-                onBack = back,
-                links = listOf(
-                    "Players" to { nav.push(Route.Players(route.gameId)) },
-                    "Teams" to { nav.push(Route.Teams(route.gameId)) },
-                    "Start" to { nav.push(Route.Gameplay(SAMPLE_SESSION)) },
-                ),
-            )
-        }
+        is Route.Setup -> GameScreen(registry, route.gameId, back) { SetupScreen(it, route.replayResultId != null, app, nav) }
 
-        is Route.Players -> PlayersOrTeams("Players", route.gameId, container.registry, back)
+        is Route.Players -> PlayersOrTeams("Players", route.gameId, registry, back)
 
-        is Route.Teams -> PlayersOrTeams("Teams", route.gameId, container.registry, back)
+        is Route.Teams -> PlayersOrTeams("Teams", route.gameId, registry, back)
 
-        is Route.Gameplay -> {
-            InterceptBack(back)
-            Placeholder(
-                "Gameplay",
-                "sessionId: ${route.sessionId}",
-                // Visible control too: the rules say not to rely on gestures alone.
-                links = listOf(
-                    "Pause" to back,
-                    "Finish game" to { nav.replaceTop(Route.Results("result-${route.sessionId}")) },
-                ),
-            )
-        }
+        is Route.Gameplay -> GameplayScreen(app, nav)
 
-        is Route.Pause -> Placeholder(
-            "Paused",
-            "sessionId: ${route.sessionId}",
-            links = listOf(
-                "Resume game" to back,
-                "Exit to Home" to { nav.leaveGame(BaziloDestination.Home) },
-            ),
-        )
+        is Route.Pause -> PauseScreen(app, nav)
 
-        is Route.Results -> Placeholder(
-            "Results",
-            "resultId: ${route.resultId}",
-            links = listOf(
-                "Play again" to back,
-                "Another game" to { nav.leaveGame(BaziloDestination.Explore) },
-                "Home" to { nav.leaveGame(BaziloDestination.Home) },
-            ),
-        )
+        is Route.Results -> ResultsScreen(app, nav)
 
-        is Route.Resume -> Placeholder(
-            "Resume game",
-            "sessionId: ${route.sessionId}",
-            onBack = back,
-            links = listOf("Continue" to { nav.replaceTop(Route.Gameplay(route.sessionId)) }),
-        )
+        is Route.Resume -> ResumeScreen(app, nav)
     }
 }
 
 @Composable
-private fun PlayersOrTeams(title: String, gameId: String?, registry: app.bazilo.core.GameRegistry, onBack: () -> Unit) {
+private fun PlayersOrTeams(title: String, gameId: String?, registry: GameRegistry, onBack: () -> Unit) {
     if (gameId == null) {
         Placeholder(title, "from Party", onBack = onBack)
     } else {
@@ -210,25 +159,22 @@ private fun PlayersOrTeams(title: String, gameId: String?, registry: app.bazilo.
 
 /** Game routes resolve the ID first; unknown IDs get a safe message and a way back, never a crash. */
 @Composable
-private fun GameScreen(
-    registry: app.bazilo.core.GameRegistry,
-    gameId: String,
-    onBack: () -> Unit,
-    content: @Composable () -> Unit,
-) {
-    if (registry.findOrNull(gameId) == null) {
+private fun GameScreen(registry: GameRegistry, gameId: String, onBack: () -> Unit, content: @Composable (GameDefinition) -> Unit) {
+    val definition = registry.findOrNull(gameId)
+    if (definition == null) {
         Placeholder(
             "This game isn't available",
             "It may have been removed in an update. Go back to choose another game.",
             onBack = onBack,
         )
     } else {
-        content()
+        content(definition)
     }
 }
 
+/** Simple scrolling screen: optional back, heading, details, links, then [content]. */
 @Composable
-private fun Placeholder(
+internal fun Placeholder(
     title: String,
     details: String? = null,
     onBack: (() -> Unit)? = null,

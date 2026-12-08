@@ -127,18 +127,21 @@ sealed interface GameResult  // Winners | Ranking | Cooperative(success) | NoSco
 - **Game-specific moves stay in the game.** Moves such as `TimeBomb.pass` or `Outsider.castVote`, and the public/private views, are called only by that game's own `GameUi`. Each game module wraps its prototype class in a small adapter implementing `GameSession`.
 - **Deterministic**: no I/O; randomness comes only from the seed; time enters as `nowMs` from the host's monotonic foreground clock. Tests replay fixed seeds.
 - **Resume (FR-13)**: the checkpoint is game-owned JSON with its own version (the prototypes store the seed plus moves, or a compact state). The host stores it in the session envelope with `metadata.stateVersion`. A mismatch after an app update is *incompatible*: discard with an explanation, no migrations (decided 2026-12-08).
-- **Secrets**: restore always lands on a pass/reveal gate, never on a secret. The host shows a cover whenever the app backgrounds while `secretOnScreen()` is true, and on Android marks the window secure during those phases (to confirm in #11). Never log or show a checkpoint or seed.
+- **Secrets**: restore always lands on a pass/reveal gate, never on a secret. The host shows a cover whenever the app backgrounds while `secretOnScreen()` is true, and on Android marks the window secure (`FLAG_SECURE`) during those phases. Never log or show a checkpoint or seed.
 - **Pause**: the host calls `pause` before showing S12 and before backgrounding. Restart = `start` with the session's original `GameSetup` and a new seed.
 - **Results**: `Completed(result)` is the single completion signal; the host records it once (J06).
 
 ```kotlin
-interface GameUi {                       // in :ui
+interface GameUi {                       // in :ui (app.bazilo.ui.game), built in #41
     val gameId: GameId
-    val cover: DrawableResource
-    @Composable fun Play(session: GameSession, onChange: (GameSession) -> Unit, effects: GameEffects)  // sound/haptics respect prefs (FR-12)
+    @Composable fun Cover(modifier: Modifier)   // artwork for details/cards; a composable, so a game may draw it or show a resource
+    @Composable fun Play(session: GameSession, onChange: (GameSession) -> Unit, effects: GameEffects)
 }
+interface GameEffects { fun sound(cue: Cue); fun vibrate() }  // host skips what the player turned off (FR-12)
 ```
 Games own their gameplay screens and intermediate states; the shell owns setup, pause, results, resume, ads and persistence.
+
+Host behaviour (#41, `:composeApp` `app.bazilo.game`): `AppContainer` pairs each `GameDefinition` with its `GameUi` (`BundledGame`) and builds stores and services once per process. `GameFlow` holds the game in play for gameplay, pause and results; routes use the fixed ID `current` because there is one saved session. The game calls `onChange` after every move; the host keeps the new session, and the first `Completed` status saves the outcome and opens results. Checkpoints are written at start, on pause, on app background (lifecycle `ON_PAUSE`, which is iOS will-resign-active) and on completion. While `secretOnScreen()` is true, Android sets `FLAG_SECURE`; on background the host also draws a full-screen cover until the app is active again. Until real games are bundled, a test game ("Practice Counter", `app.bazilo.testgame`) is the only entry so the flow can be used.
 
 ## 4. Game registry
 Static, compile-time list assembled in `:composeApp`:

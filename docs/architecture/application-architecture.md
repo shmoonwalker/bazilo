@@ -1,6 +1,6 @@
 # Bazilo V1 — Application architecture
 
-Issue #16. Proposed baseline for issue #13 (project init) and the shell/game issues that follow. Pending user review; persistence, DI and module choices are **proposed** (see [decisions](../product/decisions.md)). No backend, no network, no accounts.
+Issue #16. Approved baseline (2026-12-08) for the shell and game issues; see [decisions](../product/decisions.md). No backend, no accounts; the network is used only for ads.
 
 Inputs: [requirements](../product/requirements.md) (FR-01..15), [information architecture](../design/information-architecture.md), [screen inventory](../design/screen-inventory.md), [user flows](../design/user-flows.md), [game catalogue](../research/game-catalogue.md).
 
@@ -92,38 +92,43 @@ typealias Settings = Map<String, SettingValue>   // @Serializable values
 ```
 Setup renders shared controls from `SettingSpec` (FR-06); "reset" = `defaults()`. Per-field validation (range/option) is generic in `:core`; cross-field and roster rules are the game's `validate`.
 
-### Definition and engine
+### Definition and session (the "game plug")
+Decided 2026-12-08: the plug follows the style of the tested prototypes in [`game-lab/`](../../game-lab/README.md). Every game keeps its own move functions and views; the shell uses only six standard handles, so adding a game never changes the shell.
+
 ```kotlin
-interface GameDefinition<S : Any, A : Any> {
+interface GameDefinition {                                  // one per game
     val metadata: GameMetadata
     val settings: List<SettingSpec>
-    val stateSerializer: KSerializer<S>
-    fun validate(setup: GameSetup): List<SetupError>      // empty = can start (FR-06/07/08)
-    fun newGame(setup: GameSetup, random: Random): S
-    fun reduce(state: S, action: A, random: Random): S    // pure state machine
-    fun status(state: S): GameStatus                      // InProgress | Completed(GameResult)
-    fun secretVisible(state: S): Boolean                  // host covers screen when true + backgrounded
-    fun toCheckpoint(state: S): S                         // safe-to-persist/resume form, secrets concealed
-    fun onPause(state: S): S = state                      // e.g. freeze timer, hide reveal
+    fun validate(setup: GameSetup): List<SetupError>        // empty = can start (FR-06/07/08)
+    fun start(setup: GameSetup, seed: Long): GameSession    // 1. start
+    fun restore(checkpoint: String): GameSession            // 2. load; throws on corrupt or unknown version
+}
+
+interface GameSession {                  // immutable: every move returns a new session
+    fun status(): GameStatus             // 3. InProgress | Completed(GameResult)
+    fun secretOnScreen(): Boolean        // 4. host covers the screen when backgrounded
+    fun pause(nowMs: Long): GameSession  // 5. freeze timers, hide secrets
+    fun checkpoint(nowMs: Long): String  // 6. save: versioned private JSON
 }
 
 data class GameSetup(val players: List<PlayerSnapshot>, val teams: List<TeamSnapshot>, val settings: Settings)
 sealed interface GameResult  // Winners | Ranking | Cooperative(success) | NoScore — covers S13 tie/coop/no-score
 ```
-- **Pure**: `reduce` has no I/O, clock or global random. Time enters as actions (e.g. `Elapsed(ms)`) emitted by the game's state holder from the injected `Clock`; randomness via the passed `Random` (seeded in tests).
-- **Resume (FR-13)**: the host persists `toCheckpoint(state)` encoded with `stateSerializer`, tagged with `stateVersion`. A saved version different from the current `metadata.stateVersion` is *incompatible* (no migrations in V1; see open questions).
-- **Secrets**: `toCheckpoint` must leave no secret on screen after restore (returns to a pass/reveal gate). The host shows a cover whenever the app backgrounds while `secretVisible` is true, and on Android marks the window secure during those phases so recents snapshots hide it (to confirm in #11).
-- **Pause**: host always calls `onPause` before showing S12 and before backgrounding; the game decides what freezes. Restart = `newGame` with the session's original `GameSetup`.
+- **Game-specific moves stay in the game.** Moves such as `TimeBomb.pass` or `Outsider.castVote`, and the public/private views, are called only by that game's own `GameUi`. Each game module wraps its prototype class in a small adapter implementing `GameSession`.
+- **Deterministic**: no I/O; randomness comes only from the seed; time enters as `nowMs` from the host's monotonic foreground clock. Tests replay fixed seeds.
+- **Resume (FR-13)**: the checkpoint is game-owned JSON with its own version (the prototypes store the seed plus moves, or a compact state). The host stores it in the session envelope with `metadata.stateVersion`. A mismatch after an app update is *incompatible*: discard with an explanation, no migrations (decided 2026-12-08).
+- **Secrets**: restore always lands on a pass/reveal gate, never on a secret. The host shows a cover whenever the app backgrounds while `secretOnScreen()` is true, and on Android marks the window secure during those phases (to confirm in #11). Never log or show a checkpoint or seed.
+- **Pause**: the host calls `pause` before showing S12 and before backgrounding. Restart = `start` with the session's original `GameSetup` and a new seed.
 - **Results**: `Completed(result)` is the single completion signal; the host records it once (J06).
 
 ```kotlin
-interface GameUi<S, A> {                 // in :ui
+interface GameUi {                       // in :ui
     val gameId: GameId
     val cover: DrawableResource
-    @Composable fun Play(state: S, dispatch: (A) -> Unit, effects: GameEffects)  // sound/haptics respect prefs (FR-12)
+    @Composable fun Play(session: GameSession, onChange: (GameSession) -> Unit, effects: GameEffects)  // sound/haptics respect prefs (FR-12)
 }
 ```
-Games own their gameplay screens and intermediate states; the shell owns setup, pause, results, resume and persistence.
+Games own their gameplay screens and intermediate states; the shell owns setup, pause, results, resume, ads and persistence.
 
 ## 4. Game registry
 Static, compile-time list assembled in `:composeApp`:
@@ -176,10 +181,10 @@ stateDiagram-v2
 - Completion keeps `Completed` + result persisted until results are left, so process death on S13 restores the outcome without double recording.
 - Non-resumable games keep their session in memory only; exit warns first.
 
-## 6. Local persistence (proposed)
+## 6. Local persistence (decided 2026-12-08)
 Data is small: 3 preferences, a favorites set, ≤20 history rows, one current group, one session blob. No queries, relations or migrations of significance.
 
-**Recommendation:** kotlinx-serialization JSON models + typed **androidx DataStore** (`datastore-core` with an Okio-based JSON serializer) in `:data`, one file per concern:
+**Decision:** kotlinx-serialization JSON models + typed **androidx DataStore** (`datastore-core` with an Okio-based JSON serializer) in `:data`, one file per concern:
 
 | File | Model | On corruption |
 |---|---|---|
@@ -201,25 +206,25 @@ Alternatives considered:
 | Hand-written expect/actual file store | Smaller dependency surface but re-implements atomic write and change notification |
 
 ## 7. Validation against representative games
-| Game | Needs | How the contract covers it | Gaps / notes |
+| Game | Needs | How the plug covers it | Notes |
 |---|---|---|---|
-| Outsider (bluff/deduction) | Secret word per player, pass-the-phone reveals, discussion timer, voting | `PASS_THE_PHONE`; reveal phases set `secretVisible`; `toCheckpoint` returns to "pass to next player" gate; votes are actions; `Winners` result | Word list is bundled content inside the module (English only); content rating per list |
-| Time Bomb (speed) | Hidden random fuse, pass under pressure, backgrounding | Fuse length drawn via injected `Random` at `newGame`; `Elapsed` actions; `onPause` freezes fuse | Must not leak remaining time in UI; checkpoint may restart the round (game decides) |
-| Pantomime (acting, teams) | Teams, rounds, prompt cards, turn timer, scores | `TeamRules(REQUIRED, 2..4)`, `PartyService.balance`, settings for rounds/timer; `Ranking` result | Prompt shown only to actor → `secretVisible` during acting |
-| Mäxchen (dice/bluff) | Private dice roll, claim, challenge, lives | Roll via `Random` in `reduce`; roll hidden between players (`secretVisible`); lives instead of drinking | Physical-phone "cover" gesture must have a button alternative (accessibility) |
-| Broken Picture (drawing chain) | Alternating draw/guess per player, only previous item visible | Strokes stored as serializable vectors in state; chain is engine state; `NoScore` result | Largest state blob (drawings): keep vector, bounded points per drawing; session JSON grows to tens of KB, acceptable for DataStore |
+| Outsider (prototype) | Secret word per player, private role and ballot handoffs, voting | `openPrivate`/`cover` inside the game UI; `secretOnScreen` while a role or ballot is open; checkpoint restores to the pass gate | English word content bundled in the module |
+| Time Bomb (prototype) | Hidden random fuse, passing under pressure, backgrounding | Fuse derived from the seed; `nowMs` passed in; `pause` freezes the fuse; checkpoint pauses first | Must not leak remaining time in the UI |
+| Pantomime (prototype) | Teams, rounds, private scene, turn timer, scores | Team rules in metadata, `PartyService.balance`; `secretOnScreen` during the private phase; `Ranking` result | |
+| Bussen (prototype) | Cards dealt from a seed, private hand handoffs, pyramid scoring | Deck shuffled from the seed; covered step between players; `Ranking` result | No drinking or wagering; points only |
+| Broken Picture (future) | Alternating draw/guess, only previous item visible | Strokes as serializable vectors in the checkpoint; `NoScore` result | Largest checkpoint (tens of KB), fine for DataStore |
 
-Contract gaps found:
-- **Mood** (FR-14 recommendations) is not a metadata field. Proposed: add `moods: Set<Mood>` to metadata rather than inferring from tags. Needs confirmation.
+Notes:
+- Mood was removed from FR-14 (2026-12-08), so metadata has no mood field.
 - **Featured** placement is editorial, kept outside game metadata (static list in `:composeApp`).
-- No game needs network, sensors beyond touch, or cross-session statistics; none needs a new shell capability beyond `GameEffects` (sound/haptics). Guess Me's tilt control would add a motion input; not required for the representative set — accessible button alternative is mandatory anyway.
+- No game needs network, sensors beyond touch, or cross-session statistics; none needs a new shell capability beyond `GameEffects` (sound/haptics).
 
 ## 8. Dependency injection and testing
-**DI (proposed): manual constructor injection.** One `AppContainer` in `:composeApp` builds repositories (`:data`), services (`:core`) and the registry once per process; Android and iOS entry points pass platform specifics (file directory, Android `Context`). State holders receive dependencies via constructors or small factories. No Koin/Hilt/kotlin-inject: the graph is ~10 objects and a framework would add startup and learning cost without benefit. Revisit if wiring exceeds one readable file.
+**DI: manual constructor injection.** One `AppContainer` in `:composeApp` builds repositories (`:data`), services (`:core`) and the registry once per process; Android and iOS entry points pass platform specifics (file directory, Android `Context`). State holders receive dependencies via constructors or small factories. No Koin/Hilt/kotlin-inject: the graph is ~10 objects and a framework would add startup and learning cost without benefit. Revisit if wiring exceeds one readable file.
 
 | Layer | Tests | Where | Device? |
 |---|---|---|---|
-| Game engines | Scripted action sequences with seeded `Random`; every state round-trips through `stateSerializer`; `toCheckpoint` never leaves a secret visible; `validate` boundaries (min/max, teams, settings) | `commonTest` per game module | No |
+| Game engines | Scripted move sequences with fixed seeds; every checkpoint round-trips through `restore`; a restored game never shows a secret; `validate` boundaries (min/max, teams, settings) | `commonTest` per game module | No |
 | Registry & catalogue | Unique IDs, metadata consistency, categories hide empty, search/filter cases, recommender never violates player count | `:core` `commonTest` | No |
 | Services | Session lifecycle (replace, corrupt, incompatible, completion once), history uniqueness/cap/order, balance fairness, favorites | `:core` `commonTest` with in-memory fake repositories and fake `Clock` | No |
 | Persistence | Read/write round-trip, corrupt file handling per table above | `:data` host tests on temp files; iOS simulator test in CI | Simulator only |
@@ -228,14 +233,19 @@ Contract gaps found:
 
 CI ([ci-cd plan](../deployment/ci-cd.md)) runs all `commonTest` tasks on Linux and iOS simulator tests on macOS.
 
-## 9. Not built in V1
-Backend, network calls, analytics SDKs, accounts or cloud sync, dynamic/downloadable game plugins or reflection-based discovery, local/online multiplayer rooms, permanent saved groups, detailed statistics, save-state migrations, DI framework, database engine. Consistent with requirements "Out of scope".
+## 9. Ads (decided 2026-12-08)
+- Formats: a full-screen ad after a game's results (frequency-capped) and optional rewarded ads. Never during gameplay, setup, pause or secret phases; no banners.
+- Offline: no ad loads, no error is shown, nothing is blocked. Ads are the only network use in V1.
+- Boundary: an `AdService` interface in `:core` (for example `showAfterGameIfDue()`, `showRewarded(): Boolean`), implemented per platform in `:androidApp` and `iosApp` with the chosen ad SDK; a no-op fake in tests. Game modules never see ads.
+- Compliance: consent form where required (EEA/UK), iOS App Tracking Transparency or non-personalized ads, a privacy policy, Google Play Data safety and App Store privacy labels, and family-safe ad content settings.
 
-## 10. Open questions
-1. Approve DataStore + kotlinx-serialization JSON (one file per concern) as the persistence library?
-2. Approve manual constructor injection (no DI framework)?
-3. Approve modules `:composeApp`, `:core`, `:ui`, `:data`, `:games:<id>` — with only `:androidApp`, `:composeApp` and `:core` at #13?
-4. Add `moods` to game metadata for FR-14, or derive mood from tags/categories?
-5. Incompatible save after an app update (`stateVersion` changed): discard with explanation (proposed for V1) or require per-game migrations?
-6. Does restarting from pause count as a new history start (proposed: yes, updates the timestamp, never duplicates)?
-7. Android/iOS OS minimums (still TBD in decisions) — needed by #13 to set `minSdk` and the iOS deployment target.
+## 10. Not built in V1
+Backend, accounts or cloud sync, analytics SDKs, network use other than ads, dynamic/downloadable game plugins or reflection-based discovery, local/online multiplayer rooms, permanent saved groups, detailed statistics, save-state migrations, DI framework, database engine, languages other than English. Consistent with requirements "Out of scope".
+
+## 11. Decisions and open questions
+Decided 2026-12-08 (see [decisions](../product/decisions.md)): DataStore + JSON files; manual DI; the module plan above; mood removed; incompatible saves discarded with an explanation; Android 8.0 / iOS 16; the six-handle game plug; English only; free with ads.
+
+Still open:
+1. What rewarded ads unlock (for example an extra content pack or a hint).
+2. Which ad SDK (Google Mobile Ads proposed) — decide in the ads issue.
+3. Does restarting from pause count as a new history start (proposed: yes, updates the timestamp, never duplicates)?

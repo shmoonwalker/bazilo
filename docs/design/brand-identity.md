@@ -1,10 +1,10 @@
 # Bazilo — Official visual identity v1.0
 
-**Approved direction: D — Character Driven.** The user selected Option D and requested this visual identity be finalized on 2026-12-07. This specification and `design-tokens.json` are the source of truth for future application design. The exploratory wordmark is not the final logo; logo and app icon remain issue #6.
+**Approved direction: D — Character Driven.** The user selected Option D and requested this visual identity be finalized on 2026-12-07. This specification and `design-tokens.json` are the source of truth for future application design. The final logo and app icon are the **Good Company** design (issue #6, closed); see [logo and app icon](logo-exploration/README.md).
 
 ## Brand character
 
-**One phone. Everyone plays.** Bazilo brings a room of people into one shared experience. Be expressive, curious and inclusive: playful without babyish language, energetic without visual noise, premium through care and clarity. Use short invitations such as “Your people”, “Let’s play” and “Make it your game”. Explain errors plainly and offer the next step. Avoid drinking-led positioning, competitive gamer jargon, forced jokes and patronizing celebration.
+**The best stories happen between turns.** Bazilo brings a room of people into one shared experience. Be expressive, curious and inclusive: playful without babyish language, energetic without visual noise, premium through care and clarity. Use short invitations such as “Your people”, “Let’s play” and “Make it your game”. Explain errors plainly and offer the next step. Avoid drinking-led positioning, competitive gamer jargon, forced jokes and patronizing celebration.
 
 Preserve plum actions, lavender feature surfaces, pink/lime companions, generous breathing room, soft asymmetric cards and labeled navigation. Do not replace these with neon gradients, black surfaces, orange-led palettes or glass effects. The other five concepts are references, not alternative themes of the official identity.
 

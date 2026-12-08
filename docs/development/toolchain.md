@@ -11,11 +11,11 @@ Issue #13. Versions live in [`gradle/libs.versions.toml`](../../gradle/libs.vers
 | Compose Multiplatform | 1.13.0 (Material 3 1.13.0) |
 | Android Gradle Plugin | 9.5.3 |
 | Android compileSdk | 37.1 (required by Compose 1.13 / androidx dependencies) |
-| Android targetSdk / minSdk | 36 / 24 — **provisional** |
-| iOS deployment target | 15.0 — **provisional** (Compose Multiplatform requires ≥ 14) |
+| Android targetSdk / minSdk | 36 / 26 (Android 8.0) |
+| iOS deployment target | 16.0 |
 | Xcode | 26.x (CI: `macos-26` runner default) |
 
-OS minimums are provisional pending the decision in [decisions](../product/decisions.md); change them in `libs.versions.toml` (Android) and `iosApp/Configuration/Config.xcconfig` (iOS).
+OS minimums were decided on 2026-12-08 (see [decisions](../product/decisions.md)); change them in `libs.versions.toml` (Android) and `iosApp/Configuration/Config.xcconfig` (iOS).
 
 App version: `MARKETING_VERSION` (0.1.0) and `CURRENT_PROJECT_VERSION` (1) in `iosApp/Configuration/Config.xcconfig` are the single source; Android `versionName`/`versionCode` are read from that file.
 

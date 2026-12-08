@@ -3,8 +3,8 @@ agp = "9.5.3"
 kotlin = "2.5.0"
 compose-multiplatform = "1.13.0"
 androidx-activity = "1.13.0"
-# Provisional OS minimums, pending the decision in docs/product/decisions.md.
-android-minSdk = "24"
+# OS minimums decided 2026-12-08 (docs/product/decisions.md): Android 8.0.
+android-minSdk = "26"
 # compileSdk 37.1 is required by Compose Multiplatform 1.13 / androidx (AAR metadata).
 android-compileSdk = "37"
 android-compileSdkMinor = "1"

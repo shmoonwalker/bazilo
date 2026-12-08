@@ -16,7 +16,7 @@
       "opacity": "0..1"
     },
     "colorFormat": "#RRGGBB or #RRGGBBAA, sRGB. Compose Color uses ARGB: move the final AA byte to the front.",
-    "scope": "Visual identity. Final logo and app icon remain issue #6; candidate game art is not approved game content."
+    "scope": "Visual identity. Final logo and app icon: Good Company (docs/design/logo-exploration); candidate game art is not approved game content."
   },
   "color": {
     "light": {

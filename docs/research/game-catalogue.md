@@ -1,20 +1,51 @@
 # Game discovery and catalogue
 
-Preliminary shortlist, not approved launch lineup. Rules, names, exact player ranges and intellectual-property clearance require game-specific work.
+Issue #4. Bazilo offers **a few games in each category**. Games can be added or removed later without changing the app: each game is its own module registered in one list (see [architecture](../architecture/application-architecture.md)). This page tracks candidates; it is not the approved launch lineup.
 
-| Game | Category | Concept |
-|---|---|---|
-| Bussen | Cards | Dutch-inspired card predictions and progression; points/lives instead of drinking |
-| Horse Race | Cards/luck | Random card-driven race using non-monetary scoring |
-| Pantomime | Acting/guessing | Act out prompts for a group or team |
-| Guess Me | Acting/guessing | Forehead guessing with accessible button alternative |
-| Outsider | Bluff/deduction | Secret-word imposter and voting |
-| Time Bomb | Speed/reaction | Timed pass-the-phone challenge |
-| Hidden Treasure | Bluff/deduction | Inspired by Iranian Gol Ya Pooch |
-| Ridiculous Court | Social/creative | Humorous arguments and group judgment |
-| Mäxchen | Dice/luck | Bluffing with dice |
-| Broken Picture | Social/creative | Drawing and interpretation chain |
+## Status by category
+Categories: Cards; Acting & Guessing; Bluff & Deduction; Speed & Reaction; Dice & Luck; Strategy & Logic; Social & Creative; Trivia & Words. A game may belong to several categories; empty categories are hidden in the app.
 
-Categories: Cards; Acting & Guessing; Bluff & Deduction; Speed & Reaction; Dice & Luck; Strategy & Logic; Social & Creative; Trivia & Words. Games may have multiple categories; hide empty categories.
+**Prototype** = tested rules and Kotlin logic in [`game-lab/`](../../game-lab/README.md) with a design in [`docs/games/`](../games/). **Candidate** = idea only; each has a prototype issue.
 
-International inspiration includes Dutch Bussen/Toepen, Iranian Gol Ya Pooch/Esm-o Famil, German Mäxchen/Stadt Land Fluss. Candidate games require original or cleared names, artwork and content. Assess replayability, group size, shared-device fit, complexity, accessibility and playtest feedback before selection.
+| Category | Primary games | Also appears | Gap |
+|---|---|---|---|
+| Cards | Bussen (prototype), Horse Race | | — |
+| Acting & Guessing | Pantomime (prototype), Guess Me | | — |
+| Bluff & Deduction | Outsider (prototype), Hidden Treasure | Mäxchen | — |
+| Speed & Reaction | Time Bomb (prototype) | | Needs a second game |
+| Dice & Luck | Mäxchen | Horse Race | No prototype yet |
+| Strategy & Logic | — | | **No candidates**; research needed |
+| Social & Creative | Ridiculous Court, Broken Picture | Pantomime | No prototype yet |
+| Trivia & Words | Word Categories | Outsider, Time Bomb | No primary prototype yet |
+
+## Games
+| Game | Categories | Concept | Status |
+|---|---|---|---|
+| Bussen | Cards | Dutch-inspired card predictions and pyramid scoring; points instead of drinking | Prototype (#28), [design](../games/bussen/game-design.md) |
+| Pantomime | Acting & Guessing, Social & Creative | Act out private scenes for a guesser or team | Prototype (#26), [design](../games/pantomime/game-design.md) |
+| Outsider | Bluff & Deduction, Trivia & Words | Secret-word imposter with clues and a private vote | Prototype (#29), [design](../games/outsider/game-design.md) |
+| Time Bomb | Speed & Reaction, Trivia & Words | Hidden fuse; answer a prompt and pass the phone | Prototype (#30), [design](../games/time-bomb/game-design.md) |
+| Horse Race | Cards, Dice & Luck | Card-driven race with picks and points, no betting | Candidate |
+| Guess Me | Acting & Guessing | Forehead guessing; tilt control with an accessible button alternative | Candidate |
+| Hidden Treasure | Bluff & Deduction | Teams bluff about who hides the object; inspired by Iranian Gol Ya Pooch | Candidate |
+| Mäxchen | Dice & Luck, Bluff & Deduction | Private dice roll, claim, believe or challenge; lives instead of drinking | Candidate |
+| Ridiculous Court | Social & Creative | Humorous accusations, defence and a group verdict | Candidate |
+| Broken Picture | Social & Creative | Draw/guess chain where each player sees only the previous item | Candidate |
+| Word Categories | Trivia & Words | Name a word for each category starting with a random letter; inspired by Esm-o Famil / Stadt Land Fluss | Candidate |
+
+Every game needs original or cleared names, rules text, artwork and content. No drinking or wagering mechanics; use points or lives. English content only for V1.
+
+## Selection criteria
+Assess every candidate and record the result in its issue:
+1. **Shared-device fit**: works on one phone, with clear handoffs and private moments where needed.
+2. **Category balance**: fills an empty or thin category before adding a third game to a full one.
+3. **Group size and length**: together the catalogue covers 2–12 players and 5–20 minute games.
+4. **Replayability**: content or randomness keeps repeat sessions fresh.
+5. **Accessibility**: no gesture, sound or colour is the only way to play.
+6. **Effort and risk**: fits the game plug without new shell features; content is original and cleared.
+7. **Playtest result**: rules understood unaided and the group wants another round (targets in [requirements](../product/requirements.md)).
+
+## Launch lineup
+Proposed: 4–6 polished games at launch, chosen from prototypes and covering at least four categories. The final lineup is decided in #4 after playtesting; more games follow after launch, one module at a time.
+
+International inspiration includes Dutch Bussen/Toepen, Iranian Gol Ya Pooch/Esm-o Famil and German Mäxchen/Stadt Land Fluss. Inspiration is research only: Bazilo uses its own names, rules text and content.

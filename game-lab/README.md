@@ -6,6 +6,7 @@ Playable rule prototypes for [initial collection research](https://github.com/sh
 - [Code Crackers](../docs/games/code-crackers/game-design.md) — rotating setter, shared exact/close clue log, optional app-set co-op code.
 - [Horse Race](../docs/games/horse-race/game-design.md) — suit-horses advance from the stock; private picks; points, no betting.
 - [Mäxchen](../docs/games/maexchen/game-design.md) — private dice roll, claim, believe or challenge; lives instead of drinking.
+- [Word Categories](../docs/games/word-categories/game-design.md) — random letter and categories, timer, group judging; points instead of drinking.
 
 Integrated games live in `games/<id>` (Outsider: [`games/outsider`](../games/outsider), Time Bomb: [`games/time-bomb`](../games/time-bomb), Pantomime: [`games/pantomime`](../games/pantomime), Bussen: [`games/bussen`](../games/bussen)).
 

@@ -1,0 +1,62 @@
+package app.bazilo
+
+import app.bazilo.core.Difficulty
+import app.bazilo.core.GameFormat
+import app.bazilo.core.GameMetadata
+import app.bazilo.core.Reason
+import app.bazilo.core.ThemeMode
+import app.bazilo.ui.theme.BaziloThemeMode
+
+/** Human labels for catalogue enums — presentation only, not domain logic. */
+fun Difficulty.label(): String = when (this) {
+    Difficulty.EASY -> "Easy"
+    Difficulty.MEDIUM -> "Medium"
+    Difficulty.HARD -> "Hard"
+}
+
+fun GameFormat.label(): String = when (this) {
+    GameFormat.INDIVIDUAL -> "Individual"
+    GameFormat.TEAMS -> "Teams"
+    GameFormat.COOPERATIVE -> "Cooperative"
+    GameFormat.MIXED -> "Mixed"
+}
+
+fun Reason.label(): String = when (this) {
+    Reason.PLAYERS -> "Player count"
+    Reason.TIME -> "Time"
+    Reason.FORMAT -> "Format"
+    Reason.DIFFICULTY -> "Difficulty"
+}
+
+fun ThemeMode.toBaziloThemeMode(): BaziloThemeMode = when (this) {
+    ThemeMode.SYSTEM -> BaziloThemeMode.System
+    ThemeMode.LIGHT -> BaziloThemeMode.Light
+    ThemeMode.DARK -> BaziloThemeMode.Dark
+}
+
+fun BaziloThemeMode.toThemeMode(): ThemeMode = when (this) {
+    BaziloThemeMode.System -> ThemeMode.SYSTEM
+    BaziloThemeMode.Light -> ThemeMode.LIGHT
+    BaziloThemeMode.Dark -> ThemeMode.DARK
+}
+
+fun ThemeMode.label(): String = when (this) {
+    ThemeMode.SYSTEM -> "System"
+    ThemeMode.LIGHT -> "Light"
+    ThemeMode.DARK -> "Dark"
+}
+
+/** Card caption: player range and duration (FR-02). */
+fun GameMetadata.cardMetadata(): String {
+    val players = if (players.min == players.max) {
+        "${players.min} players"
+    } else {
+        "${players.min}–${players.max} players"
+    }
+    val duration = if (durationMinutes.first == durationMinutes.last) {
+        "${durationMinutes.first} min"
+    } else {
+        "${durationMinutes.first}–${durationMinutes.last} min"
+    }
+    return "$players · $duration"
+}

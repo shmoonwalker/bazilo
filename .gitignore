@@ -1,8 +1,12 @@
 # Gradle / Kotlin
 .gradle/
+.gradle-home-*/
 build/
 .kotlin/
 local.properties
+
+# Local agent screenshots (attach to PRs; do not commit)
+.artifacts/
 
 # IDE
 .idea/

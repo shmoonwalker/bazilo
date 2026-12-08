@@ -2,7 +2,6 @@ package app.bazilo.navigation
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
@@ -20,7 +19,8 @@ import androidx.navigation3.ui.NavDisplay
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
-import app.bazilo.core.GameRegistry
+import app.bazilo.AppContainer
+import app.bazilo.finder.FinderDraft
 import app.bazilo.ui.component.BaziloBottomBar
 import app.bazilo.ui.component.BaziloDestination
 import app.bazilo.ui.theme.BaziloScreen
@@ -33,17 +33,20 @@ private val navStateSaver = Saver<NavState, String>(
     restore = { Json.decodeFromString(it) },
 )
 
+private val finderDraftSaver = Saver<FinderDraft, String>(
+    save = { it.encode() },
+    restore = { FinderDraft.decode(it) },
+)
+
 /**
  * App shell: one Navigation 3 back stack per tab. Every tab's entries stay decorated (so each keeps its
  * saved UI state); NavDisplay shows Home's stack plus the selected tab's, so back from another tab's
  * root lands on Home, as in the Navigation 3 multiple-back-stacks pattern.
  */
 @Composable
-fun AppShell(
-    registry: GameRegistry,
-    settingsContent: @Composable ColumnScope.() -> Unit,
-) {
+fun AppShell(container: AppContainer) {
     var nav by rememberSaveable(stateSaver = navStateSaver) { mutableStateOf(NavState()) }
+    var finderDraft by rememberSaveable(stateSaver = finderDraftSaver) { mutableStateOf(FinderDraft()) }
     val actions = NavActions(
         state = { nav },
         update = { nav = it },
@@ -54,7 +57,17 @@ fun AppShell(
             // The tab is part of the key so the same route in two tabs keeps separate state.
             backStack = nav.stacks.getValue(tab).map { tab to it },
             entryDecorators = listOf(stateHolder),
-            entryProvider = { key -> NavEntry(key) { RouteScreen(key.second, registry, actions, settingsContent) } },
+            entryProvider = { key ->
+                NavEntry(key) {
+                    RouteScreen(
+                        route = key.second,
+                        container = container,
+                        nav = actions,
+                        finderDraft = finderDraft,
+                        onFinderDraftChange = { finderDraft = it },
+                    )
+                }
+            },
         )
     }
     val home = entriesByTab.getValue(BaziloDestination.Home)

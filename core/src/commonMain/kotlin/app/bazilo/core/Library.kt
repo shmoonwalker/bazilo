@@ -34,8 +34,16 @@ class HistoryService(private val store: Store<Library>, private val registry: Ga
 
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
-/** FR-12, FR-15. Read [Store.data] directly; changes apply immediately and never touch the session. */
-@Serializable data class Preferences(val theme: ThemeMode = ThemeMode.SYSTEM, val sound: Boolean = true, val vibration: Boolean = true)
+/**
+ * FR-12, FR-15. Read [Store.data] directly; changes apply immediately and never touch the session.
+ * [launches] counts app launches for ad pacing (no ads in the first session); it is not a user setting.
+ */
+@Serializable data class Preferences(
+    val theme: ThemeMode = ThemeMode.SYSTEM,
+    val sound: Boolean = true,
+    val vibration: Boolean = true,
+    val launches: Int = 0,
+)
 
 /** "Reset local data" in Settings (J07). The UI confirms first. */
 suspend fun resetAllLocalData(preferences: Store<Preferences>, library: Store<Library>, party: Store<Party>, session: Store<String?>) {

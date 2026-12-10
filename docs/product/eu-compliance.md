@@ -170,7 +170,7 @@ Checked against `site/privacy.html` (last updated 10 December 2026) and `site/su
 
 | GDPR Art. 13 / Google requirement | Status in `site/privacy.html` | Action needed (under #44 / #48) |
 |---|---|---|
-| Controller identity & contact (Art. 13(1)(a)) | Present (`Shadi Abedinpour`, `shadi.abedinpour@gmail.com`) | Consider switching to a dedicated privacy/support mailbox before launch. |
+| Controller identity & contact (Art. 13(1)(a)) | Present (`Shadi Abedinpour`, `shadi.abedinpour7@gmail.com`) | Consider switching to a dedicated privacy/support mailbox before launch. |
 | Purposes & legal basis (Art. 13(1)(c)–(d)) | Present, **with one nuance** | Line 40 states *"Non-personalised ads are based on our legitimate interest in funding a free app."* Clarify that device storage/access for ads in the EEA/UK/CH relies on ePrivacy consent gathered via Google UMP (and limited ads where consent is refused), or confirm exact wording with a lawyer. |
 | Recipients / ad partners & Google link (Art. 13(1)(e), Google EU UCP) | Present (names Google AdMob, mentions IP address, links `policies.google.com/technologies/partner-sites`) | Also ensure the live UMP GDPR message lists all enabled ad technology providers; verify after AdMob setup. |
 | Third-country data transfers & safeguards (Art. 13(1)(f)) | **Missing** | Add a short paragraph noting that Google may process ad data outside the EEA (e.g. in the US) using safeguards such as Standard Contractual Clauses (linking Google's privacy/partner-sites page). |

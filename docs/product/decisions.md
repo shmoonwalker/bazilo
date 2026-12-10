@@ -63,6 +63,7 @@ Low risk to keep the name Bazilo for the store app. Evidence: [brand clearance](
 - No trademark filing for Bazilo now; [brand clearance](brand-clearance.md) assesses the current risk as low.
 - GitHub Actions CI is manual-only until the minutes reset; verify the affected builds and checks locally meanwhile.
 - Bussen and every other game must never use drink-related words or pictures.
+- The Google Play and Apple developer accounts are held by Farhad Razaghi, the owner's partner. He is the publisher, controller and trader shown on the store listings; Shadi Abedinpour is named as the maker. No address in the repo or on the site.
 
 ## Ads — 2026-12-08
 

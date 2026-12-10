@@ -38,7 +38,9 @@ This writes `composeApp/build/recordings/<flow>/frame-*.png` (one frame per 50 m
 
 ## iOS release
 
-Prerequisites: Xcode selected with `xcode-select`, a JDK 21 installation, and an Apple developer account signed in to Xcode with automatic signing enabled for the registered `app.bazilo` bundle ID. The project is configured for team `2249VS9777`. From the repository root, run:
+To upload a release, open **Actions → iOS release → Run workflow**. Add these repository secrets first: `ASC_KEY_ID`, `ASC_ISSUER_ID`, and `ASC_KEY_P8` (the full App Store Connect API key text). The workflow runs only when manually dispatched and uses automatic signing for the registered `app.bazilo` bundle ID. The project is configured for team `2249VS9777`.
+
+Local runs require an **Apple Silicon Mac**, Xcode selected with `xcode-select`, JDK 21, and an Apple developer account signed in to Xcode. Intel Macs cannot run the Kotlin/Native iOS compiler. From the repository root, run:
 
 ```sh
 scripts/ios-release.sh

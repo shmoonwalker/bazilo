@@ -116,7 +116,7 @@ fun SettingsScreen(
             // Only where the consent SDK requires it (EEA/UK/Switzerland).
             if (privacyOptionsRequired) {
                 BaziloSecondaryButton(
-                    label = "Privacy options",
+                    label = "Privacy choices",
                     onClick = app.ads.service::showPrivacyOptions,
                     modifier = Modifier.fillMaxWidth(),
                 )

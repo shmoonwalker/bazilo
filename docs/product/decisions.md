@@ -57,10 +57,17 @@ User decisions on the open architecture and product questions:
 
 Low risk to keep the name Bazilo for the store app. Evidence: [brand clearance](brand-clearance.md).
 
+## Owner decisions — 2026-12-10
+
+- Keep ads and declare individual-developer trader status in Google Play Console and App Store Connect. Trader contact details belong in the store listings; private address or phone details do not belong in this repository or website.
+- No trademark filing for Bazilo now; [brand clearance](brand-clearance.md) assesses the current risk as low.
+- GitHub Actions CI is manual-only until the minutes reset; verify the affected builds and checks locally meanwhile.
+- Bussen and every other game must never use drink-related words or pictures.
+
 ## Ads — 2026-12-08
 
 Research: [ads](../research/ads.md).
-- Audience 13+, teen-safe base content, no adult packs in V1; not in Play Families or the Apple Kids category; ad content rating capped at T.
+- Audience 13+, teen-safe base content, no adult packs in V1; not in Play Families or the Apple Kids category; ad content rating capped at G to match PEGI 3 / ESRB Everyone.
 - Google AdMob only (no mediation in V1) with the Google UMP SDK for EEA/UK/Swiss consent; refusing consent still allows play with non-personalised or limited ads.
 - No iOS App Tracking Transparency prompt in V1.
 - Full-screen ad after results only: at most every 2nd finished game, at least 4 minutes apart, never in the first session or on cold start.

@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
+import app.bazilo.ads.AdContentRating
 import app.bazilo.ads.AdService
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.AdRequest
@@ -58,7 +59,7 @@ object AdMobAdService : AdService {
         initStarted = true
         MobileAds.setRequestConfiguration(
             RequestConfiguration.Builder()
-                .setMaxAdContentRating(RequestConfiguration.MAX_AD_CONTENT_RATING_T)
+                .setMaxAdContentRating(AdContentRating.MAX)
                 .setTagForChildDirectedTreatment(RequestConfiguration.TAG_FOR_CHILD_DIRECTED_TREATMENT_FALSE)
                 .setTagForUnderAgeOfConsent(RequestConfiguration.TAG_FOR_UNDER_AGE_OF_CONSENT_FALSE)
                 .build(),

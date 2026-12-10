@@ -9,6 +9,7 @@ Playable rule prototypes for [initial collection research](https://github.com/sh
 - [Hidden Treasure](../docs/games/hidden-treasure/game-design.md) — teams stash and guess who holds the object; Empty/Treasure calls; points, no wagering.
 - [Guess Me](../docs/games/guess-me/game-design.md) — forehead guessing; Correct/Pass with accessible buttons; timed turns.
 - [Word Categories](../docs/games/word-categories/game-design.md) — random letter and categories, timer, group judging; points instead of drinking.
+- [Ridiculous Court](../docs/games/ridiculous-court/game-design.md) — silly charges, oral pleas, private jury ballots; points, no betting.
 
 Integrated games live in `games/<id>` (Outsider: [`games/outsider`](../games/outsider), Time Bomb: [`games/time-bomb`](../games/time-bomb), Pantomime: [`games/pantomime`](../games/pantomime), Bussen: [`games/bussen`](../games/bussen)).
 

@@ -15,8 +15,8 @@ Categories: Cards; Acting & Guessing; Bluff & Deduction; Speed & Reaction; Dice 
 | Speed & Reaction | Time Bomb, Only If I Say (prototype), Twin Spot, Buzz Count | | Twin Spot still a candidate; see [#62 candidates](strategy-and-speed-candidates.md) |
 | Dice & Luck | Mäxchen | Horse Race | — |
 | Strategy & Logic | Code Crackers (prototype), Last Pebble, Fence Off | | Second prototype needed; see [#62 candidates](strategy-and-speed-candidates.md) |
-| Social & Creative | Ridiculous Court, Broken Picture | Pantomime, Only If I Say (prototype) | No primary integrated game yet |
-| Trivia & Words | Word Categories (prototype) | Outsider, Time Bomb, Buzz Count | — |
+| Social & Creative | Ridiculous Court (prototype), Broken Picture | Pantomime, Only If I Say (prototype) | No primary integrated game yet |
+| Trivia & Words | Word Categories | Outsider, Time Bomb, Buzz Count | No primary prototype yet |
 
 ## Games
 | Game | Categories | Concept | Status |
@@ -29,7 +29,7 @@ Categories: Cards; Acting & Guessing; Bluff & Deduction; Speed & Reaction; Dice 
 | Guess Me | Acting & Guessing | Forehead guessing; tilt control with an accessible button alternative | Prototype (#56), [design](../games/guess-me/game-design.md) |
 | Hidden Treasure | Bluff & Deduction | Teams bluff about who hides the object; inspired by Iranian Gol Ya Pooch | Prototype (#57), [design](../games/hidden-treasure/game-design.md) |
 | Mäxchen | Dice & Luck, Bluff & Deduction | Private dice roll, claim, believe or challenge; lives instead of drinking | Prototype (#58), [design](../games/maexchen/game-design.md) |
-| Ridiculous Court | Social & Creative | Humorous accusations, defence and a group verdict | Candidate |
+| Ridiculous Court | Social & Creative | Humorous accusations, defence and a group verdict | Prototype (#59), [design](../games/ridiculous-court/game-design.md) |
 | Broken Picture | Social & Creative | Draw/guess chain where each player sees only the previous item | Candidate |
 | Word Categories | Trivia & Words | Name a word for each category starting with a random letter; inspired by Esm-o Famil / Stadt Land Fluss | Prototype (#61), [design](../games/word-categories/game-design.md) |
 | Code Crackers | Strategy & Logic, Bluff & Deduction | Teams deduce a secret code from exact/close clues; inspired by Bulls and Cows | Prototype (#67), [design](../games/code-crackers/game-design.md) |

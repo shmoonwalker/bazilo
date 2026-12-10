@@ -53,6 +53,10 @@ User decisions on the open architecture and product questions:
 - Pricing: free with ads. Allowed formats: a full-screen ad between games (after results, frequency-capped) and optional rewarded ads. No banners and no paid "remove ads" for now. Never during gameplay, setup, pause or secret phases; offline shows no ads and blocks nothing. Requires consent where legally needed, a privacy policy and store privacy declarations. This replaces the earlier "no personal data transmission" stance only for the ad SDK.
 - Manual dependency injection and the module plan in the architecture doc are adopted as proposed.
 
+## Brand — 2026-12-10
+
+Low risk to keep the name Bazilo for the store app. Evidence: [brand clearance](brand-clearance.md).
+
 ## Ads — 2026-12-08
 
 Research: [ads](../research/ads.md).

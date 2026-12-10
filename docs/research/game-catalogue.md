@@ -16,7 +16,7 @@ Categories: Cards; Acting & Guessing; Bluff & Deduction; Speed & Reaction; Dice 
 | Dice & Luck | Mäxchen | Horse Race | — |
 | Strategy & Logic | Code Crackers (prototype), Last Pebble, Fence Off | | Second prototype needed; see [#62 candidates](strategy-and-speed-candidates.md) |
 | Social & Creative | Ridiculous Court, Broken Picture | Pantomime, Only If I Say (prototype) | No primary integrated game yet |
-| Trivia & Words | Word Categories | Outsider, Time Bomb, Buzz Count | No primary prototype yet |
+| Trivia & Words | Word Categories (prototype) | Outsider, Time Bomb, Buzz Count | — |
 
 ## Games
 | Game | Categories | Concept | Status |
@@ -31,7 +31,7 @@ Categories: Cards; Acting & Guessing; Bluff & Deduction; Speed & Reaction; Dice 
 | Mäxchen | Dice & Luck, Bluff & Deduction | Private dice roll, claim, believe or challenge; lives instead of drinking | Prototype (#58), [design](../games/maexchen/game-design.md) |
 | Ridiculous Court | Social & Creative | Humorous accusations, defence and a group verdict | Candidate |
 | Broken Picture | Social & Creative | Draw/guess chain where each player sees only the previous item | Candidate |
-| Word Categories | Trivia & Words | Name a word for each category starting with a random letter; inspired by Esm-o Famil / Stadt Land Fluss | Candidate |
+| Word Categories | Trivia & Words | Name a word for each category starting with a random letter; inspired by Esm-o Famil / Stadt Land Fluss | Prototype (#61), [design](../games/word-categories/game-design.md) |
 | Code Crackers | Strategy & Logic, Bluff & Deduction | Teams deduce a secret code from exact/close clues; inspired by Bulls and Cows | Prototype (#67), [design](../games/code-crackers/game-design.md) |
 | Last Pebble | Strategy & Logic | Take 1–3 from a pile; last take loses; variant boards; inspired by Nim | Candidate (#69), [research](strategy-and-speed-candidates.md) |
 | Fence Off | Strategy & Logic | Draw lines, close boxes, most boxes wins; inspired by Dots and Boxes | Held back (#62), [research](strategy-and-speed-candidates.md) |

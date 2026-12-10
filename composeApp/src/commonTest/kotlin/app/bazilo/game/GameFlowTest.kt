@@ -140,6 +140,15 @@ class GameFlowTest {
     }
 
     @Test
+    fun quitDropsTheGameAndItsSave() = runTest {
+        started()
+        flow.pause()
+        flow.quit()
+        assertNull(flow.active.value)
+        assertEquals(SessionLoad.None, flow.load())
+    }
+
+    @Test
     fun unreadableSavesExplainAndOfferDiscard() = runTest {
         sessionStore.update { "not json" }
         val problem = assertNotNull(flow.load().problem { null })

@@ -9,10 +9,10 @@ Categories: Cards; Acting & Guessing; Bluff & Deduction; Speed & Reaction; Dice 
 
 | Category | Primary games | Also appears | Gap |
 |---|---|---|---|
-| Cards | Bussen, Horse Race | Twin Spot | — |
+| Cards | Bussen, Horse Race | Twin Spot (prototype) | — |
 | Acting & Guessing | Pantomime, Guess Me | | — |
 | Bluff & Deduction | Outsider, Hidden Treasure | Mäxchen, Code Crackers | — |
-| Speed & Reaction | Time Bomb, Only If I Say (prototype), Twin Spot, Buzz Count | | Twin Spot still a candidate; see [#62 candidates](strategy-and-speed-candidates.md) |
+| Speed & Reaction | Time Bomb, Only If I Say (prototype), Twin Spot (prototype), Buzz Count | | Device timing and group playtests pending |
 | Dice & Luck | Mäxchen | Horse Race | — |
 | Strategy & Logic | Code Crackers (prototype), Last Pebble, Fence Off | | Second prototype needed; see [#62 candidates](strategy-and-speed-candidates.md) |
 | Social & Creative | Ridiculous Court, Broken Picture | Pantomime, Only If I Say (prototype) | No primary integrated game yet |
@@ -36,7 +36,7 @@ Categories: Cards; Acting & Guessing; Bluff & Deduction; Speed & Reaction; Dice 
 | Last Pebble | Strategy & Logic | Take 1–3 from a pile; last take loses; variant boards; inspired by Nim | Candidate (#69), [research](strategy-and-speed-candidates.md) |
 | Fence Off | Strategy & Logic | Draw lines, close boxes, most boxes wins; inspired by Dots and Boxes | Held back (#62), [research](strategy-and-speed-candidates.md) |
 | Only If I Say | Speed & Reaction, Social & Creative | Phone calls actions; obey only with the round's magic phrase; inspired by Simon Says | Prototype (#68), [design](../games/only-if-i-say/game-design.md) |
-| Twin Spot | Speed & Reaction, Cards | Tap your zone when a card matches the last; call-out mode; inspired by Snap | Candidate (#70), [research](strategy-and-speed-candidates.md) |
+| Twin Spot | Speed & Reaction, Cards | Tap your zone when a card matches the last; call-out mode; inspired by Snap | Prototype (#70), [design](../games/twin-spot/game-design.md) |
 | Buzz Count | Speed & Reaction, Trivia & Words | Count around the circle, replacing numbers by escalating rules; inspired by Fizz buzz | Held back (#62), [research](strategy-and-speed-candidates.md) |
 
 Every game needs original or cleared names, rules text, artwork and content. No drinking or wagering mechanics; use points or lives. English content only for V1.

@@ -9,6 +9,8 @@ Playable rule prototypes for [initial collection research](https://github.com/sh
 
 Integrated games live in `games/<id>` (Outsider: [`games/outsider`](../games/outsider), Time Bomb: [`games/time-bomb`](../games/time-bomb), Pantomime: [`games/pantomime`](../games/pantomime), Bussen: [`games/bussen`](../games/bussen)).
 
+- [Twin Spot](../docs/games/twin-spot/game-design.md) — shape-and-name matching, timestamped zones and referee call-out mode.
+
 ## Run the host suites
 
 Use Bash, JDK 21, `curl`, `sha256sum` or `shasum`, and the unpacked [Kotlin CLI 2.5.0 distribution](https://github.com/JetBrains/kotlin/releases/tag/v2.5.0) (zip SHA-256 `eed3e0c994d7588d27f74e80c5623a97118006d78ed2c5bb756af97903815a27`). Point `KOTLIN_HOME` to its `kotlinc` directory containing `bin/` and `lib/`. From the repository root:

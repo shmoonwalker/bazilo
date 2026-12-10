@@ -11,7 +11,7 @@ Categories: Cards; Acting & Guessing; Bluff & Deduction; Speed & Reaction; Dice 
 |---|---|---|---|
 | Cards | Bussen, Horse Race | Twin Spot | — |
 | Acting & Guessing | Pantomime, Guess Me | | — |
-| Bluff & Deduction | Outsider, Hidden Treasure | Mäxchen, Code Crackers | — |
+| Bluff & Deduction | Outsider, Hidden Treasure (prototype) | Mäxchen, Code Crackers | — |
 | Speed & Reaction | Time Bomb, Only If I Say (prototype), Twin Spot, Buzz Count | | Twin Spot still a candidate; see [#62 candidates](strategy-and-speed-candidates.md) |
 | Dice & Luck | Mäxchen | Horse Race | — |
 | Strategy & Logic | Code Crackers (prototype), Last Pebble, Fence Off | | Second prototype needed; see [#62 candidates](strategy-and-speed-candidates.md) |
@@ -27,7 +27,7 @@ Categories: Cards; Acting & Guessing; Bluff & Deduction; Speed & Reaction; Dice 
 | Time Bomb | Speed & Reaction, Trivia & Words | Hidden fuse; answer a prompt and pass the phone | Integrated (#52), [design](../games/time-bomb/game-design.md) |
 | Horse Race | Cards, Dice & Luck | Card-driven race with picks and points, no betting | Prototype (#55), [design](../games/horse-race/game-design.md) |
 | Guess Me | Acting & Guessing | Forehead guessing; tilt control with an accessible button alternative | Prototype (#56), [design](../games/guess-me/game-design.md) |
-| Hidden Treasure | Bluff & Deduction | Teams bluff about who hides the object; inspired by Iranian Gol Ya Pooch | Candidate |
+| Hidden Treasure | Bluff & Deduction | Teams bluff about who hides the object; inspired by Iranian Gol Ya Pooch | Prototype (#57), [design](../games/hidden-treasure/game-design.md) |
 | Mäxchen | Dice & Luck, Bluff & Deduction | Private dice roll, claim, believe or challenge; lives instead of drinking | Prototype (#58), [design](../games/maexchen/game-design.md) |
 | Ridiculous Court | Social & Creative | Humorous accusations, defence and a group verdict | Candidate |
 | Broken Picture | Social & Creative | Draw/guess chain where each player sees only the previous item | Candidate |

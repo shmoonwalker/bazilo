@@ -6,6 +6,7 @@ Playable rule prototypes for [initial collection research](https://github.com/sh
 - [Code Crackers](../docs/games/code-crackers/game-design.md) — rotating setter, shared exact/close clue log, optional app-set co-op code.
 - [Horse Race](../docs/games/horse-race/game-design.md) — suit-horses advance from the stock; private picks; points, no betting.
 - [Mäxchen](../docs/games/maexchen/game-design.md) — private dice roll, claim, believe or challenge; lives instead of drinking.
+- [Hidden Treasure](../docs/games/hidden-treasure/game-design.md) — teams stash and guess who holds the object; Empty/Treasure calls; points, no wagering.
 - [Guess Me](../docs/games/guess-me/game-design.md) — forehead guessing; Correct/Pass with accessible buttons; timed turns.
 
 Integrated games live in `games/<id>` (Outsider: [`games/outsider`](../games/outsider), Time Bomb: [`games/time-bomb`](../games/time-bomb), Pantomime: [`games/pantomime`](../games/pantomime), Bussen: [`games/bussen`](../games/bussen)).

@@ -24,10 +24,9 @@ import kotlin.concurrent.thread
 
 /**
  * AdMob full-screen ads behind UMP consent (docs/product/decisions.md, "Ads — 2026-12-08").
- * Google's public test IDs only; real IDs come after #44/#45. Main thread only.
+ * Test IDs in debug, the real ones in release (BuildConfig). Main thread only.
  */
 object AdMobAdService : AdService {
-    private const val INTERSTITIAL_TEST_UNIT = "ca-app-pub-3940256099942544/1033173712"
 
     private var activity = WeakReference<Activity>(null)
     private var consentGathered = false
@@ -80,7 +79,7 @@ object AdMobAdService : AdService {
         loading = true
         InterstitialAd.load(
             context,
-            INTERSTITIAL_TEST_UNIT,
+            BuildConfig.ADMOB_INTERSTITIAL,
             AdRequest.Builder().build(),
             object : InterstitialAdLoadCallback() {
                 override fun onAdLoaded(loaded: InterstitialAd) {

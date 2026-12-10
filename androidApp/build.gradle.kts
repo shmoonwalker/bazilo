@@ -26,11 +26,21 @@ android {
         versionName = appVersion.getProperty("MARKETING_VERSION")
     }
 
+    buildFeatures {
+        buildConfig = true
+    }
+
+    // Debug builds always use Google's test ads, so the owner never clicks a real ad.
     buildTypes {
-        debug {}
+        debug {
+            manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
+            buildConfigField("String", "ADMOB_INTERSTITIAL", "\"ca-app-pub-3940256099942544/1033173712\"")
+        }
         release {
             // Signing is issue #20.
             isMinifyEnabled = false
+            manifestPlaceholders["admobAppId"] = "ca-app-pub-8477009524745448~8212829524"
+            buildConfigField("String", "ADMOB_INTERSTITIAL", "\"ca-app-pub-8477009524745448/7890230046\"")
         }
     }
 }

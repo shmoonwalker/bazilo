@@ -6,10 +6,10 @@
         android:label="Bazilo"
         android:roundIcon="@mipmap/ic_launcher"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
-        <!-- Google's public sample AdMob app ID (test only). The real ID comes after #44/#45. -->
+        <!-- Test app ID in debug, the real one in release: see androidApp/build.gradle.kts. -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713" />
+            android:value="${admobAppId}" />
         <activity
             android:name=".MainActivity"
             android:exported="true">

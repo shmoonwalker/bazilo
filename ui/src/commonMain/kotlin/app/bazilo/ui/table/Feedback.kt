@@ -1,4 +1,4 @@
-package app.bazilo.games.bussen.cards
+package app.bazilo.ui.table
 
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -108,22 +108,33 @@ private val FeltDark = Color(0xFF15503A)
 private val WoodLight = Color(0xFF8C5A34)
 private val WoodDark = Color(0xFF4A2B17)
 
+// The dark variant: a deeper felt and rim for screens that sit on the dark theme's background.
+private val NightFeltLight = Color(0xFF1F6B49)
+private val NightFeltDark = Color(0xFF0B3123)
+private val NightWoodLight = Color(0xFF6A4227)
+private val NightWoodDark = Color(0xFF2E1A0D)
+
 /** Text and lines on the felt: white in both themes (the felt is dark in both). */
 val OnFelt = Color.White
 val OnFeltMuted = Color.White.copy(alpha = 0.72f)
 
-/** The card table: a wooden rim around green felt with a soft radial vignette, drawn in code. */
+/**
+ * The card table: a wooden rim around green felt with a soft radial vignette, drawn in code. The felt is dark
+ * enough for [OnFelt] text in both themes; [dark] picks a deeper variant.
+ */
 @Composable
-fun Modifier.felt(corner: Dp = 28.dp): Modifier {
+fun Modifier.felt(corner: Dp = 28.dp, dark: Boolean = false): Modifier {
     val rim = 6.dp
+    val felt = if (dark) listOf(NightFeltLight, NightFeltDark) else listOf(FeltLight, FeltDark)
+    val wood = if (dark) listOf(NightWoodLight, NightWoodDark) else listOf(WoodLight, WoodDark)
     return shadow(8.dp, RoundedCornerShape(corner))
         .clip(RoundedCornerShape(corner))
-        .background(Brush.verticalGradient(listOf(WoodLight, WoodDark)))
+        .background(Brush.verticalGradient(wood))
         .padding(rim)
         .clip(RoundedCornerShape(corner - rim))
         .drawBehind {
             val radius = size.maxDimension * 0.75f
-            drawRect(Brush.radialGradient(listOf(FeltLight, FeltDark), center, radius))
+            drawRect(Brush.radialGradient(felt, center, radius))
             drawRect(Brush.radialGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.35f), center = center, radius = radius))
         }
 }

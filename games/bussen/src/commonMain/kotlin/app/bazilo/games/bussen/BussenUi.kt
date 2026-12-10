@@ -90,25 +90,34 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.util.lerp
 import app.bazilo.core.GameSession
-import app.bazilo.games.bussen.cards.CARD_RATIO
-import app.bazilo.games.bussen.cards.CardBack
 import app.bazilo.games.bussen.cards.CardFace
-import app.bazilo.games.bussen.cards.CardInk
-import app.bazilo.games.bussen.cards.CardPaper
-import app.bazilo.games.bussen.cards.Confetti
-import app.bazilo.games.bussen.cards.GuessBurst
-import app.bazilo.games.bussen.cards.OnFelt
-import app.bazilo.games.bussen.cards.OnFeltMuted
 import app.bazilo.games.bussen.cards.PlayingCard
-import app.bazilo.games.bussen.cards.VerdictBadge
-import app.bazilo.games.bussen.cards.felt
-import app.bazilo.games.bussen.cards.reducedMotion
 import app.bazilo.games.bussen.cards.spoken
-import app.bazilo.games.bussen.cards.verdict
+import app.bazilo.games.bussen.cards.table
 import app.bazilo.ui.component.BaziloPlayerAvatar
 import app.bazilo.ui.component.BaziloPrimaryButton
 import app.bazilo.ui.game.GameEffects
 import app.bazilo.ui.game.GameUi
+import app.bazilo.ui.table.CARD_RATIO
+import app.bazilo.ui.table.CardBack
+import app.bazilo.ui.table.CardInk
+import app.bazilo.ui.table.CardPaper
+import app.bazilo.ui.table.Confetti
+import app.bazilo.ui.table.FannedHand
+import app.bazilo.ui.table.GuessBurst
+import app.bazilo.ui.table.OnFelt
+import app.bazilo.ui.table.OnFeltMuted
+import app.bazilo.ui.table.PlayerChip
+import app.bazilo.ui.table.PodiumEntry
+import app.bazilo.ui.table.RoundHeader
+import app.bazilo.ui.table.SeatAvatar
+import app.bazilo.ui.table.VerdictBadge
+import app.bazilo.ui.table.breathing
+import app.bazilo.ui.table.felt
+import app.bazilo.ui.table.reducedMotion
+import app.bazilo.ui.table.seat
+import app.bazilo.ui.table.seatColors
+import app.bazilo.ui.table.verdict
 import app.bazilo.ui.theme.BaziloIllustration
 import app.bazilo.ui.theme.BaziloTheme
 import kotlinx.coroutines.delay
@@ -277,37 +286,14 @@ private fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScop
     content = content,
 )
 
-/**
- * The riders on a podium, fewest tries in the middle, with confetti. Tries are shown on every block; there is no
- * winner text. Riders after the third are listed below it.
- */
+/** The riders on the kit's podium, fewest tries in the middle; tries on every block, no winner text. */
 @Composable
-private fun Podium(rides: List<Ride>, roster: Map<String, Player>) {
-    val top = rides.sortedBy { it.tries }.take(3)
-    val order = listOfNotNull(top.getOrNull(1), top.getOrNull(0), top.getOrNull(2))
-    val heights = mapOf(top[0] to 112.dp) + (top.getOrNull(1)?.let { mapOf(it to 84.dp) } ?: emptyMap()) + (top.getOrNull(2)?.let { mapOf(it to 64.dp) } ?: emptyMap())
-    Box(Modifier.fillMaxWidth().felt().padding(Pad)) {
-        Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.Bottom) {
-            order.forEach { ride ->
-                val p = roster.getValue(ride.player)
-                Column(
-                    Modifier.weight(1f).semantics(mergeDescendants = true) {},
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Avatar(p, 52.dp)
-                    Text(p.name, style = BaziloTheme.typography.title, color = OnFelt, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Box(
-                        Modifier.fillMaxWidth().height(heights.getValue(ride)).clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp))
-                            .background(playerColor(p).first),
-                        contentAlignment = Alignment.TopCenter,
-                    ) { Box(Modifier.padding(top = 10.dp)) { TriesPill(ride.tries, total = true) } }
-                }
-            }
-        }
-        Confetti("podium", Modifier.matchParentSize())
-    }
-}
+private fun Podium(rides: List<Ride>, roster: Map<String, Player>) = app.bazilo.ui.table.Podium(
+    rides.sortedBy { it.tries }.map { ride ->
+        val p = roster.getValue(ride.player)
+        PodiumEntry(p.name, p.colorIndex) { TriesPill(ride.tries, total = true) }
+    },
+)
 
 // ---------------------------------------------------------------- Deal
 
@@ -370,31 +356,16 @@ private fun DealStage(v: View, roster: List<Player>, presenting: Guess?, width: 
     }
 }
 
-/** The round's icon and a big title that pops in when the round changes. */
+/** The round's icon and big title (the kit's [RoundHeader]). */
 @Composable
 private fun RoundTitle(question: Int) {
-    val reduced = reducedMotion()
-    val pop = remember(question) { Animatable(if (reduced) 1f else 0.6f) }
-    LaunchedEffect(question) { if (!reduced) pop.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 320f)) }
     val title = when (question) {
         1 -> "Red or black?"
         2 -> "Higher or lower?"
         3 -> "Inside or outside?"
         else -> "Rainbow!"
     }
-    Row(
-        Modifier.fillMaxWidth().graphicsLayer {
-            scaleX = pop.value
-            scaleY = pop.value
-        }.semantics(mergeDescendants = true) { heading() },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
-    ) {
-        Box(Modifier.clip(RoundedCornerShape(14.dp)).background(CardPaper).padding(horizontal = 8.dp, vertical = 6.dp)) {
-            QuestionPicture(question, Modifier.size(width = 52.dp, height = 30.dp))
-        }
-        Text(title, style = BaziloTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), color = OnFelt)
-    }
+    RoundHeader(title, question) { QuestionPicture(question, Modifier.size(width = 52.dp, height = 30.dp)) }
 }
 
 /** Reference cards for the current question get a ring. */
@@ -470,7 +441,7 @@ private fun PyramidStage(v: View, roster: List<Player>, rules: Rules, width: Dp,
     val byHeight = (height * 0.3f - gap * (rows - 1)) / rows / CARD_RATIO
     val cardW = minOf(64.dp, byWidth, byHeight)
     val active = v.nextSlot?.takeIf { v.turn == null }?.let { rules.rowFromTop(it) }
-    val glow = pulse()
+    val glow = breathing()
     Column(
         Modifier.fillMaxWidth().felt().padding(top = 18.dp, bottom = 4.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -511,14 +482,6 @@ private fun PyramidStage(v: View, roster: List<Player>, rules: Rules, width: Dp,
         }
         FlipBanner(v.lastFlip, v.turn != null, roster)
     }
-}
-
-/** 0..1..0 every 1.4 s; constant 1 with reduced motion. */
-@Composable
-private fun pulse(): Float {
-    if (reducedMotion()) return 1f
-    val t by rememberInfiniteTransition(label = "pulse").animateFloat(0f, 1f, infiniteRepeatable(tween(700), RepeatMode.Reverse), label = "pulse")
-    return t
 }
 
 @Composable
@@ -831,24 +794,9 @@ private fun MatchChoice(v: View, roster: List<Player>, act: (Move) -> Unit, pick
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                roster.forEach { p -> TargetChip(p) { pick(p.id) } }
+                roster.forEach { p -> PlayerChip(p.name, p.colorIndex) { pick(p.id) } }
             }
         }
-    }
-}
-
-@Composable
-private fun TargetChip(p: Player, onClick: () -> Unit) {
-    val colors = BaziloTheme.colors
-    val shape = RoundedCornerShape(24.dp)
-    Row(
-        Modifier.heightIn(min = 48.dp).clip(shape).background(colors.surfaceRaised).border(2.dp, colors.primary.copy(alpha = 0.5f), shape)
-            .clickable(role = Role.Button, onClick = onClick).padding(start = 6.dp, end = 14.dp, top = 6.dp, bottom = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Avatar(p, 32.dp)
-        Text(p.name, style = BaziloTheme.typography.label, color = colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
 
@@ -894,7 +842,7 @@ private fun Hands(v: View, roster: List<Player>, highlight: String?, positions: 
         if (reduced) state.scrollToItem(target) else state.animateScrollToItem(target)
     }
     val showGuess = v.lastGuess?.takeIf { v.stage != Stage.BUS }
-    val glow = pulse()
+    val glow = breathing()
     val cardW = when {
         two -> 27.dp
         roster.size <= 4 -> 40.dp
@@ -915,23 +863,9 @@ private fun Hands(v: View, roster: List<Player>, highlight: String?, positions: 
 
 @Composable
 private fun HandCell(p: Player, hand: List<Card>, highlighted: Boolean, guess: Guess?, cardW: Dp, positions: MutableMap<String, Rect>, pulse: Float) {
-    val colors = BaziloTheme.colors
-    val shape = RoundedCornerShape(18.dp)
-    val seat = playerColor(p).first
     DisposableEffect(p.id) { onDispose { positions.remove("hand${p.id}") } }
     Row(
-        Modifier.fillMaxWidth()
-            .graphicsLayer {
-                // The turn breathes gently.
-                val s = 1f + 0.015f * pulse
-                scaleX = s
-                scaleY = s
-            }
-            .clip(shape)
-            .background(if (highlighted) seat.copy(alpha = 0.22f).compositeOver(colors.surface) else colors.surface)
-            .border(if (highlighted) 3.dp else 1.dp, if (highlighted) seat else colors.outlineSubtle.copy(alpha = 0.4f), shape)
-            .padding(horizontal = 10.dp, vertical = 8.dp)
-            .semantics(mergeDescendants = true) { if (highlighted) stateDescription = "Turn" },
+        Modifier.fillMaxWidth().seat(p.colorIndex, highlighted, pulse).padding(horizontal = 10.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
@@ -940,47 +874,17 @@ private fun HandCell(p: Player, hand: List<Card>, highlighted: Boolean, guess: G
             Text(
                 p.name,
                 style = BaziloTheme.typography.label,
-                color = colors.text,
+                color = BaziloTheme.colors.text,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
             )
-            Row(
-                Modifier.height(cardW * CARD_RATIO + 4.dp).padding(start = 4.dp).onGloballyPositioned { positions["hand${p.id}"] = it.boundsInRoot() },
-                horizontalArrangement = Arrangement.spacedBy(-cardW * 0.12f),
-            ) {
-                if (hand.isEmpty()) {
-                    Text("No cards", Modifier.align(Alignment.CenterVertically), style = BaziloTheme.typography.caption, color = colors.textMuted)
-                }
-                val mid = (hand.size - 1) / 2f
-                hand.forEachIndexed { i, card ->
-                    // A small fan: each card turns a little around its bottom, the outer ones sit a bit lower.
-                    Box(
-                        Modifier.graphicsLayer {
-                            rotationZ = (i - mid) * 6f
-                            translationY = kotlin.math.abs(i - mid) * 1.5.dp.toPx()
-                            transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0.5f, 1f)
-                        },
-                    ) {
-                        PlayingCard(card, cardW)
-                        if (guess != null && i == hand.lastIndex) VerdictBadge(guess.correct, Modifier.align(Alignment.TopEnd).offset(5.dp, (-5).dp), 16.dp)
-                    }
-                }
+            FannedHand(hand.map { it.table }, cardW, Modifier.onGloballyPositioned { positions["hand${p.id}"] = it.boundsInRoot() }) { i ->
+                if (guess != null && i == hand.lastIndex) VerdictBadge(guess.correct, Modifier.align(Alignment.TopEnd).offset(5.dp, (-5).dp), 16.dp)
             }
         }
     }
 }
 
-/** Colour plus initial, always next to the name: identity never relies on colour alone. */
+/** The kit's seat avatar: colour plus initial, always next to the name. */
 @Composable
-private fun Avatar(p: Player, size: Dp) {
-    val (bg, fg) = playerColor(p)
-    BaziloPlayerAvatar(p.name, bg, fg, size = size, contentDescription = null)
-}
-
-/** The seat's colour and its ink: Party's palette, except pink for the 4th (primaryContainer would vanish). */
-@Composable
-private fun playerColor(p: Player): Pair<Color, Color> {
-    val c = BaziloTheme.colors
-    val pairs = listOf(c.primary to c.onPrimary, c.accent to c.onAccent, c.secondary to c.onSecondary, BaziloIllustration.pink to BaziloIllustration.eyeInk)
-    return pairs[p.colorIndex.mod(pairs.size)]
-}
+private fun Avatar(p: Player, size: Dp) = SeatAvatar(p.name, p.colorIndex, size)

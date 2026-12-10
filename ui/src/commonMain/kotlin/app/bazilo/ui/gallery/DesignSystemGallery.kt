@@ -176,6 +176,9 @@ fun ColumnScope.DesignSystemGallery(
     Section(title = "Navigation") {
         BaziloBottomBar(selected = destination, onSelect = { destination = it })
     }
+    Section(title = "Party table") {
+        PartyTableGallery()
+    }
 
     if (showDialog) {
         BaziloDialog(

@@ -27,14 +27,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import app.bazilo.games.bussen.cards.CardInk
-import app.bazilo.games.bussen.cards.OnFeltMuted
-import app.bazilo.games.bussen.cards.reducedMotion
+import app.bazilo.ui.table.CardInk
+import app.bazilo.ui.table.OnFeltMuted
+import app.bazilo.ui.table.reducedMotion
 import app.bazilo.ui.theme.BaziloIllustration
 import kotlin.math.roundToInt
 
 private val BusYellow = Color(0xFFFFC94D)
-private val Glass = Color(0xFFBFE6F7)
+private val WindowBlue = Color(0xFFBFE6F7)
 private val BusW = 96.dp
 private val BusH = 56.dp
 
@@ -75,9 +75,9 @@ private fun DrawScope.drawBus(wheelTurn: Float) {
     drawRoundRect(BaziloIllustration.pink, Offset(d(2.dp), d(31.dp)), Size(body.width, d(5.dp)))
     drawRoundRect(BaziloIllustration.plum, Offset(d(2.dp), d(4.dp)), body, CornerRadius(d(10.dp)), style = outline)
     for (x in listOf(8.dp, 34.dp, 58.dp)) {
-        drawRoundRect(Glass, Offset(d(x), d(9.dp)), Size(d(22.dp), d(18.dp)), CornerRadius(d(4.dp)))
+        drawRoundRect(WindowBlue, Offset(d(x), d(9.dp)), Size(d(22.dp), d(18.dp)), CornerRadius(d(4.dp)))
     }
-    drawRoundRect(Glass, Offset(d(83.dp), d(9.dp)), Size(d(9.dp), d(18.dp)), CornerRadius(d(3.dp)))
+    drawRoundRect(WindowBlue, Offset(d(83.dp), d(9.dp)), Size(d(9.dp), d(18.dp)), CornerRadius(d(3.dp)))
     drawCircle(BaziloIllustration.lime, d(3.dp), Offset(d(90.dp), d(38.dp)))
     for (x in listOf(24.dp, 74.dp)) {
         val c = Offset(d(x), d(45.dp))

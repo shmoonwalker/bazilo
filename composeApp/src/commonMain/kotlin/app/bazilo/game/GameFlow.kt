@@ -68,6 +68,12 @@ class GameFlow(
         state.value = null
     }
 
+    /** Exit without saving: the game and any save of it are dropped (the user confirmed). */
+    suspend fun quit() {
+        state.value = null
+        sessions.discard()
+    }
+
     /** Leaving results clears the saved outcome (session lifecycle: Completed -> None). */
     suspend fun finish() {
         state.value?.let { lastPlayed = it.definition.metadata.id to it.setup }

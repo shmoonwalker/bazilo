@@ -19,6 +19,8 @@ import app.bazilo.core.validateSetup
 import app.bazilo.testgame.PracticeCounter
 import app.bazilo.testgame.PracticeCounterUi
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -143,8 +145,15 @@ class GameFlowTest {
     fun quitDropsTheGameAndItsSave() = runTest {
         started()
         flow.pause()
+        // The moment the game disappears, the Pause screen reloads; the save must already be gone (#114).
+        var saveWhenCleared: String? = "unseen"
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            flow.active.first { it == null }
+            saveWhenCleared = sessionStore.data.first()
+        }
         flow.quit()
         assertNull(flow.active.value)
+        assertNull(saveWhenCleared)
         assertEquals(SessionLoad.None, flow.load())
     }
 

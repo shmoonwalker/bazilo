@@ -70,8 +70,9 @@ class GameFlow(
 
     /** Exit without saving: the game and any save of it are dropped (the user confirmed). */
     suspend fun quit() {
-        state.value = null
+        // Discard first: clearing the game shows RestoreScreen, which would reload a save still on disk.
         sessions.discard()
+        state.value = null
     }
 
     /** Leaving results clears the saved outcome (session lifecycle: Completed -> None). */

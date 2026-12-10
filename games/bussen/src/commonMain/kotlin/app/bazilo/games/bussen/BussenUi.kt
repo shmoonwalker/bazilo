@@ -17,8 +17,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -29,10 +27,12 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,6 +47,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
@@ -429,13 +430,15 @@ private fun PyramidSlot(v: View, slot: Int, value: Int, cardW: Dp, positions: Mu
     }
 }
 
-/** Who matched and how many asks they hand out (dots: row value per matched card). */
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * Who matched and how many asks they hand out (dots: row value per matched card). One fixed-height row that
+ * scrolls sideways when there are many matches, so it never grows into the hands below.
+ */
 @Composable
 private fun FlipBanner(flip: Flip?, roster: List<Player>) {
     val colors = BaziloTheme.colors
     val reduced = reducedMotion()
-    Box(Modifier.fillMaxWidth().heightIn(min = 52.dp).semantics { liveRegion = LiveRegionMode.Polite }, contentAlignment = Alignment.Center) {
+    Box(Modifier.fillMaxWidth().height(52.dp).clipToBounds().semantics { liveRegion = LiveRegionMode.Polite }, contentAlignment = Alignment.Center) {
         when {
             flip == null -> Text("Tap Flip to turn the glowing card", style = BaziloTheme.typography.body, color = colors.textMuted)
 
@@ -443,17 +446,17 @@ private fun FlipBanner(flip: Flip?, roster: List<Player>) {
 
             else -> {
                 val pop = remember(flip.at) { Animatable(if (reduced) 1f else 0f) }
-                LaunchedEffect(flip.at) { if (!reduced) pop.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = 380f)) }
-                FlowRow(
-                    Modifier.graphicsLayer {
-                        scaleX = 0.6f + 0.4f * pop.value
-                        scaleY = 0.6f + 0.4f * pop.value
+                LaunchedEffect(flip.at) { if (!reduced) pop.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = 380f)) }
+                LazyRow(
+                    Modifier.fillMaxWidth().graphicsLayer {
+                        scaleX = 0.7f + 0.3f * pop.value
+                        scaleY = 0.7f + 0.3f * pop.value
                         alpha = pop.value.coerceIn(0f, 1f)
                     },
                     horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    flip.matches.forEach { m ->
+                    items(flip.matches, key = { it.player }) { m ->
                         val p = roster.first { it.id == m.player }
                         val asks = flip.value * m.cards.size
                         Row(
@@ -669,7 +672,9 @@ private fun Hands(v: View, roster: List<Player>, highlight: String?, positions: 
     val reduced = reducedMotion()
     LaunchedEffect(highlight) {
         val i = roster.indexOfFirst { it.id == highlight }
-        if (i >= 0) if (reduced) state.scrollToItem(i) else state.animateScrollToItem(i)
+        // No turn (pyramid): back to the first seat, so no row starts cut off at the top.
+        val target = i.coerceAtLeast(0)
+        if (reduced) state.scrollToItem(target) else state.animateScrollToItem(target)
     }
     val showGuess = v.lastGuess?.takeIf { v.stage != Stage.BUS }
     val cardW = when {

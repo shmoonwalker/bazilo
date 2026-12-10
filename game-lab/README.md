@@ -15,6 +15,7 @@ Playable rule prototypes for [initial collection research](https://github.com/sh
 Integrated games live in `games/<id>` (Outsider: [`games/outsider`](../games/outsider), Time Bomb: [`games/time-bomb`](../games/time-bomb), Pantomime: [`games/pantomime`](../games/pantomime), Bussen: [`games/bussen`](../games/bussen)).
 
 - [Last Pebble](../docs/games/last-pebble/game-design.md) — misère take-away, rotating boards, two sides and best-of scoring.
+- [Twin Spot](../docs/games/twin-spot/game-design.md) — shape-and-name matching, timestamped zones and referee call-out mode.
 
 ## Run the host suites
 

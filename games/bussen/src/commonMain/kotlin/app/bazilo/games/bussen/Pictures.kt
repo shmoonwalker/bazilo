@@ -35,10 +35,11 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import app.bazilo.games.bussen.cards.CardInk
-import app.bazilo.games.bussen.cards.CardPaper
-import app.bazilo.games.bussen.cards.CardRed
 import app.bazilo.games.bussen.cards.drawSuit
+import app.bazilo.ui.table.CardInk
+import app.bazilo.ui.table.CardPaper
+import app.bazilo.ui.table.CardRed
+import app.bazilo.ui.table.PictureButton
 import app.bazilo.ui.theme.BaziloIllustration
 import app.bazilo.ui.theme.BaziloTheme
 
@@ -156,37 +157,12 @@ private fun DrawScope.drawMove(move: Move, tint: Color? = null) {
     }
 }
 
-/** A big picture button. The label is what is spoken and tapped by name; suit buttons show only the suit. */
+/** A guess as a big picture button (the kit's [PictureButton]); suit buttons show only the suit. */
 @Composable
 internal fun GuessButton(move: Move, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val suit = move.suit
-    val colors = BaziloTheme.colors
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.95f else 1f, tween(BaziloTheme.motion.pressDuration), label = "press")
-    val shape = RoundedCornerShape(24.dp)
-    Column(
-        modifier
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            }
-            .heightIn(min = 96.dp)
-            .clip(shape)
-            .background(colors.primaryContainer)
-            .border(2.dp, colors.primary.copy(alpha = 0.5f), shape)
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
-            .then(if (suit != null) Modifier.semantics { contentDescription = move.label } else Modifier)
-            .padding(10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
-    ) {
-        if (suit != null) {
-            MovePicture(move, Modifier.size(64.dp))
-        } else {
-            MovePicture(move, Modifier.size(width = 72.dp, height = 48.dp))
-            Text(move.label, style = BaziloTheme.typography.label, color = colors.onPrimaryContainer)
-        }
+    PictureButton(move.label, onClick, modifier, showLabel = suit == null) {
+        if (suit != null) MovePicture(move, Modifier.size(64.dp)) else MovePicture(move, Modifier.size(width = 72.dp, height = 48.dp))
     }
 }
 

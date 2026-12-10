@@ -112,6 +112,13 @@ class BussenGameTest {
         assertEquals(listOf(SetupError.Section.SETTINGS), errors(setup(3, "busMode" to SettingValue.Choice("EASY"))))
     }
 
+    /** The UI maps the engine's suits to the shared kit's by position. */
+    @Test
+    fun suitsLineUpWithTheSharedCardKit() {
+        assertEquals(Suit.entries.map { it.name }, app.bazilo.ui.table.CardSuit.entries.map { it.name })
+        assertEquals(Suit.entries.map { it.red }, app.bazilo.ui.table.CardSuit.entries.map { it.red })
+    }
+
     @Test
     fun metadataAndDefaultsMatchTheRulebook() {
         assertEquals(listOf(BussenGame.metadata), GameRegistry(listOf(BussenGame)).games)

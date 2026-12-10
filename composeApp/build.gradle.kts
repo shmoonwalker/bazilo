@@ -23,6 +23,8 @@ kotlin {
             isStatic = true
         }
     }
+    // Desktop JVM for the preview window and the recorded play-throughs only; never shipped.
+    jvm()
 
     sourceSets {
         commonMain.dependencies {
@@ -45,5 +47,30 @@ kotlin {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
         }
+        jvmMain.dependencies {
+            implementation(compose.desktop.currentOs)
+        }
+        jvmTest.dependencies {
+            implementation(libs.compose.ui.test)
+        }
     }
+}
+
+compose.desktop.application {
+    mainClass = "app.bazilo.MainKt"
+}
+
+// Scripted play-throughs (jvmTest, app.bazilo.playthrough) with frames, key frames and videos in build/recordings.
+val jvmTest = tasks.named<Test>("jvmTest")
+tasks.register<Test>("recordPlaythroughs") {
+    group = "verification"
+    description = "Plays every game on the desktop target and records it to build/recordings."
+    testClassesDirs = jvmTest.get().testClassesDirs
+    classpath = jvmTest.get().classpath
+    useJUnit()
+    filter { includeTestsMatching("app.bazilo.playthrough.*") }
+    val recordings = layout.buildDirectory.dir("recordings")
+    systemProperty("bazilo.recordings", recordings.get().asFile.absolutePath)
+    outputs.dir(recordings)
+    outputs.upToDateWhen { false }
 }

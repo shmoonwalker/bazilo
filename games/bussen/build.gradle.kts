@@ -19,6 +19,8 @@ kotlin {
     }
     iosArm64()
     iosSimulatorArm64()
+    // Desktop JVM for tests and recordings only (README, "See the app without a phone"); never shipped.
+    jvm()
 
     sourceSets {
         commonMain.dependencies {

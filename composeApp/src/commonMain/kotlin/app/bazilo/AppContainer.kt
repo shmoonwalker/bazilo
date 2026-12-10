@@ -30,6 +30,7 @@ import app.bazilo.testgame.PracticeCounterUi
 import app.bazilo.ui.game.GameUi
 import kotlin.coroutines.resume
 import kotlin.coroutines.suspendCoroutine
+import kotlin.random.Random
 import kotlin.time.Clock
 import kotlin.time.TimeSource
 
@@ -67,6 +68,8 @@ class AppContainer(
     adService: AdService = NoOpAdService,
     /** Host monotonic foreground clock; shared by [flow], pause/checkpoint, ad pacing and timed game UIs. */
     val nowMs: () -> Long = TimeSource.Monotonic.markNow().let { started -> { started.elapsedNow().inWholeMilliseconds } },
+    /** Seed for each new game; fixed only by recorded play-throughs. */
+    newSeed: () -> Long = { Random.nextLong() },
 ) {
     private val uis = games.associate { it.definition.metadata.id to it.ui }
     private val wallClockMs = { Clock.System.now().toEpochMilliseconds() }
@@ -80,7 +83,7 @@ class AppContainer(
     val favorites = FavoritesService(library, registry)
     val history = HistoryService(library, registry, wallClockMs)
     val sessions = SessionService(session, registry, history, wallClockMs)
-    val flow = GameFlow(sessions, nowMs = nowMs)
+    val flow = GameFlow(sessions, nowMs = nowMs, newSeed = newSeed)
     val ads = AdGate(adService, preferences, nowMs)
 
     fun ui(id: GameId): GameUi? = uis[id]

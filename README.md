@@ -36,6 +36,16 @@ The shared modules also build for the desktop JVM, for testing only (nothing des
 
 This writes `composeApp/build/recordings/<flow>/frame-*.png` (one frame per 50 ms), named key steps in `<flow>/keyframes/`, and `<flow>.mp4` plus a small `<flow>.gif` when `ffmpeg` is installed. Flows: `outsider`, `time-bomb`, `pantomime`, `bussen`, `bussen-12-hard` (12 players, Hard settings, dark theme), `shell-tour` and `shell-tour-dark`. Add `--tests "*PlaythroughTest.bussen*"` to record only some flows. `./gradlew :composeApp:jvmTest` plays the same scripts without recording. `./gradlew :composeApp:run` opens the app in a phone-sized window with fresh data. In CI, the `playthroughs` job runs only when started by hand (Actions, CI, Run workflow) and uploads the `playthroughs` artifact.
 
+## iOS release
+
+Prerequisites: Xcode selected with `xcode-select`, a JDK 21 installation, and an Apple developer account signed in to Xcode with automatic signing enabled for the registered `app.bazilo` bundle ID. The project is configured for team `2249VS9777`. From the repository root, run:
+
+```sh
+scripts/ios-release.sh
+```
+
+The script archives the Release app and exports/uploads it to App Store Connect. Before retrying an upload that Apple rejected or that already consumed a build number, increment `CURRENT_PROJECT_VERSION` in `iosApp/Configuration/Config.xcconfig`.
+
 ## Status
 M04 technical foundation: the Kotlin/Compose Multiplatform app builds for Android and iOS with CI and shows one placeholder screen. Four candidate games exist as tested rule prototypes in `game-lab/`. Next: design system, core contracts, persistence and the app shell. English only; free with ads.
 

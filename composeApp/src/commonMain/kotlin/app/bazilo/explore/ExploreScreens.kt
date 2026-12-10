@@ -27,7 +27,7 @@ import app.bazilo.core.GameId
 import app.bazilo.core.categoriesInUse
 import app.bazilo.label
 import app.bazilo.ui.BaziloSearchField
-import app.bazilo.ui.GameCardColumn
+import app.bazilo.ui.GameTileGrid
 import app.bazilo.ui.ResultsCount
 import app.bazilo.ui.SectionHeading
 import app.bazilo.ui.component.BaziloEmptyState
@@ -189,7 +189,7 @@ private fun CatalogueBrowser(
         when {
             results.games.isNotEmpty() -> {
                 ResultsCount(results.games.size)
-                GameCardColumn(results.games, onOpen = { onOpenGame(it.id) })
+                GameTileGrid(results.games, onOpen = { onOpenGame(it.id) })
             }
 
             results.emptyBecauseFilters -> {

@@ -280,6 +280,7 @@ internal fun PauseScreen(app: AppContainer, nav: NavActions) {
         BaziloSecondaryButton("Restart", onClick = { confirmRestart = true }, modifier = Modifier.fillMaxWidth())
         if (m.resumable) {
             BaziloSecondaryButton("Save and exit", onClick = exit, modifier = Modifier.fillMaxWidth())
+            BaziloSecondaryButton("Exit without saving", onClick = { confirmExit = true }, modifier = Modifier.fillMaxWidth())
         } else {
             Body("This game can't be saved. Exiting ends it.")
             BaziloSecondaryButton("Exit game", onClick = { confirmExit = true }, modifier = Modifier.fillMaxWidth())
@@ -301,12 +302,15 @@ internal fun PauseScreen(app: AppContainer, nav: NavActions) {
     if (confirmExit) {
         BaziloDialog(
             title = "Exit without saving?",
-            message = "This game can't be resumed later, so your progress will be lost.",
+            message = if (m.resumable) "This game won't be saved, so your progress will be lost." else "This game can't be resumed later, so your progress will be lost.",
             confirmLabel = "Exit game",
             dismissLabel = "Keep playing",
             onConfirm = {
                 confirmExit = false
-                exit()
+                scope.launch {
+                    app.flow.quit()
+                    nav.leaveGame(BaziloDestination.Home)
+                }
             },
             onDismiss = { confirmExit = false },
         )

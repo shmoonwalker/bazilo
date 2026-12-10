@@ -1,6 +1,7 @@
 package app.bazilo.games.bussen.cards
 
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -101,7 +102,8 @@ fun PlayingCard(
         }
         if (slide.value < 1f) {
             delay(dealDelayMs)
-            slide.animateTo(1f, tween(300, easing = BaziloEasing.enter))
+            // A spring that overshoots a little: the card lands with a small bounce.
+            slide.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 260f))
         }
         if (card == null) rotation.snapTo(180f) else rotation.animateTo(0f, tween(340, easing = BaziloEasing.standard))
     }
@@ -114,13 +116,14 @@ fun PlayingCard(
                 val from = dealFrom ?: DpOffset.Zero
                 translationX = (1 - slide.value) * from.x.toPx()
                 translationY = (1 - slide.value) * from.y.toPx()
-                rotationZ = (1 - slide.value) * -12f
+                rotationZ = (1 - slide.value) * -18f
                 rotationY = rotation.value
                 cameraDistance = 14f * density.density
             }
             .clearAndSetSemantics { contentDescription = description },
     ) {
-        if (rotation.value > 90f || card == null) CardBack(width) else CardFace(card, width)
+        // The back is seen through a half-turn: mirror it back so the "B" reads right.
+        if (rotation.value > 90f || card == null) Box(Modifier.graphicsLayer { scaleX = -1f }) { CardBack(width) } else CardFace(card, width)
     }
 }
 
@@ -174,32 +177,41 @@ private fun Rank(rank: Int, color: Color, size: Dp, modifier: Modifier = Modifie
 @Composable
 fun SuitMark(suit: Suit, modifier: Modifier, color: Color = suit.ink) = Canvas(modifier) { drawSuit(suit, Offset.Zero, size.minDimension, color) }
 
-/** A card back: plum with a lattice and a paper frame, the same in both themes. */
+/** A card back: bold pink stripes with lime pinstripes on plum, a paper frame and a "B" medallion. Same in both themes. */
 @Composable
 fun CardBack(width: Dp) {
     val shape = shapeFor(width)
-    Canvas(Modifier.size(width, width * CARD_RATIO).shadow(if (width < 44.dp) 1.dp else 3.dp, shape)) {
-        val r = CornerRadius(size.width * 0.14f)
-        drawRoundRect(BaziloIllustration.plum, cornerRadius = r)
-        val inset = size.width * 0.09f
-        val inner = Size(size.width - 2 * inset, size.height - 2 * inset)
-        val innerR = CornerRadius(size.width * 0.08f)
-        val frame = Path().apply {
-            addRoundRect(androidx.compose.ui.geometry.RoundRect(inset, inset, inset + inner.width, inset + inner.height, innerR))
-        }
-        clipPath(frame) {
-            val step = size.width / 4.5f
-            val lattice = BaziloIllustration.pink.copy(alpha = 0.6f)
-            var x = -size.height
-            while (x < size.width + size.height) {
-                drawLine(lattice, Offset(x, 0f), Offset(x + size.height, size.height), strokeWidth = size.width * 0.035f)
-                drawLine(lattice, Offset(x + size.height, 0f), Offset(x, size.height), strokeWidth = size.width * 0.035f)
-                x += step
+    Box(Modifier.size(width, width * CARD_RATIO).shadow(if (width < 44.dp) 1.dp else 3.dp, shape), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.matchParentSize()) {
+            val r = CornerRadius(size.width * 0.14f)
+            drawRoundRect(BaziloIllustration.plum, cornerRadius = r)
+            val inset = size.width * 0.08f
+            val inner = Size(size.width - 2 * inset, size.height - 2 * inset)
+            val innerR = CornerRadius(size.width * 0.08f)
+            val frame = Path().apply {
+                addRoundRect(androidx.compose.ui.geometry.RoundRect(inset, inset, inset + inner.width, inset + inner.height, innerR))
             }
-            val dot = size.width * 0.16f
-            drawSuit(Suit.HEARTS, Offset(size.width / 2 - dot / 2, size.height / 2 - dot / 2), dot, BaziloIllustration.lime)
+            clipPath(frame) {
+                val step = size.width / 2.6f
+                var x = -size.height
+                while (x < size.width + size.height) {
+                    drawLine(BaziloIllustration.pink, Offset(x, 0f), Offset(x + size.height, size.height), strokeWidth = step * 0.4f)
+                    drawLine(BaziloIllustration.lime, Offset(x + step / 2, 0f), Offset(x + step / 2 + size.height, size.height), strokeWidth = size.width * 0.03f)
+                    x += step
+                }
+                drawCircle(BaziloIllustration.plum, size.width * 0.22f, center)
+                drawCircle(BaziloIllustration.lime, size.width * 0.22f, center, style = Stroke(size.width * 0.04f))
+            }
+            drawRoundRect(CardPaper, topLeft = Offset(inset, inset), size = inner, cornerRadius = innerR, style = Stroke(size.width * 0.045f))
         }
-        drawRoundRect(CardPaper, topLeft = Offset(inset, inset), size = inner, cornerRadius = innerR, style = Stroke(size.width * 0.045f))
+        val sp = with(LocalDensity.current) { (width * 0.24f).toSp() }
+        Text(
+            "B",
+            Modifier.clearAndSetSemantics {},
+            color = BaziloIllustration.lime,
+            style = BaziloTheme.typography.title.copy(fontSize = sp, lineHeight = sp, fontWeight = FontWeight.ExtraBold),
+            softWrap = false,
+        )
     }
 }
 

@@ -4,21 +4,30 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
@@ -90,6 +99,69 @@ fun VerdictBadge(correct: Boolean, modifier: Modifier, size: Dp = 22.dp) {
         } else {
             drawLine(mark, Offset(w * 0.32f, w * 0.32f), Offset(w * 0.68f, w * 0.68f), stroke.width, StrokeCap.Round)
             drawLine(mark, Offset(w * 0.68f, w * 0.32f), Offset(w * 0.32f, w * 0.68f), stroke.width, StrokeCap.Round)
+        }
+    }
+}
+
+private val FeltLight = Color(0xFF2E8A5E)
+private val FeltDark = Color(0xFF15503A)
+private val WoodLight = Color(0xFF8C5A34)
+private val WoodDark = Color(0xFF4A2B17)
+
+/** Text and lines on the felt: white in both themes (the felt is dark in both). */
+val OnFelt = Color.White
+val OnFeltMuted = Color.White.copy(alpha = 0.72f)
+
+/** The card table: a wooden rim around green felt with a soft radial vignette, drawn in code. */
+@Composable
+fun Modifier.felt(corner: Dp = 28.dp): Modifier {
+    val rim = 6.dp
+    return shadow(8.dp, RoundedCornerShape(corner))
+        .clip(RoundedCornerShape(corner))
+        .background(Brush.verticalGradient(listOf(WoodLight, WoodDark)))
+        .padding(rim)
+        .clip(RoundedCornerShape(corner - rim))
+        .drawBehind {
+            val radius = size.maxDimension * 0.75f
+            drawRect(Brush.radialGradient(listOf(FeltLight, FeltDark), center, radius))
+            drawRect(Brush.radialGradient(0.55f to Color.Transparent, 1f to Color.Black.copy(alpha = 0.35f), center = center, radius = radius))
+        }
+}
+
+/**
+ * The whole-screen reaction to a guess ([key] = its revision): right is a green burst, confetti and a big ✓ that
+ * pops and scales out; wrong is a short red flash and a big ✗. Nothing with reduced motion (the badges still show).
+ */
+@Composable
+fun GuessBurst(correct: Boolean, key: Any, modifier: Modifier) {
+    if (reducedMotion()) return
+    val t = remember(key) { Animatable(0f) }
+    LaunchedEffect(key) { t.animateTo(1f, tween(900, easing = LinearEasing)) }
+    val colors = BaziloTheme.colors
+    val tone = if (correct) colors.success.foreground else colors.error.foreground
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.matchParentSize()) {
+            val p = t.value
+            if (p >= 1f) return@Canvas
+            if (correct) {
+                drawCircle(tone.copy(alpha = 0.35f * (1 - p)), size.minDimension * (0.1f + 0.7f * p), center, style = Stroke(24.dp.toPx() * (1 - p)))
+            } else {
+                drawRect(tone.copy(alpha = 0.28f * (1 - p) * (1 - p)))
+            }
+        }
+        if (correct) Confetti(key, Modifier.matchParentSize())
+        val p = t.value
+        if (p < 1f) {
+            val scale = if (p < 0.25f) 0.3f + 0.9f * (p / 0.25f) else 1.2f + 0.4f * (p - 0.25f)
+            VerdictBadge(
+                correct,
+                Modifier.clearAndSetSemantics {}.graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                    alpha = if (p < 0.6f) 1f else (1 - p) / 0.4f
+                },
+                96.dp,
+            )
         }
     }
 }

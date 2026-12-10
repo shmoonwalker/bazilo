@@ -27,6 +27,7 @@ kotlin {
             // Prototypes compiled into the tests to prove real games fit the plug.
             kotlin.srcDir("../game-lab/only-if-i-say/src")
             kotlin.srcDir("../game-lab/code-crackers/src")
+            kotlin.srcDir("../game-lab/last-pebble/src")
             dependencies {
                 implementation(libs.kotlin.test)
                 implementation(libs.kotlinx.coroutines.test)

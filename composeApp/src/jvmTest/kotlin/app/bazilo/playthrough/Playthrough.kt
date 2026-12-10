@@ -16,6 +16,7 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.printToString
 import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
@@ -124,6 +125,19 @@ class Playthrough(private val flow: String, private val ui: SkikoComposeUiTest) 
             return label
         }
         return null
+    }
+
+    /**
+     * Presses and holds the clickable whose description contains [description] (open or closed, e.g. a
+     * hold-to-peek card) for [ms], runs [whileHeld] (e.g. a key frame), then lets go.
+     */
+    fun press(description: String, ms: Long = 900, whileHeld: () -> Unit = {}) {
+        val matcher = hasClickAction() and hasContentDescription(description, substring = true)
+        ui.onAllNodes(matcher)[0].performTouchInput { down(center) }
+        hold(ms)
+        whileHeld()
+        ui.onAllNodes(matcher)[0].performTouchInput { up() }
+        hold(400)
     }
 
     /** Fills the [index]th text field (player names, in list order). */

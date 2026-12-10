@@ -17,10 +17,10 @@ private fun Outsider.roundTrip(): Outsider {
 }
 private fun configTests() {
     val c = Config(roster(3))
-    listOf(c, c.copy(players = roster(10), clueLaps = 2, rounds = 5)).forEach { it.validate() }
+    listOf(c, c.copy(players = roster(10), clueLaps = 2, rounds = 5), c.copy(timerSeconds = 0, lastChance = false)).forEach { it.validate() }
     listOf(
         c.copy(players = roster(2)), c.copy(players = roster(11)), c.copy(rounds = 0),
-        c.copy(rounds = 6), c.copy(clueLaps = 0), c.copy(clueLaps = 3),
+        c.copy(rounds = 6), c.copy(clueLaps = 0), c.copy(clueLaps = 3), c.copy(timerSeconds = 30), c.copy(timerSeconds = -1),
         c.copy(teams = listOf(emptyList())), c.copy(teams = listOf(listOf("p0", "p1"))),
         c.copy(players = roster(2) + Player("p0", "Third")), c.copy(players = roster(2) + Player("", "Third")),
         c.copy(players = roster(2) + Player("p2", "PLAYER 0")), c.copy(players = roster(2) + Player("p2", " ")),
@@ -80,7 +80,8 @@ private fun runRound(initial: Outsider, verdict: Verdict): Pair<Outsider, Deal> 
     val previous = game.publicView().scores
     check(deal.word !in game.publicView().toString())
     game = votePhase(game)
-    val suspect = if (verdict == Verdict.CAUGHT) deal.outsider else ids.first { it != deal.outsider }
+    val caught = verdict == Verdict.CAUGHT || verdict == Verdict.GUESSED
+    val suspect = if (caught) deal.outsider else ids.first { it != deal.outsider }
     ids.forEachIndexed { i, voter ->
         check(game.actor() == voter && game.publicView().result == null && game.publicView().scores == previous)
         val opened = game.openPrivate(voter)
@@ -88,6 +89,15 @@ private fun runRound(initial: Outsider, verdict: Verdict): Pair<Outsider, Deal> 
         check(ballot.candidates == ids - voter)
         val target = if (verdict == Verdict.SPLIT || suspect == voter) ids[(i + 1) % ids.size] else suspect
         game = opened.session.castVote(voter, target)
+    }
+    if (caught) {
+        // Last chance: the outsider is unmasked but nobody scores until the table judges the guess.
+        val pending = game.publicView()
+        check(pending.phase == Phase.GUESS && pending.result?.verdict == Verdict.CAUGHT && pending.scores == previous)
+        check(pending.result!!.points.values.all { it == 0 })
+        rejected { game.nextRound() }
+        game = game.roundTrip().judgeGuess(verdict == Verdict.GUESSED)
+        rejected { game.judgeGuess(true) }
     }
     val v = game.publicView()
     val r = requireNotNull(v.result)
@@ -104,9 +114,12 @@ private fun runRound(initial: Outsider, verdict: Verdict): Pair<Outsider, Deal> 
 }
 private fun matches() {
     for (verdict in Verdict.values()) {
-        val (g, deal) = runRound(Outsider.start(Config(roster(3), rounds = 1), -17), verdict)
+        val (last, deal) = runRound(Outsider.start(Config(roster(3), rounds = 1), -17), verdict)
+        // The final reveal stays on the table until someone moves on.
+        check(last.publicView().phase == Phase.ROUND_RESULT && last.publicView().winners.isEmpty())
+        val g = last.nextRound()
         val v = g.roundTrip().publicView()
-        check(v.phase == Phase.FINISHED)
+        check(v.phase == Phase.FINISHED && v.result == last.publicView().result)
         check(v.winners == if (verdict == Verdict.CAUGHT) roster(3).map { it.id } - deal.outsider else listOf(deal.outsider))
         rejected { g.nextRound() }
         rejected { g.startVote() }
@@ -116,7 +129,7 @@ private fun matches() {
     var b = Outsider.start(c, Int.MIN_VALUE)
     val words = mutableSetOf<String>()
     repeat(5) { r ->
-        val verdict = Verdict.values()[r % 3]
+        val verdict = Verdict.values()[r % 4]
         val (nextA, deal) = runRound(a, verdict)
         val (nextB, repeatDeal) = runRound(b, verdict)
         a = nextA
@@ -125,8 +138,8 @@ private fun matches() {
         check(englishDeck().any { it.word == deal.word && it.theme == c.theme && it.difficulty == c.difficulty })
         b = b.roundTrip()
         check(a.checkpoint() == b.checkpoint())
+        check(a.publicView().phase == Phase.ROUND_RESULT && a.publicView().winners.isEmpty())
         if (r < 4) {
-            check(a.publicView().phase == Phase.ROUND_RESULT && a.publicView().winners.isEmpty())
             val prior = a
             val saved = prior.checkpoint()
             a = prior.nextRound(); b = b.nextRound()
@@ -136,7 +149,9 @@ private fun matches() {
             check(a.publicView().result == null && a.publicView().round == r + 2)
         }
     }
+    a = a.nextRound()
     check(a.publicView().phase == Phase.FINISHED)
+    rejected { a.nextRound() }
     val draws = (-5..15).map { learn(Outsider.start(Config(roster(4)), it)).second }
     check(draws.map { it.outsider }.distinct().size > 1 && draws.map { it.word }.distinct().size > 1)
 }
@@ -166,8 +181,8 @@ private fun votePrivacyAndPlurality() {
         a = openA.session.castVote(id, target)
         b = openB.session.castVote(id, ids[(ids.indexOf(id) + 1) % ids.size])
     }
-    check(a.publicView().result?.verdict == Verdict.CAUGHT)
-    check(b.publicView().result?.verdict == Verdict.SPLIT)
+    check(a.publicView().result?.verdict == Verdict.CAUGHT && a.publicView().phase == Phase.GUESS)
+    check(b.publicView().result?.verdict == Verdict.SPLIT && b.publicView().phase == Phase.ROUND_RESULT)
     check(fork.publicView().phase == Phase.VOTE_PASS && fork.actor() == ids.first())
     check(fork.publicView().result == null && fork.publicView().scores.values.all { it == 0 })
     check(fork.checkpoint() == forkSave && root.checkpoint() == rootSave)
@@ -221,7 +236,8 @@ private fun interruptions() {
         check(changed != saved)
         rejected { Outsider.restore(changed) }
     }
-    corrupt("\"version\":1", "\"version\":999"); corrupt("\"game\":\"outsider\"", "\"game\":\"other\"")
+    corrupt("\"version\":2", "\"version\":999"); corrupt("\"version\":2", "\"version\":1")
+    corrupt("\"timerSeconds\":120", "\"timerSeconds\":7"); corrupt("\"game\":\"outsider\"", "\"game\":\"other\"")
     corrupt("\"rounds\":3", "\"rounds\":0"); corrupt("\"actor\":\"p0\"", "\"actor\":\"p3\"")
     corrupt("\"round\":1", "\"round\":2"); corrupt("\"target\":\"p1\"", "\"target\":\"p0\"")
     corrupt("HIDE_ROLE", "VOTE"); corrupt("HIDE_ROLE", "TYPO")
@@ -230,9 +246,12 @@ private fun interruptions() {
     check(g.publicView().result?.tally == mapOf("p0" to 3, "p1" to 1, "p2" to 0, "p3" to 0))
 }
 
-private fun v1CheckpointFixture() {
-    // Frozen v1 writer shape: p0 confirmed their card; p1 (not p0) resumes covered.
-    val saved = """{"game":"outsider","version":1,"config":{"players":[{"id":"p0","name":"Player 0"},{"id":"p1","name":"Player 1"},{"id":"p2","name":"Player 2"}],"rounds":3,"clueLaps":1,"theme":"EVERYDAY","difficulty":"EASY","teams":[]},"seed":-2147483648,"moves":[{"kind":"HIDE_ROLE","round":1,"actor":"p0","target":null}],"paused":false}"""
+private const val V1_SAVE = """{"game":"outsider","version":1,"config":{"players":[{"id":"p0","name":"Player 0"},{"id":"p1","name":"Player 1"},{"id":"p2","name":"Player 2"}],"rounds":3,"clueLaps":1,"theme":"EVERYDAY","difficulty":"EASY","teams":[]},"seed":-2147483648,"moves":[{"kind":"HIDE_ROLE","round":1,"actor":"p0","target":null}],"paused":false}"""
+
+private fun checkpointFixtures() {
+    // v1 saves are rejected cleanly (the host shows them as incompatible); the same deal under v2 still replays.
+    rejected { Outsider.restore(V1_SAVE) }
+    val saved = """{"game":"outsider","version":2,"config":{"players":[{"id":"p0","name":"Player 0"},{"id":"p1","name":"Player 1"},{"id":"p2","name":"Player 2"}],"rounds":3,"clueLaps":1,"theme":"EVERYDAY","difficulty":"EASY","timerSeconds":120,"lastChance":true,"teams":[]},"seed":-2147483648,"moves":[{"kind":"HIDE_ROLE","round":1,"actor":"p0","target":null,"guessed":null}],"paused":false}"""
     val restored = Outsider.restore(saved)
     check(restored.checkpoint() == saved && restored.actor() == "p1")
     rejected { restored.hideAndPass("p1") }
@@ -241,11 +260,35 @@ private fun v1CheckpointFixture() {
     val p2 = p1.session.hideAndPass("p1").openPrivate("p2")
     check(p2.view == PrivateView.Role("p2", null))
     check(p2.session.hideAndPass("p2").actor() == "p2")
+    rejected { Outsider.restore(saved.replace("\"guessed\":null", "\"guessed\":true")) }
+}
+
+private fun lastChance() {
+    // Off: a catch scores at once, with no guess.
+    val off = runRound(Outsider.start(Config(roster(4), lastChance = false), 11), Verdict.SPLIT).first
+    check(off.publicView().phase == Phase.ROUND_RESULT)
+    rejected { off.judgeGuess(true) }
+    var g = learn(Outsider.start(Config(roster(4), rounds = 1, lastChance = false), 11)).let { (clues, deal) ->
+        var game = votePhase(clues)
+        val ids = roster(4).map { it.id }
+        for (id in ids) game = game.openPrivate(id).session.castVote(id, if (id == deal.outsider) ids.first { it != id } else deal.outsider)
+        game
+    }
+    val v = g.publicView()
+    check(v.phase == Phase.ROUND_RESULT && v.result?.verdict == Verdict.CAUGHT && v.scores.values.sum() == 3)
+    rejected { g.judgeGuess(false) }
+    g = g.nextRound()
+    check(g.publicView().phase == Phase.FINISHED && g.publicView().winners.size == 3)
+    // On: a right guess steals the round for the outsider.
+    val (stolen, deal) = runRound(Outsider.start(Config(roster(4)), 11), Verdict.GUESSED)
+    check(stolen.publicView().scores == roster(4).associate { it.id to if (it.id == deal.outsider) 2 else 0 })
 }
 
 /** The game-lab checks (docs/games/outsider/test-scenarios.md), one test per group. */
 class OutsiderRulesTest {
-    @Test fun v1Checkpoint() = v1CheckpointFixture()
+    @Test fun checkpointVersions() = checkpointFixtures()
+
+    @Test fun lastChanceGuess() = lastChance()
 
     @Test fun setupAndContent() = configTests()
 

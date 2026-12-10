@@ -1,0 +1,51 @@
+package app.bazilo.games.brokenpicture
+
+/** Original English family prompts. IDs stay stable within checkpoint version 1. */
+internal data class Prompt(val id: String, val text: String)
+
+internal object EnglishContent {
+    val prompts: List<Prompt> = listOf(
+        Prompt("p01", "A cat wearing sunglasses"),
+        Prompt("p02", "A teapot riding a bicycle"),
+        Prompt("p03", "An umbrella full of goldfish"),
+        Prompt("p04", "A robot watering flowers"),
+        Prompt("p05", "A sleepy dragon reading a book"),
+        Prompt("p06", "A penguin on a skateboard"),
+        Prompt("p07", "A sandwich with rocket boosters"),
+        Prompt("p08", "A snail delivering mail"),
+        Prompt("p09", "A cactus wearing a scarf"),
+        Prompt("p10", "A moon taking a bath"),
+        Prompt("p11", "A giraffe in a tiny car"),
+        Prompt("p12", "A jellyfish holding balloons"),
+        Prompt("p13", "A wizard toasting bread"),
+        Prompt("p14", "A sock chasing a washing machine"),
+        Prompt("p15", "A lighthouse made of cookies"),
+        Prompt("p16", "A frog conducting an orchestra"),
+        Prompt("p17", "A cloud with sneakers"),
+        Prompt("p18", "A pirate brushing a parrot"),
+        Prompt("p19", "A train made of vegetables"),
+        Prompt("p20", "A spider knitting a sweater"),
+        Prompt("p21", "A snowman surfing"),
+        Prompt("p22", "A bee painting a fence"),
+        Prompt("p23", "A dinosaur watering a houseplant"),
+        Prompt("p24", "A boot full of butterflies"),
+        Prompt("p25", "An octopus playing chess"),
+        Prompt("p26", "A candle racing a turtle"),
+        Prompt("p27", "A fox flying a kite"),
+        Prompt("p28", "A piano walking downstairs"),
+        Prompt("p29", "A mushroom with a backpack"),
+        Prompt("p30", "A whale in a teacup"),
+        Prompt("p31", "A knight hugging a toaster"),
+        Prompt("p32", "A raccoon washing dishes"),
+        Prompt("p33", "A sunflower wearing boots"),
+        Prompt("p34", "A ghost watering tomatoes"),
+        Prompt("p35", "A crab taking a selfie"),
+        Prompt("p36", "A bicycle climbing a tree"),
+        Prompt("p37", "A duck in a raincoat"),
+        Prompt("p38", "A mountain made of pillows"),
+        Prompt("p39", "A squirrel juggling acorns"),
+        Prompt("p40", "A lighthouse waving hello"),
+        Prompt("p41", "A taco riding a unicycle"),
+        Prompt("p42", "A koala tasting lemonade"),
+    )
+}

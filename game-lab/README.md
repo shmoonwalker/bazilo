@@ -10,6 +10,7 @@ Playable rule prototypes for [initial collection research](https://github.com/sh
 - [Guess Me](../docs/games/guess-me/game-design.md) — forehead guessing; Correct/Pass with accessible buttons; timed turns.
 - [Word Categories](../docs/games/word-categories/game-design.md) — random letter and categories, timer, group judging; points instead of drinking.
 - [Ridiculous Court](../docs/games/ridiculous-court/game-design.md) — silly charges, oral pleas, private jury ballots; points, no betting.
+- [Broken Picture](../docs/games/broken-picture/game-design.md) — draw/guess chain; each seat sees only the previous item; NoScore reveal.
 
 Integrated games live in `games/<id>` (Outsider: [`games/outsider`](../games/outsider), Time Bomb: [`games/time-bomb`](../games/time-bomb), Pantomime: [`games/pantomime`](../games/pantomime), Bussen: [`games/bussen`](../games/bussen)).
 

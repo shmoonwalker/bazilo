@@ -236,7 +236,7 @@ Alternatives considered:
 | Outsider (`:games:outsider`) | Secret word per player, private role and ballot handoffs, voting | `openPrivate`/`cover` inside the game UI; `secretOnScreen` while a role or ballot is open; checkpoint restores to the pass gate | English word content bundled in the module |
 | Time Bomb (prototype) | Hidden random fuse, passing under pressure, backgrounding | Fuse derived from the seed; `nowMs` passed in; `pause` freezes the fuse; checkpoint pauses first | Must not leak remaining time in the UI |
 | Pantomime (prototype) | Teams, rounds, private scene, turn timer, scores | Team rules in metadata, `PartyService.balance`; `secretOnScreen` during the private phase; `Ranking` result | |
-| Bussen (prototype) | Cards dealt from a seed, private hand handoffs, pyramid scoring | Deck shuffled from the seed; covered step between players; `Ranking` result | No drinking or wagering; points only |
+| Bussen (v2, #101) | Open card table dealt from a seed, multi-deck pyramid, bus that restarts | Decks shuffled from the seed; nothing secret, no cover; `NoScore` result | No drinking, wagering or points; the group decides what a match means |
 | Broken Picture (future) | Alternating draw/guess, only previous item visible | Strokes as serializable vectors in the checkpoint; `NoScore` result | Largest checkpoint (tens of KB), fine for DataStore |
 
 Notes:

@@ -24,52 +24,59 @@ object BussenGame : GameDefinition {
     override val metadata = GameMetadata(
         id = GameId("bussen"),
         name = "Bussen",
-        shortDescription = "Predict cards, turn the pyramid, then ride a short personal encore.",
-        fullDescription = "Read the deck across four predictions, then watch a shared pyramid flip " +
-            "matching ranks from every hand. Tied riders take a higher/lower bus that never changes " +
-            "the competitive score. One phone, individual seats only, no timer.",
+        shortDescription = "Guess four cards, turn the pyramid, and ride the bus until you get it right.",
+        fullDescription = "An open card table: the phone lies in the middle and every hand is face-up. " +
+            "Guess red or black, higher or lower, inside or outside and rainbow. Pyramid cards take every " +
+            "matching card from the hands, and whoever holds the most cards at the end rides the bus. " +
+            "What a match means is up to your group.",
         categories = setOf(Category.CARDS),
-        tags = setOf("predictions", "probability", "luck", "turn-based", "pass-and-play"),
-        players = PlayerRules(min = 2, max = 8, recommended = 3..6),
-        durationMinutes = 5..15,
+        tags = setOf("cards", "open table", "pyramid", "bus", "shared screen"),
+        // The rules have no limit (decks are added automatically); 30 is what the layout is built and recorded for.
+        players = PlayerRules(min = 2, max = 30, recommended = 3..8),
+        durationMinutes = 10..25,
         difficulty = GameDifficulty.EASY,
         format = GameFormat.INDIVIDUAL,
-        interactionMode = InteractionMode.PASS_THE_PHONE,
+        interactionMode = InteractionMode.SHARED_SCREEN,
         instructions = Instructions(
-            objective = "Earn the most prediction and pyramid points. The bus is a personal encore that does not change the standings.",
+            objective = "Get rid of your cards in the pyramid, or ride the bus until you get through it.",
             steps = listOf(
-                "Pass to the named player. Confirm identity, then predict from your own reference cards. A choice locks and reveals one card.",
-                "Four questions in order: red or black; higher or lower; inside or outside; familiar/new suit (or exact suit in that mode). Correct earns 1; keep all four cards.",
-                "Put the phone where everyone can see. Flip pyramid tiles left to right, base first. Matching ranks leave every hand and score the row number per card.",
-                "Players with the most cards left each ride in seat order. Predict higher/lower for the selected stops. Equal misses. The bus never changes competitive points.",
-                "Most prediction + pyramid points wins. All tied leaders share the win, including a zero-point tie.",
+                "Put the phone in the middle. Every hand stays face-up; only the deck, the pyramid and the bus are hidden.",
+                "Deal: four rounds around the table. Red or black; higher or lower than card 1; inside or outside cards 1 and 2; " +
+                    "rainbow (a suit not in your hand yet) or not. An equal rank is wrong.",
+                "Pyramid: tap to turn the next card. Every card of that rank leaves every hand. The dots show how many asks " +
+                    "each matching player hands out: the row value (bottom row = 1) times their cards.",
+                "Bus: whoever holds the most cards rides, ties one after another. One wrong guess reshuffles the bus and the " +
+                    "rider starts over.",
             ),
             examples = listOf(
-                "Ada then Bea; two rows, one stop, familiar/new suit (seed 1): both score 4 on predictions. Pyramid awards leave Ada with 8 and Bea with 5; Bea rides 1/1.",
-                "If every hand clears in the pyramid, skip the bus and go straight to results.",
+                "Ada holds two nines. A nine turns up in the second row from the bottom: both nines jump to it and Ada hands out 4 asks.",
+                "Classic bus, start card 5: higher gives a jack (right), lower a 3 (right), higher another 3: equal is wrong, so the bus is reshuffled for try 2.",
             ),
-            winning = "Highest prediction + pyramid total wins. Joint leaders share the win. Bus hits are shown only for riders.",
+            winning = "Nobody wins. The end shows who rode the bus and how many tries it took.",
         ),
         contentRating = ContentRating.EVERYONE,
         culturalOrigin = "Dutch-inspired",
-        stateVersion = 1,
+        stateVersion = 2,
     )
 
     override val settings = listOf(
-        SettingSpec.IntSetting("pyramidRows", "Pyramid height", 2..5, 3),
-        SettingSpec.IntSetting("stops", "Bus stops", 1..5, 3),
+        SettingSpec.IntSetting("pyramidRows", "Pyramid rows", 3..5, 4),
         SettingSpec.ChoiceSetting(
-            "fourth",
-            "Fourth question",
-            listOf(
-                Option(Fourth.FAMILIAR_SUIT.name, "Familiar or new suit"),
-                Option(Fourth.EXACT_SUIT.name, "Exact suit"),
-            ),
-            Fourth.FAMILIAR_SUIT.name,
+            "order",
+            "Pyramid order",
+            listOf(Option(Order.EASY.name, "Easy: top first"), Option(Order.HARD.name, "Hard: bottom first")),
+            Order.EASY.name,
+        ),
+        SettingSpec.IntSetting("busLength", "Bus length", 3..5, 4),
+        SettingSpec.ChoiceSetting(
+            "busMode",
+            "Bus",
+            listOf(Option(BusMode.CLASSIC.name, "Classic: higher or lower"), Option(BusMode.HARD.name, "Hard: all four questions")),
+            BusMode.CLASSIC.name,
         ),
     )
 
-    /** The generic checks cover count and TeamMode.NONE; this adds the engine's name limit. */
+    /** The generic checks cover count, teams and settings; this adds the engine's name limit. */
     override fun validate(setup: GameSetup) = if (setup.players.any { it.name.trim().length > 64 }) {
         listOf(SetupError(SetupError.Section.PLAYERS, "Keep each name to 64 characters."))
     } else {
@@ -81,81 +88,25 @@ object BussenGame : GameDefinition {
         fun choice(key: String) = (setup.settings.getValue(key) as SettingValue.Choice).value
         val rules = Rules(
             pyramidRows = int("pyramidRows"),
-            stops = int("stops"),
-            fourth = Fourth.valueOf(choice("fourth")),
+            order = Order.valueOf(choice("order")),
+            busLength = int("busLength"),
+            busMode = BusMode.valueOf(choice("busMode")),
         )
-        val players = setup.players.map { Player(it.id, it.name.trim()) }
-        return BussenSession(Bussen.start(players, rules, seed.toInt(), teams = emptyList()))
+        return BussenSession(Bussen.start(setup.players.map { Player(it.id, it.name.trim(), it.colorIndex) }, rules, seed.toInt()))
     }
 
-    /** Restore always covers unfinished play, so a restored game never shows a hand. */
     override fun restore(checkpoint: String): GameSession = BussenSession(Bussen.restore(checkpoint))
 }
 
-/**
- * Thin adapter around the prototype. No timer — [nowMs] is unused.
- * Moves are made by [BussenUi].
- */
+/** Thin adapter. No timer and nothing secret: pause is a no-op and the checkpoint is the engine's. */
 class BussenSession internal constructor(internal val game: Bussen) : GameSession {
-    override fun status(): GameStatus {
-        val v = game.view()
-        return if (v.stage == Stage.RESULTS) {
-            GameStatus.Completed(GameResult.Ranking(v.standings.map { it.player.id to it.points }))
-        } else {
-            GameStatus.InProgress
-        }
-    }
+    /** No winner, so [GameResult.NoScore]; riders and tries are shown by [BussenUi.Results]. */
+    override fun status(): GameStatus = if (game.view().stage == Stage.RESULTS) GameStatus.Completed(GameResult.NoScore) else GameStatus.InProgress
 
-    /**
-     * True only while a private screen is visible: own reference cards during deal choice/feedback,
-     * and the bus reference after the rider's handoff. Pyramid is public.
-     */
-    override fun secretOnScreen(): Boolean {
-        val v = game.view()
-        if (v.step != Step.CHOICE && v.step != Step.FEEDBACK) return false
-        return v.stage == Stage.DEAL || v.stage == Stage.BUS
-    }
+    /** Open table: every hand is public; the deck, pyramid and bus stay face-down in the view itself. */
+    override fun secretOnScreen() = false
 
-    override fun pause(nowMs: Long): GameSession {
-        val v = game.view()
-        return if (v.stage == Stage.RESULTS) this else BussenSession(game.pause())
-    }
+    override fun pause(nowMs: Long): GameSession = this
 
-    /** Pause first so a save taken mid-hand restores to a covered gate. */
-    override fun checkpoint(nowMs: Long): String {
-        val v = game.view()
-        return if (v.stage == Stage.RESULTS) game.checkpoint() else game.pause().checkpoint()
-    }
-}
-
-internal val Move.label: String
-    get() = when (this) {
-        Move.OPEN -> "I'm ready"
-        Move.NEXT -> "Continue"
-        Move.FLIP -> "Flip next card"
-        Move.RED -> "Red"
-        Move.BLACK -> "Black"
-        Move.HIGHER -> "Higher"
-        Move.LOWER -> "Lower"
-        Move.INSIDE -> "Inside"
-        Move.OUTSIDE -> "Outside"
-        Move.SEEN -> "Familiar suit"
-        Move.NEW -> "New suit"
-        Move.HEARTS -> "Hearts"
-        Move.DIAMONDS -> "Diamonds"
-        Move.CLUBS -> "Clubs"
-        Move.SPADES -> "Spades"
-    }
-
-internal fun Card.spoken(): String {
-    val rankName = when (rank) {
-        11 -> "Jack"
-        12 -> "Queen"
-        13 -> "King"
-        14 -> "Ace"
-        else -> rank.toString()
-    }
-    val suitName = suit.name.lowercase()
-    val color = if (suit == Suit.HEARTS || suit == Suit.DIAMONDS) "red" else "black"
-    return "$rankName of $suitName, $color"
+    override fun checkpoint(nowMs: Long): String = game.checkpoint()
 }

@@ -1,261 +1,418 @@
 package app.bazilo.games.bussen
 
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
-private val pair = listOf(Player("a", "Ada", "plum"), Player("b", "Bea", "pink"))
-private fun reject(block: () -> Unit) {
-    try { block() } catch (_: IllegalArgumentException) { return }
-    error("Expected an invalid request to be rejected")
-}
-private fun Bussen.go(move: Move): Bussen = act(view().revision, view().actor, move)
+private fun players(n: Int) = List(n) { Player("p$it", "Seat $it", it) }
+private val pair = listOf(Player("a", "Ada"), Player("b", "Bea"))
+private fun c(rank: Int, suit: Suit) = Card(suit, rank)
+private fun Bussen.go(move: Move): Bussen = act(view().revision, move)
 
-private fun setup() {
-    for (n in listOf(0, 1, 9)) reject { Bussen.start(List(n) { Player("$it", "Seat $it") }, seed = 0) }
-    for (bad in listOf(
-        Player("a", "Other"),
-        Player(" ", "C"),
-        Player("c", "  "),
-        Player("c", " aDa "),
-        Player("x".repeat(65), "C"),
-        Player("c", "x".repeat(65)),
-        Player("c", "C", "x".repeat(49)),
-    )) {
-        reject { Bussen.start(listOf(pair[0], bad), seed = 0) }
-    }
-    for (r in listOf(Rules(1), Rules(6), Rules(stops = 0), Rules(stops = 6))) reject { Bussen.start(pair, r, 1) }
-    for (t in listOf(listOf(emptyList<String>()), listOf(listOf("a", "b")), listOf(listOf("a"), listOf("a", "ghost")))) {
-        reject { Bussen.start(pair, seed = 0, teams = t) }
-    }
-    val roster = pair.toMutableList()
-    val s = Bussen.start(roster, seed = 1)
-    roster.clear()
-    check(s.roster == pair && s.rules == Rules())
-    val v = s.view()
-    check(v.stage == Stage.DEAL && v.step == Step.HANDOFF && v.actor == "a" && v.question == 1)
-    val ready = s.go(Move.OPEN)
-    reject { ready.act(0, "a", Move.RED) }
-    reject { ready.act(1, "b", Move.RED) }
-    reject { ready.act(1, null, Move.RED) }
-    reject { ready.go(Move.OPEN) }
-    reject { ready.go(Move.FLIP) }
-    reject { s.go(Move.RED) }
-    check(s.view() == v && ready.go(Move.RED).view().correct == true)
-    check(ready.go(Move.BLACK).view().correct == false)
-    check(ready.view().reveal == null && ready.view().standings.all { it.points == 0 })
-}
-
-private fun roundTrip(s: Bussen) {
-    val initial = s.view()
-    val encoded = s.checkpoint()
-    val paused = s.pause()
-    val restored = Bussen.restore(encoded)
-    check(restored.checkpoint() == encoded && restored.view() == paused.view())
-    check(restored.rules == s.rules && restored.roster == s.roster)
-    if (initial.stage != Stage.RESULTS) {
-        val mask = restored.view()
-        check(
-            mask.step == Step.COVERED && mask.references.isEmpty() && mask.reveal == null &&
-                mask.awards.isEmpty() && mask.correct == null && mask.choices.isEmpty() && mask.standings.isEmpty(),
-        )
-        reject { restored.go(Move.NEXT) }
-        reject { restored.resume("unknown") }
-        check(paused.pause().view() == mask)
-        val confirmed = restored.resume(initial.actor)
-        check(confirmed.view() == initial)
-        reject { confirmed.resume(initial.actor) }
-        check(confirmed.go(initial.choices.last()).view() == s.go(initial.choices.last()).view())
-    } else {
-        check(restored.view() == initial)
-        reject { restored.go(Move.NEXT) }
+/** A sensible table: first choice in the deal, then the better odds on the bus so every game ends. */
+internal fun smartMove(v: View): Move {
+    if (v.stage != Stage.BUS || v.choices == listOf(Move.NEXT)) return v.choices[v.revision % v.choices.size]
+    val seen = v.bus.filterNotNull()
+    val refs = if (v.question == 0) listOf(seen.lastOrNull() ?: v.busStart!!) else seen.takeLast(v.question - 1)
+    return when (v.question) {
+        1 -> Move.RED
+        3 -> if (refs.maxOf { it.rank } - refs.minOf { it.rank } > 6) Move.INSIDE else Move.OUTSIDE
+        4 -> if (refs.map { it.suit }.toSet().size <= 2) Move.RAINBOW else Move.NOT_RAINBOW
+        else -> if (refs.last().rank <= 8) Move.HIGHER else Move.LOWER
     }
 }
 
-private fun corrupt() {
-    val base = Bussen.start(pair, Rules(2, 1), seed = 21).go(Move.OPEN).checkpoint()
-    fun corruptOne(old: String, new: String) {
-        check(old in base)
-        reject { Bussen.restore(base.replace(old, new)) }
-    }
-    corruptOne("\"version\":1", "\"version\":2")
-    corruptOne("\"bussen\"", "\"pantomime\"")
-    corruptOne("\"pyramidRows\":2", "\"pyramidRows\":9")
-    corruptOne("\"name\":\"Bea\"", "\"name\":\"ada\"")
-    corruptOne("\"OPEN\"", "\"FLIP\"")
-    corruptOne("\"OPEN\"", "\"TYPO\"")
-    corruptOne("\"actor\":\"a\"", "\"actor\":null")
-    corruptOne("\"seed\":21", "\"extra\":0,\"seed\":21")
-    corruptOne("\"OPEN\"}", "\"OPEN\"}," + List(301) { """{"actor":"a","move":"RED"}""" }.joinToString(","))
-    reject { Bussen.restore(base.dropLast(3)) }
-    reject { Bussen.restore(" ".repeat(128001)) }
-}
-
-// Independent accounting from visible cards: reproduce ranks, awards and conditions, never read the seed/deck from saves.
-private fun play(players: List<Player>, rules: Rules, seed: Int, recover: Boolean = false): View {
-    var s = Bussen.start(players, rules, seed)
-    val hands = players.associate { it.id to mutableListOf<Card>() }
-    val dealt = mutableSetOf<Card>()
-    val hits = mutableMapOf<String, Int>()
-    val score = mutableMapOf<String, Int>()
-    val bus = mutableMapOf<String, Int>()
-    val seenRiders = mutableListOf<String>()
-    var previousBus: Card? = null
-    var guesses = 0; var tiles = 0; var busTurns = 0
-    val order = players.map { it.id }
-    val rows = (1..rules.pyramidRows).flatMap { row -> List(rules.pyramidRows - row + 1) { row } }
-    while (true) {
+/** Plays to the end, checking every rule on the way. Returns every state. */
+internal fun playOut(start: Bussen, pick: (View) -> Move = ::smartMove): List<Bussen> {
+    val states = mutableListOf(start)
+    var s = start
+    repeat(20_000) {
         val v = s.view()
-        if (recover) roundTrip(s)
-        check(v.revision <= 246)
-        if (v.stage == Stage.RESULTS) {
-            check(guesses == players.size * 4 && tiles == rows.size)
-            val most = hands.values.maxOf { it.size }
-            val riders = order.filter { most > 0 && hands.getValue(it).size == most }
-            check(v.riders == riders && seenRiders == riders && busTurns == riders.size * rules.stops)
-            check(v.standings.map { it.player.id } == order)
-            for (p in v.standings) {
-                val id = p.player.id
-                check(p.predictions == (hits[id] ?: 0) && p.pyramid == (score[id] ?: 0) && p.busHits == (bus[id] ?: 0))
-                check(p.remaining == hands.getValue(id).size && p.points == p.predictions + p.pyramid)
-            }
-            check(v.winners == order.filter { id -> (hits[id] ?: 0) + (score[id] ?: 0) == v.standings.maxOf { it.points } })
-            check(v.choices.isEmpty() && v.reveal == null)
-            reject { s.go(Move.OPEN) }
-            return v
-        }
-        val move = when (v.step) {
-            Step.HANDOFF -> {
-                check(v.references.isEmpty() && v.reveal == null && v.choices == listOf(Move.OPEN))
-                Move.OPEN
-            }
-
-            Step.FEEDBACK -> Move.NEXT
-
-            Step.CHOICE -> v.choices[(v.revision + (seed and 7)) % v.choices.size]
-
-            else -> error("Unexpected $v")
-        }
-        s = s.go(move)
-        val after = s.view()
-        if (v.step != Step.CHOICE) continue
-        val c = checkNotNull(after.reveal)
-        check(after.step == Step.FEEDBACK && v.reveal == null)
-        if (v.stage != Stage.BUS) check(dealt.add(c))
-        if (v.stage == Stage.PYRAMID) {
-            check(v.pyramidRow == rows[tiles++] && v.actor == null)
-            val awards = mutableMapOf<String, Int>()
-            for ((id, hand) in hands) {
-                val n = hand.count { it.rank == c.rank }
-                hand.removeAll { it.rank == c.rank }
-                if (n > 0) { awards[id] = n * v.pyramidRow; score[id] = (score[id] ?: 0) + awards.getValue(id) }
-            }
-            check(after.awards == awards && after.correct == null)
-            continue
-        }
-        val id = checkNotNull(v.actor)
-        if (v.stage == Stage.DEAL) {
-            check(id == order[guesses % players.size] && v.question == guesses / players.size + 1)
-            check(v.references == hands.getValue(id))
-            check(
-                v.choices == when (v.question) {
-                    1 -> listOf(Move.RED, Move.BLACK)
-
-                    2 -> listOf(Move.HIGHER, Move.LOWER)
-
-                    3 -> listOf(Move.INSIDE, Move.OUTSIDE)
-
-                    else -> if (rules.fourth == Fourth.FAMILIAR_SUIT) {
-                        listOf(Move.SEEN, Move.NEW)
-                    } else {
-                        listOf(Move.HEARTS, Move.DIAMONDS, Move.CLUBS, Move.SPADES)
-                    }
-                },
-            )
-            guesses++
-            hands.getValue(id).add(c)
-        } else {
-            check(v.stop == busTurns % rules.stops + 1 && v.references.size == 1)
-            if (v.stop == 1) seenRiders.add(id) else check(v.references.single() == previousBus)
-            previousBus = c
-            busTurns++
-        }
-        val ranks = v.references.map { it.rank }.sorted()
-        val ok = when (move) {
-            Move.RED -> c.suit in listOf(Suit.HEARTS, Suit.DIAMONDS)
-            Move.BLACK -> c.suit in listOf(Suit.CLUBS, Suit.SPADES)
-            Move.HIGHER -> ranks.first() < c.rank
-            Move.LOWER -> ranks.first() > c.rank
-            Move.INSIDE -> c.rank in (ranks[0] + 1) until ranks[1]
-            Move.OUTSIDE -> c.rank !in ranks[0]..ranks[1]
-            Move.SEEN -> c.suit in v.references.map { it.suit }
-            Move.NEW -> c.suit !in v.references.map { it.suit }
-            else -> move.name == c.suit.name
-        }
-        check(after.correct == ok && after.references == v.references)
-        check(after.awards == if (ok && v.stage == Stage.DEAL) mapOf(id to 1) else emptyMap())
-        if (ok) { val counter = if (v.stage == Stage.DEAL) hits else bus; counter[id] = (counter[id] ?: 0) + 1 }
+        if (v.stage == Stage.RESULTS) return states
+        val next = s.go(pick(v))
+        checkStep(s, next)
+        s = next
+        states += s
     }
+    error("Game did not finish")
 }
 
-private fun examples() {
-    var s = Bussen.start(pair, Rules(2, 1), seed = 1)
-    val answers = listOf(Move.RED, Move.BLACK, Move.LOWER, Move.LOWER, Move.INSIDE, Move.OUTSIDE, Move.SEEN, Move.NEW)
-    val ranks = listOf(9, 13, 2, 7, 4, 5, 9, 10)
-    for ((i, answer) in answers.withIndex()) {
-        s = s.go(Move.OPEN).go(answer)
-        check(s.view().reveal!!.rank == ranks[i] && s.view().correct == true)
-        s = s.go(Move.NEXT)
-    }
-    for (award in listOf(mapOf("b" to 1), emptyMap(), mapOf("a" to 4))) {
-        s = s.go(Move.FLIP)
-        check(s.view().awards == award)
-        s = s.go(Move.NEXT)
-    }
-    s = s.go(Move.OPEN)
-    check(s.view().actor == "b" && s.view().references == listOf(Card(Suit.HEARTS, 8)))
-    s = s.go(Move.HIGHER)
-    check(s.view().reveal == Card(Suit.SPADES, 9))
-    val result = s.go(Move.NEXT).view()
-    check(result.winners == listOf("a") && result.standings.map { it.points } == listOf(8, 5))
-    check(result.standings[1].busHits == 1)
+/** Independent checks of one transition against the rules. */
+private fun checkStep(before: Bussen, after: Bussen) {
+    val v = before.view()
+    val w = after.view()
+    val total = 52 * v.decks
+    assertEquals(total, w.hands.sumOf { it.size } + w.pyramid.count { it != null } + w.deckLeft + matchedSoFar(after))
+    when {
+        v.stage == Stage.DEAL -> {
+            val g = w.lastGuess!!
+            val seat = before.roster.indexOfFirst { it.id == v.turn }
+            assertEquals(v.turn, g.player)
+            assertEquals(v.question, g.question)
+            assertEquals(judge(g.move, g.card, v.hands[seat].take(v.question - 1)), g.correct)
+            assertEquals(v.hands[seat] + g.card, w.hands[seat])
+        }
 
-    // Both seats deliberately miss every question. Seed 2: equal sixes in Bea's second
-    // AND third questions; neither HIGHER nor OUTSIDE wins. The pyramid has no matches.
-    var tie = Bussen.start(pair, Rules(2, 2), seed = 2)
-    for (m in listOf(Move.BLACK, Move.BLACK, Move.LOWER, Move.HIGHER, Move.INSIDE, Move.OUTSIDE, Move.SEEN, Move.NEW)) {
-        tie = tie.go(Move.OPEN).go(m)
-        check(tie.view().correct == false)
-        tie = tie.go(Move.NEXT)
-    }
-    while (tie.view().stage != Stage.RESULTS) tie = tie.go(tie.view().choices.first())
-    check(tie.view().riders == listOf("a", "b") && tie.view().winners == listOf("a", "b"))
-    val noBus = play(pair, Rules(5, 5), 8)
-    check(noBus.riders.isEmpty() && noBus.standings.all { it.remaining == 0 })
-}
-
-private fun recoverAndReplay() {
-    val a = play(pair, Rules(2, 2), 2, recover = true)
-    check(play(pair, Rules(2, 2), 2) == a)
-}
-
-private fun allSizesAndSeeds() {
-    for (n in 2..8) {
-        for (fourth in Fourth.entries) {
-            for (seed in listOf(Int.MIN_VALUE, -1, 0, 5, Int.MAX_VALUE)) {
-                play(List(n) { Player("id-$it", "Seat ${it + 1}") }, Rules(5, 5, fourth), seed)
+        v.stage == Stage.PYRAMID && v.choices == listOf(Move.FLIP) -> {
+            val f = w.lastFlip!!
+            assertEquals(v.nextSlot, f.slot)
+            assertEquals(before.rules.value(f.slot), f.value)
+            assertTrue(w.hands.all { hand -> hand.none { it.rank == f.card.rank } }, "a match takes every card of that rank")
+            for ((i, p) in before.roster.withIndex()) {
+                val taken = f.matches.firstOrNull { it.player == p.id }?.cards.orEmpty()
+                assertEquals(v.hands[i].filter { it.rank == f.card.rank }, taken)
+                assertEquals(v.hands[i] - taken.toSet(), w.hands[i])
             }
+        }
+
+        v.stage == Stage.PYRAMID -> {
+            val most = v.hands.maxOf { it.size }
+            val riders = before.roster.filterIndexed { i, _ -> most > 0 && v.hands[i].size == most }.map { it.id }
+            assertEquals(riders, w.riders, "most cards ride, ties in seat order")
+            assertEquals(if (riders.isEmpty()) Stage.RESULTS else Stage.BUS, w.stage)
+            if (riders.isNotEmpty()) assertEquals(riders.first(), w.turn)
+        }
+
+        v.stage == Stage.BUS && v.crashed -> {
+            assertEquals(v.attempt + 1, w.attempt)
+            assertTrue(w.bus.all { it == null })
+            assertEquals(v.turn, w.turn)
+        }
+
+        v.stage == Stage.BUS && v.arrived -> assertEquals(v.rides.size, w.rides.size)
+
+        v.stage == Stage.BUS -> {
+            val g = w.lastGuess!!
+            val seen = v.bus.filterNotNull()
+            val refs = if (before.rules.busMode == BusMode.CLASSIC) listOf(seen.lastOrNull() ?: v.busStart!!) else seen.takeLast(seen.size % 4)
+            assertEquals(judge(g.move, g.card, refs), g.correct)
+            if (before.rules.busMode == BusMode.HARD) assertEquals(seen.size % 4 + 1, g.question)
+            assertEquals(!g.correct, w.crashed)
+            assertEquals(g.correct && seen.size + 1 == before.rules.busLength, w.arrived)
+            if (w.arrived) assertEquals(Ride(v.turn!!, v.attempt), w.rides.last())
         }
     }
 }
 
-/** The game-lab checks (docs/games/bussen/test-scenarios.md), one test per group. */
+private fun matchedSoFar(s: Bussen): Int {
+    // Matched cards left the table; count them from the hands' shortfall after the deal.
+    val v = s.view()
+    return if (v.stage == Stage.DEAL) 0 else 4 * s.roster.size - v.hands.sumOf { it.size }
+}
+
 class BussenRulesTest {
-    @Test fun setupAndBoundaries() = setup()
+    /** docs/games/bussen/game-design.md, "Complete example". */
+    @Test
+    fun documentedExample() {
+        val states = playOut(Bussen.start(pair, Rules(3, Order.EASY, 3, BusMode.CLASSIC), seed = 1))
+        val views = states.map { it.view() }
+        val deal = views.mapNotNull { it.lastGuess }.distinct().take(8)
+        assertEquals(
+            listOf(
+                c(9, Suit.DIAMONDS),
+                c(13, Suit.SPADES),
+                c(2, Suit.SPADES),
+                c(7, Suit.DIAMONDS),
+                c(4, Suit.SPADES),
+                c(5, Suit.CLUBS),
+                c(9, Suit.SPADES),
+                c(10, Suit.HEARTS),
+            ),
+            deal.map { it.card },
+        )
+        assertEquals(listOf(true, true, false, true, true, true, false, false), deal.map { it.correct })
+        val flips = views.mapNotNull { it.lastFlip }.distinct()
+        assertEquals(listOf(7, 8, 9, 5, 6, 12), flips.map { it.card.rank })
+        assertEquals(listOf(3, 2, 2, 1, 1, 1), flips.map { it.value })
+        assertEquals(listOf(Match("b", listOf(c(7, Suit.DIAMONDS)))), flips[0].matches)
+        assertEquals(listOf(Match("a", listOf(c(9, Suit.DIAMONDS), c(9, Suit.SPADES)))), flips[2].matches)
+        val end = views.last()
+        assertEquals(listOf("a", "b"), end.riders)
+        assertEquals(listOf(Ride("a", 1), Ride("b", 1)), end.rides)
+    }
 
-    @Test fun corruptSavesRejected() = corrupt()
+    @Test
+    fun deckScaling() {
+        val r = Rules()
+        assertEquals(10, r.pyramidCards)
+        assertEquals(listOf(1, 1, 1, 2, 3), listOf(2, 8, 9, 13, 30).map { decksFor(it, r) })
+        assertEquals(1, decksFor(10, r)) // 50 cards
+        assertEquals(2, decksFor(11, r)) // 54 cards
+        assertEquals(2, decksFor(10, Rules(pyramidRows = 5))) // 55 cards
+        assertEquals(1, decksFor(11, Rules(pyramidRows = 3))) // 50 cards
+        for (n in listOf(2, 8, 9, 13, 30)) {
+            val v = Bussen.start(players(n), seed = n).view()
+            assertEquals(decksFor(n, r), v.decks)
+            assertEquals(52 * v.decks, v.deckLeft)
+        }
+    }
 
-    @Test fun documentedExamples() = examples()
+    @Test
+    fun everyTableSizePlaysToTheEnd() {
+        for (n in listOf(2, 8, 9, 13, 30)) {
+            for (rules in listOf(Rules(), Rules(5, Order.HARD, 5, BusMode.HARD), Rules(3, Order.EASY, 3, BusMode.CLASSIC))) {
+                val states = playOut(Bussen.start(players(n), rules, seed = n * 31))
+                val end = states.last().view()
+                assertEquals(Stage.RESULTS, end.stage)
+                assertEquals(end.riders, end.rides.map { it.player })
+                assertTrue(end.rides.all { it.tries >= 1 })
+                assertTrue(end.choices.isEmpty())
+                assertTrue(end.pyramid.all { it != null })
+            }
+        }
+    }
 
-    @Test fun recoveryAndDeterminism() = recoverAndReplay()
+    @Test
+    fun theDealAsksFourRoundsInSeatOrder() {
+        var s = Bussen.start(players(3), seed = 5)
+        for (round in 1..4) {
+            for (seat in 0..2) {
+                val v = s.view()
+                assertEquals(Stage.DEAL, v.stage)
+                assertEquals("p$seat", v.turn)
+                assertEquals(round, v.question)
+                assertEquals(choicesFor(round), v.choices)
+                s = s.go(v.choices.first())
+            }
+        }
+        val v = s.view()
+        assertEquals(Stage.PYRAMID, v.stage)
+        assertTrue(v.hands.all { it.size == 4 })
+        assertEquals(listOf(Move.FLIP), v.choices)
+    }
 
-    @Test fun exhaustiveSizesAndSeeds() = allSizesAndSeeds()
+    @Test
+    fun rainbowMeansANewSuitInTheHand() {
+        val hand = listOf(c(2, Suit.SPADES), c(3, Suit.CLUBS), c(4, Suit.SPADES))
+        assertTrue(judge(Move.RAINBOW, c(5, Suit.HEARTS), hand))
+        assertTrue(judge(Move.RAINBOW, c(5, Suit.DIAMONDS), hand))
+        assertFalse(judge(Move.RAINBOW, c(5, Suit.CLUBS), hand))
+        assertTrue(judge(Move.NOT_RAINBOW, c(14, Suit.SPADES), hand))
+        assertFalse(judge(Move.NOT_RAINBOW, c(14, Suit.HEARTS), hand))
+        // Three different suits: only the fourth suit is a rainbow.
+        val three = listOf(c(2, Suit.SPADES), c(3, Suit.CLUBS), c(4, Suit.HEARTS))
+        assertEquals(listOf(Suit.DIAMONDS), Suit.entries.filter { judge(Move.RAINBOW, c(9, it), three) })
+    }
+
+    @Test
+    fun colourAndEqualRanks() {
+        assertTrue(judge(Move.RED, c(2, Suit.HEARTS), emptyList()) && judge(Move.RED, c(2, Suit.DIAMONDS), emptyList()))
+        assertTrue(judge(Move.BLACK, c(2, Suit.CLUBS), emptyList()) && judge(Move.BLACK, c(2, Suit.SPADES), emptyList()))
+        assertFalse(judge(Move.RED, c(2, Suit.SPADES), emptyList()))
+        val seven = listOf(c(7, Suit.CLUBS))
+        assertTrue(judge(Move.HIGHER, c(8, Suit.CLUBS), seven))
+        assertTrue(judge(Move.LOWER, c(6, Suit.CLUBS), seven))
+        assertFalse(judge(Move.HIGHER, c(7, Suit.HEARTS), seven), "equal is not higher")
+        assertFalse(judge(Move.LOWER, c(7, Suit.HEARTS), seven), "equal is not lower")
+        assertTrue(judge(Move.HIGHER, c(14, Suit.HEARTS), listOf(c(13, Suit.CLUBS))), "ace is high")
+        val bounds = listOf(c(4, Suit.CLUBS), c(10, Suit.HEARTS))
+        assertTrue(judge(Move.INSIDE, c(5, Suit.CLUBS), bounds))
+        assertTrue(judge(Move.OUTSIDE, c(11, Suit.CLUBS), bounds))
+        assertTrue(judge(Move.OUTSIDE, c(3, Suit.CLUBS), bounds))
+        for (edge in listOf(4, 10)) {
+            assertFalse(judge(Move.INSIDE, c(edge, Suit.SPADES), bounds), "equal to a bound is not inside")
+            assertFalse(judge(Move.OUTSIDE, c(edge, Suit.SPADES), bounds), "equal to a bound is not outside")
+        }
+        val same = listOf(c(9, Suit.CLUBS), c(9, Suit.HEARTS))
+        assertTrue((2..14).none { judge(Move.INSIDE, c(it, Suit.SPADES), same) })
+        assertEquals((2..14).filter { it != 9 }, (2..14).filter { judge(Move.OUTSIDE, c(it, Suit.SPADES), same) })
+    }
+
+    @Test
+    fun rowValuesCountFromTheBottom() {
+        val r = Rules(pyramidRows = 4)
+        assertEquals(listOf(4, 3, 3, 2, 2, 2, 1, 1, 1, 1), List(10) { r.value(it) })
+        assertEquals(listOf(3, 2, 2, 1, 1, 1), List(6) { Rules(pyramidRows = 3).value(it) })
+        assertEquals(listOf(5, 1), listOf(0, 14).map { Rules(pyramidRows = 5).value(it) })
+    }
+
+    @Test
+    fun easyTurnsTheTopFirstAndHardTheBottom() {
+        assertEquals((0..9).toList(), Rules(order = Order.EASY).flipOrder())
+        assertEquals(listOf(6, 7, 8, 9, 3, 4, 5, 1, 2, 0), Rules(order = Order.HARD).flipOrder())
+        assertEquals(listOf(3, 4, 5, 1, 2, 0), Rules(3, Order.HARD).flipOrder())
+        for (order in Order.entries) {
+            var s = Bussen.start(pair, Rules(order = order), seed = 3)
+            while (s.view().stage == Stage.DEAL) s = s.go(s.view().choices.first())
+            val seen = mutableListOf<Int>()
+            repeat(10) {
+                assertEquals(s.rules.flipOrder()[it], s.view().nextSlot)
+                s = s.go(Move.FLIP)
+                seen += s.view().lastFlip!!.slot
+                assertEquals(seen.size, s.view().pyramid.count { c -> c != null })
+            }
+            assertEquals(Rules(order = order).flipOrder(), seen)
+            assertNull(s.view().nextSlot)
+            assertEquals(listOf(Move.NEXT), s.view().choices)
+        }
+    }
+
+    @Test
+    fun aMatchTakesEveryEqualRankAcrossDecks() {
+        // 13 players use two decks; find a flip that takes two identical cards from one hand.
+        var found = false
+        for (seed in 1..200) {
+            for (s in playOut(Bussen.start(players(13), seed = seed))) {
+                val f = s.view().lastFlip ?: continue
+                if (f.matches.any { m -> m.cards.groupBy { it }.any { it.value.size > 1 } }) found = true
+            }
+            if (found) break
+        }
+        assertTrue(found, "duplicate cards from two decks matched together")
+    }
+
+    @Test
+    fun busRidersMostCardsTiesAndEmptyHands() {
+        var tie = false
+        var nobody = false
+        for (seed in 1..300) {
+            val end = playOut(Bussen.start(pair, Rules(pyramidRows = 5), seed = seed)).last().view()
+            if (end.riders.size > 1) tie = true
+            if (end.riders.isEmpty()) {
+                nobody = true
+                assertTrue(end.hands.all { it.isEmpty() })
+                assertTrue(end.rides.isEmpty())
+            }
+            if (tie && nobody) break
+        }
+        assertTrue(tie, "tied riders ride one after another")
+        assertTrue(nobody, "all hands empty: no bus")
+    }
+
+    @Test
+    fun classicBusStartsOverAndCountsTries() {
+        val rules = Rules(3, Order.EASY, 5, BusMode.CLASSIC)
+        var s = Bussen.start(pair, rules, seed = 11)
+        while (s.view().stage != Stage.BUS) s = s.go(smartMove(s.view()))
+        val v = s.view()
+        assertEquals(1, v.attempt)
+        assertEquals(List(5) { null }, v.bus)
+        assertEquals(listOf(Move.HIGHER, Move.LOWER), v.choices)
+        assertEquals(0, v.question)
+        // A guaranteed miss: guess higher than an ace, or lower than a two, else take the worse odds until a miss.
+        var crashed = s
+        while (!crashed.view().crashed) {
+            val w = crashed.view()
+            val ref = w.bus.filterNotNull().lastOrNull() ?: w.busStart!!
+            crashed = crashed.go(if (ref.rank <= 8) Move.LOWER else Move.HIGHER)
+            if (crashed.view().arrived) error("seed 11 should miss")
+        }
+        assertEquals(listOf(Move.NEXT), crashed.view().choices)
+        assertFalse(crashed.view().lastGuess!!.correct)
+        val again = crashed.go(Move.NEXT).view()
+        assertEquals(2, again.attempt)
+        assertEquals(List(5) { null }, again.bus)
+        assertNull(again.lastGuess)
+        val end = playOut(crashed).last().view()
+        assertTrue(end.rides.first().tries >= 2)
+    }
+
+    @Test
+    fun hardBusAsksTheFourQuestionsInTurn() {
+        val rules = Rules(3, Order.HARD, 5, BusMode.HARD)
+        var asked = mutableListOf<Int>()
+        var crashes = 0
+        var s = Bussen.start(pair, rules, seed = 4)
+        while (s.view().stage != Stage.RESULTS) {
+            val v = s.view()
+            if (v.stage == Stage.BUS && !v.crashed && !v.arrived) {
+                assertNull(v.busStart, "no start card in Hard")
+                asked += v.question
+                assertEquals(choicesFor(v.question), v.choices)
+            }
+            if (v.crashed) {
+                crashes++
+                asked = mutableListOf()
+            }
+            if (v.arrived) {
+                assertEquals(listOf(1, 2, 3, 4, 1), asked)
+                asked = mutableListOf()
+            }
+            s = s.go(smartMove(v))
+        }
+        assertTrue(crashes > 0)
+        assertTrue(s.view().rides.sumOf { it.tries } > s.view().rides.size)
+    }
+
+    @Test
+    fun checkpointsRoundTripAtEveryStep() {
+        for (rules in listOf(Rules(), Rules(3, Order.HARD, 3, BusMode.HARD))) {
+            for (s in playOut(Bussen.start(players(3), rules, seed = -9))) {
+                val restored = Bussen.restore(s.checkpoint())
+                assertEquals(s.view(), restored.view())
+                assertEquals(s.checkpoint(), restored.checkpoint())
+                assertEquals(s.roster, restored.roster)
+                assertEquals(s.rules, restored.rules)
+                if (s.view().stage != Stage.RESULTS) {
+                    val m = smartMove(s.view())
+                    assertEquals(s.go(m).view(), restored.go(m).view())
+                }
+            }
+        }
+    }
+
+    @Test
+    fun oldAndCorruptCheckpointsFail() {
+        val v1 = """{"version":1,"game":"bussen","players":[{"id":"a","name":"Ada","color":""},{"id":"b","name":"Bea","color":""}],""" +
+            """"rules":{"pyramidRows":3,"stops":3,"fourth":"FAMILIAR_SUIT"},"seed":1,"events":[{"actor":"a","move":"OPEN"}]}"""
+        assertFailsWith<IllegalArgumentException> { Bussen.restore(v1) }
+        val base = Bussen.start(pair, Rules(3, Order.HARD, 5, BusMode.HARD), seed = 21).go(Move.RED).checkpoint()
+        fun corrupt(old: String, new: String) {
+            assertTrue(old in base, old)
+            assertFailsWith<IllegalArgumentException> { Bussen.restore(base.replace(old, new)) }
+        }
+        corrupt("\"version\":2", "\"version\":1")
+        corrupt("\"bussen\"", "\"pantomime\"")
+        corrupt("\"moves\":\"a\"", "\"moves\":\"z\"")
+        corrupt("\"moves\":\"a\"", "\"moves\":\"i\"") // FLIP during the deal
+        corrupt("\"pyramidRows\":3", "\"pyramidRows\":6")
+        corrupt("\"busLength\":5", "\"busLength\":2")
+        corrupt("\"HARD\"", "\"EASIER\"")
+        corrupt("\"id\":\"b\"", "\"id\":\"a\"")
+        assertFailsWith<IllegalArgumentException> { Bussen.restore("{") }
+        assertFailsWith<IllegalArgumentException> { Bussen.restore(base.dropLast(1)) }
+        assertFailsWith<IllegalArgumentException> { Bussen.restore(base.replace("}", ",\"extra\":1}")) }
+    }
+
+    @Test
+    fun sameSeedSameGame() {
+        fun game(seed: Int) = playOut(Bussen.start(players(4), seed = seed)).last().checkpoint()
+        assertEquals(game(42), game(42))
+        assertTrue((1..10).map { game(it) }.toSet().size > 1)
+        assertNotEquals(Bussen.start(pair, seed = 1).go(Move.RED).view(), Bussen.start(pair, seed = 2).go(Move.RED).view())
+        for (seed in listOf(Int.MIN_VALUE, -1, 0, Int.MAX_VALUE)) playOut(Bussen.start(pair, seed = seed))
+    }
+
+    @Test
+    fun setupValidationAndDefaults() {
+        assertEquals(Rules(4, Order.EASY, 4, BusMode.CLASSIC), Rules())
+        val s = Bussen.start(pair, seed = 1)
+        assertEquals(Rules(), s.rules)
+        assertEquals(pair, s.roster)
+        for (n in listOf(0, 1)) assertFailsWith<IllegalArgumentException> { Bussen.start(players(n), seed = 0) }
+        for (bad in listOf(Player("a", "Other"), Player(" ", "C"), Player("c", "  "), Player("c", " aDa "), Player("c", "x".repeat(65)))) {
+            assertFailsWith<IllegalArgumentException> { Bussen.start(listOf(pair[0], bad), seed = 0) }
+        }
+        for (r in listOf(Rules(pyramidRows = 2), Rules(pyramidRows = 6), Rules(busLength = 2), Rules(busLength = 6))) {
+            assertFailsWith<IllegalArgumentException> { Bussen.start(pair, r, 1) }
+        }
+        assertEquals("Ada", Bussen.start(listOf(Player("a", "  Ada "), pair[1]), seed = 0).roster.first().name)
+    }
+
+    @Test
+    fun staleAndUnsupportedMovesAreRejected() {
+        val s = Bussen.start(pair, seed = 1)
+        val next = s.go(Move.RED)
+        assertFailsWith<IllegalArgumentException> { next.act(0, Move.RED) }
+        assertFailsWith<IllegalArgumentException> { s.go(Move.FLIP) }
+        assertFailsWith<IllegalArgumentException> { s.go(Move.HIGHER) }
+        assertEquals(Stage.DEAL, s.view().stage) // the old value is untouched
+        assertEquals(0, s.view().revision)
+        val end = playOut(s).last()
+        assertFailsWith<IllegalArgumentException> { end.go(Move.NEXT) }
+    }
 }

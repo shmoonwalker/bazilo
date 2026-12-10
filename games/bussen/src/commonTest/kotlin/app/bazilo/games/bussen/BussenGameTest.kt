@@ -29,11 +29,11 @@ class BussenGameTest {
     private fun setup(n: Int = 3, vararg settings: Pair<String, SettingValue>) =
         GameSetup(List(n) { PartyPlayer("p$it", "Player $it", it) }, settings = BussenGame.settings.defaults() + settings)
 
-    private fun BussenSession.step() = BussenSession(game.act(game.view().revision, smartMove(game.view())))
+    private fun BussenSession.step() = smartMove(game.view()).let { m -> BussenSession(game.act(game.view().revision, m, if (m == Move.PICK) game.target() else null)) }
 
     private fun playOut(start: BussenSession): BussenSession {
         var s = start
-        repeat(20_000) {
+        repeat(100_000) {
             assertFalse(s.secretOnScreen(), "open table: nothing is secret")
             if (s.status() != GameStatus.InProgress) return s
             s = s.step()
@@ -84,7 +84,7 @@ class BussenGameTest {
         val v1 = """{"version":1,"game":"bussen","players":[{"id":"a","name":"Ada"},{"id":"b","name":"Bea"}],""" +
             """"rules":{"pyramidRows":3,"stops":3},"seed":1,"events":[]}"""
         assertFailsWith<IllegalArgumentException> { BussenGame.restore(v1) }
-        assertEquals(2, BussenGame.metadata.stateVersion)
+        assertEquals(3, BussenGame.metadata.stateVersion)
     }
 
     @Test
@@ -123,6 +123,7 @@ class BussenGameTest {
         assertEquals(BussenUi.gameId, m.id)
         val words = (listOf(m.shortDescription, m.fullDescription, m.instructions.objective, m.instructions.winning) + m.instructions.steps + m.instructions.examples)
             .joinToString(" ").lowercase()
-        for (banned in listOf("drink", "sip", "point")) assertFalse(banned in words, "the app never says $banned")
+        val banned = Regex("\\b(drink\\w*|sips?|shots?|beers?|booze|cheers|glass\\w*|bottles?|chug\\w*|down it|points?)\\b")
+        assertEquals(null, banned.find(words)?.value, "nothing refers to drinking or points")
     }
 }

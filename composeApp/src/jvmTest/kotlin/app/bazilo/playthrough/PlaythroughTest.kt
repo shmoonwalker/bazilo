@@ -83,6 +83,7 @@ class PlaythroughTest {
         }
         val seen = playBussen()
         assertTrue("match" in seen, "a pyramid card matched a hand")
+        assertTrue("pick" in seen && "keep" in seen, "a match was played (with a target) and one kept")
         assertTrue("restart" in seen, "the bus had to start over")
         results()
     }
@@ -96,13 +97,14 @@ class PlaythroughTest {
             tap("^Hard: all four questions", then = 300)
         }
         val seen = playBussen(dealHold = 1150)
-        assertTrue("match" in seen)
+        assertTrue("match" in seen && "pick" in seen)
         results()
     }
 
     /**
-     * Plays Bussen by reading the table like a person: the first picture in the deal, Flip, and on the bus the
-     * better odds from the cards in view. Returns what happened ("match", "restart").
+     * Plays Bussen by reading the table like a person: the first picture in the deal, Flip, Play and Keep in turn
+     * (a played card goes to the next chip in turn), and on the bus the better odds from the cards in view.
+     * Returns what happened ("match", "keep", "pick", "restart").
      */
     private fun Playthrough.playBussen(dealHold: Long = 1300): Set<String> {
         val seen = mutableSetOf<String>()
@@ -110,6 +112,7 @@ class PlaythroughTest {
             if (seen.add(name)) key(step)
         }
         var deals = 0
+        var choices = 0
         repeat(1500) {
             if (has("Play again")) return seen
             when {
@@ -127,12 +130,30 @@ class PlaythroughTest {
 
                 has("Next rider") || (has("Finish") && descriptions("Bus card").isNotEmpty()) -> tap("^(Next rider|Finish)$")
 
+                descriptions("pick a player").isNotEmpty() -> {
+                    once("pick", "pyramid-pick-target")
+                    // Chips are the only clickable names; take them in turn so the picker sometimes picks themselves.
+                    val chips = clickableLabels().filter { it.matches(Regex("^[A-Z][a-z]+$")) && it !in setOf("Flip", "Pause", "Keep", "Play") }
+                    tap("^${chips[choices % chips.size]}$", then = 450)
+                    once("pick-banner", "pyramid-pick-banner")
+                    hold(500)
+                }
+
+                has("Keep") -> {
+                    once("match", "pyramid-play-or-keep")
+                    if (choices++ % 3 == 1) {
+                        tap("^Keep$", then = 500)
+                        once("keep", "pyramid-kept")
+                    } else {
+                        tap("^Play$", then = 350)
+                        once("flying", "pyramid-play-flying")
+                        hold(500)
+                    }
+                }
+
                 has("Flip") || has("Finish") -> {
-                    tap("^(Flip|Finish)$", then = 350)
-                    if (descriptions("hands out").isNotEmpty()) once("match", "pyramid-match-flying")
-                    hold(900)
-                    if (descriptions("hands out").isNotEmpty()) once("banner", "pyramid-match-banner")
-                    if (!has("Flip")) once("pyramid-all-turned")
+                    tap("^(Flip|Finish)$", then = 900)
+                    if (!has("Flip") && !has("Keep")) once("pyramid-all-turned")
                 }
 
                 descriptions("Bus card").isNotEmpty() -> {
@@ -144,8 +165,8 @@ class PlaythroughTest {
 
                 else -> {
                     if (deals == 0) key("deal-question")
-                    if (has("Rainbow")) once("rainbow", "deal-rainbow-question")
-                    tapFirst(listOf("^Red$", "^Higher$", "^Inside$", "^Rainbow$").map(::Regex), then = 700) ?: error("No Bussen move:\n" + descriptions(""))
+                    if (descriptions("Hearts").isNotEmpty()) once("suits", "deal-suit-buttons")
+                    tapFirst(listOf("^Red$", "^Higher$", "^Inside$", "^Hearts$").map(::Regex), then = 700) ?: error("No Bussen move:\n" + descriptions(""))
                     if (deals == 0) key("deal-card-lands")
                     hold(dealHold - 700)
                     if (++deals == 3) pauseAndResume()
@@ -170,7 +191,7 @@ class PlaythroughTest {
             has("Red") -> "Red"
             has("Higher") -> if (rank(open.ifEmpty { start }.last()) <= 8) "Higher" else "Lower"
             has("Inside") -> open.takeLast(2).map(::rank).let { if (it.max() - it.min() > 6) "Inside" else "Outside" }
-            else -> if (open.takeLast(3).map { it.substringAfterLast(" ") }.toSet().size <= 2) "Rainbow" else "Not rainbow"
+            else -> "Hearts"
         }
     }
 

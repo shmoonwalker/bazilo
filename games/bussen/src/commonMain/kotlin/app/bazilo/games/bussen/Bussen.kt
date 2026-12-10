@@ -47,12 +47,14 @@ enum class Suit {
     ;
 
     val red: Boolean get() = this == HEARTS || this == DIAMONDS
+    val guess: Move get() = Move.valueOf(name)
 }
 
 /** Rank 2..14, ace high. Equal cards from different decks are equal values. */
 data class Card(val suit: Suit, val rank: Int)
 
-enum class Move { RED, BLACK, HIGHER, LOWER, INSIDE, OUTSIDE, RAINBOW, NOT_RAINBOW, FLIP, NEXT }
+/** Round 4 ("rainbow") is a suit guess: HEARTS..SPADES. PLAY/KEEP answer a pyramid match; PICK names a target. */
+enum class Move { RED, BLACK, HIGHER, LOWER, INSIDE, OUTSIDE, HEARTS, DIAMONDS, CLUBS, SPADES, FLIP, NEXT, PLAY, KEEP, PICK }
 
 enum class Stage { DEAL, PYRAMID, BUS, RESULTS }
 
@@ -61,7 +63,7 @@ fun choicesFor(question: Int): List<Move> = when (question) {
     1 -> listOf(Move.RED, Move.BLACK)
     2 -> listOf(Move.HIGHER, Move.LOWER)
     3 -> listOf(Move.INSIDE, Move.OUTSIDE)
-    else -> listOf(Move.RAINBOW, Move.NOT_RAINBOW)
+    else -> Suit.entries.map { it.guess }
 }
 
 /**
@@ -75,23 +77,24 @@ fun judge(move: Move, card: Card, refs: List<Card>): Boolean = when (move) {
     Move.LOWER -> card.rank < refs.last().rank
     Move.INSIDE -> card.rank > refs.minOf { it.rank } && card.rank < refs.maxOf { it.rank }
     Move.OUTSIDE -> card.rank < refs.minOf { it.rank } || card.rank > refs.maxOf { it.rank }
-    Move.RAINBOW -> refs.none { it.suit == card.suit }
-    Move.NOT_RAINBOW -> refs.any { it.suit == card.suit }
-    Move.FLIP, Move.NEXT -> error("$move is not a guess")
+    Move.HEARTS, Move.DIAMONDS, Move.CLUBS, Move.SPADES -> card.suit.guess == move
+    else -> error("$move is not a guess")
 }
 
 /** A deal or bus guess. [at] is the revision it was made at, so two equal guesses stay distinct. */
 data class Guess(val at: Int, val player: String, val question: Int, val move: Move, val card: Card, val correct: Boolean)
-data class Match(val player: String, val cards: List<Card>)
 
-/** A turned pyramid card; [matches] took every equal rank from every hand. Asks = value × cards. */
+/** [player] played [cards] onto the pyramid and gave [asks] (row value × cards) to [target]. */
+data class Match(val player: String, val cards: List<Card>, val target: String, val asks: Int)
+
+/** A turned pyramid card and the plays made on it so far, in seat order. */
 data class Flip(val at: Int, val slot: Int, val card: Card, val value: Int, val matches: List<Match>)
 data class Ride(val player: String, val tries: Int)
 
 data class View(
     val stage: Stage,
     val revision: Int,
-    /** Deal: whose turn. Bus: the rider. Otherwise null. */
+    /** Deal: whose turn. Pyramid: who chooses Play/Keep or a target. Bus: the rider. Otherwise null. */
     val turn: String?,
     /** The question being asked (deal or Hard bus), 1..4; 0 otherwise. */
     val question: Int,
@@ -105,6 +108,10 @@ data class View(
     val nextSlot: Int?,
     val lastGuess: Guess?,
     val lastFlip: Flip?,
+    /** Pyramid: [turn] played these cards and now picks a target (choices = [Move.PICK]); empty otherwise. */
+    val playing: List<Card>,
+    /** Pyramid: players still to choose on the current flip, after [turn], in seat order. */
+    val waiting: List<String>,
     val riders: List<String>,
     /** Classic bus: the face-up start card. */
     val busStart: Card?,
@@ -125,7 +132,7 @@ data class View(
     val players: List<Player>,
     val rules: Rules,
     val seed: Int,
-    /** One letter per accepted move ('a' + ordinal), oldest first. */
+    /** One char per accepted move, oldest first: 'a' + ordinal, or a PICK as [PICK_BASE] + target seat. */
     val moves: String,
 )
 
@@ -151,7 +158,9 @@ class Bussen private constructor(private val machine: Machine) {
     val roster get() = machine.roster()
     fun view(): View = machine.view()
     fun checkpoint(): String = machine.checkpoint()
-    fun act(revision: Int, move: Move): Bussen = Bussen(machine.fork().apply { act(revision, move) })
+
+    /** [target] is a player ID, required for [Move.PICK] only. */
+    fun act(revision: Int, move: Move, target: String? = null): Bussen = Bussen(machine.fork().apply { act(revision, move, target) })
 
     companion object {
         fun start(players: List<Player>, rules: Rules = Rules(), seed: Int): Bussen = Bussen(Machine.start(players, rules, seed))
@@ -161,7 +170,8 @@ class Bussen private constructor(private val machine: Machine) {
 
 private class Machine private constructor(private val players: List<Player>, val rules: Rules, private val seed: Int) {
     companion object {
-        const val VERSION = 2
+        const val VERSION = 3
+        private const val PICK_BASE = 0x100
 
         // shortcut: a Hard bus has no try limit, so the bound is generous; replay is O(moves) per tap.
         private const val MAX_MOVES = 200_000
@@ -178,7 +188,7 @@ private class Machine private constructor(private val players: List<Player>, val
             val s = Json.decodeFromString<Save>(json)
             require(s.version == VERSION && s.game == "bussen") { "Unsupported Bussen checkpoint." }
             val machine = start(s.players, s.rules, s.seed)
-            for (c in s.moves) machine.act(machine.moves.size, Move.entries.getOrNull(c - 'a') ?: throw IllegalArgumentException("Unknown move."))
+            for (c in s.moves) machine.replay(c)
             return machine
         }
     }
@@ -189,13 +199,15 @@ private class Machine private constructor(private val players: List<Player>, val
     private val hands = List(players.size) { mutableListOf<Card>() }
     private val pyramid = arrayOfNulls<Card>(rules.pyramidCards)
     private val flipOrder = rules.flipOrder()
-    private val moves = mutableListOf<Move>()
+    private val moves = StringBuilder()
     private var stage = Stage.DEAL
     private var seat = 0
     private var question = 1
     private var flipped = 0
     private var lastGuess: Guess? = null
     private var lastFlip: Flip? = null
+    private var waiting = emptyList<Int>()
+    private var playing = emptyList<Card>()
     private var riders = emptyList<Int>()
     private var rider = 0
     private var busDeck = mutableListOf<Card>()
@@ -207,13 +219,23 @@ private class Machine private constructor(private val players: List<Player>, val
     private val rides = mutableListOf<Ride>()
 
     fun roster() = players.toList()
-    fun fork(): Machine = Machine(players, rules, seed).also { next -> for (m in moves) next.act(next.moves.size, m) }
+    fun fork(): Machine = Machine(players, rules, seed).also { next -> for (c in moves) next.replay(c) }
+
+    private fun replay(c: Char) = if (c.code >= PICK_BASE) {
+        act(moves.length, Move.PICK, players.getOrNull(c.code - PICK_BASE)?.id ?: throw IllegalArgumentException("Unknown target."))
+    } else {
+        act(moves.length, Move.entries.getOrNull(c - 'a')?.takeIf { it != Move.PICK } ?: throw IllegalArgumentException("Unknown move."))
+    }
 
     private fun busQuestion() = busCards.size % 4 + 1
     private fun choices(): List<Move> = when (stage) {
         Stage.DEAL -> choicesFor(question)
 
-        Stage.PYRAMID -> listOf(if (flipped < pyramid.size) Move.FLIP else Move.NEXT)
+        Stage.PYRAMID -> when {
+            playing.isNotEmpty() -> listOf(Move.PICK)
+            waiting.isNotEmpty() -> listOf(Move.PLAY, Move.KEEP)
+            else -> listOf(if (flipped < pyramid.size) Move.FLIP else Move.NEXT)
+        }
 
         Stage.BUS -> when {
             crashed || arrived -> listOf(Move.NEXT)
@@ -226,9 +248,10 @@ private class Machine private constructor(private val players: List<Player>, val
 
     fun view() = View(
         stage = stage,
-        revision = moves.size,
+        revision = moves.length,
         turn = when (stage) {
             Stage.DEAL -> players[seat].id
+            Stage.PYRAMID -> waiting.firstOrNull()?.let { players[it].id }
             Stage.BUS -> players[riders[rider]].id
             else -> null
         },
@@ -245,6 +268,8 @@ private class Machine private constructor(private val players: List<Player>, val
         nextSlot = flipOrder.getOrNull(flipped),
         lastGuess = lastGuess,
         lastFlip = lastFlip,
+        playing = playing,
+        waiting = waiting.drop(1).map { players[it].id },
         riders = riders.map { players[it].id },
         busStart = busStart,
         bus = if (stage == Stage.BUS) busCards + List(rules.busLength - busCards.size) { null } else emptyList(),
@@ -254,16 +279,18 @@ private class Machine private constructor(private val players: List<Player>, val
         rides = rides.toList(),
     )
 
-    fun checkpoint(): String = Json.encodeToString(Save(VERSION, "bussen", players, rules, seed, moves.joinToString("") { ('a' + it.ordinal).toString() }))
+    fun checkpoint(): String = Json.encodeToString(Save(VERSION, "bussen", players, rules, seed, moves.toString()))
 
-    fun act(revision: Int, move: Move) {
-        require(revision == moves.size && move in choices()) { "Stale or unsupported action." }
-        require(moves.size < MAX_MOVES) { "This game is too long to save." }
+    fun act(revision: Int, move: Move, target: String? = null) {
+        require(revision == moves.length && move in choices()) { "Stale or unsupported action." }
+        require(moves.length < MAX_MOVES) { "This game is too long to save." }
+        val to = players.indexOfFirst { it.id == target }
+        require((move == Move.PICK) == (to >= 0) && (move == Move.PICK || target == null)) { "A target goes with PICK only." }
         when (stage) {
             Stage.DEAL -> {
                 val card = deck.removeAt(0)
                 val hand = hands[seat]
-                lastGuess = Guess(moves.size, players[seat].id, question, move, card, judge(move, card, hand.take(question - 1)))
+                lastGuess = Guess(moves.length, players[seat].id, question, move, card, judge(move, card, hand.take(question - 1)))
                 hand += card
                 if (++seat == players.size) {
                     seat = 0
@@ -271,7 +298,26 @@ private class Machine private constructor(private val players: List<Player>, val
                 }
             }
 
-            Stage.PYRAMID -> if (move == Move.FLIP) flip() else boardBus()
+            Stage.PYRAMID -> when (move) {
+                Move.FLIP -> flip()
+
+                Move.PLAY -> {
+                    val hand = hands[waiting.first()]
+                    playing = hand.filter { it.rank == lastFlip!!.card.rank }
+                    hand.removeAll { it.rank == lastFlip!!.card.rank }
+                }
+
+                Move.KEEP -> waiting = waiting.drop(1)
+
+                Move.PICK -> {
+                    val f = lastFlip!!
+                    lastFlip = f.copy(matches = f.matches + Match(players[waiting.first()].id, playing, players[to].id, f.value * playing.size))
+                    playing = emptyList()
+                    waiting = waiting.drop(1)
+                }
+
+                else -> boardBus()
+            }
 
             Stage.BUS -> when {
                 crashed -> {
@@ -291,7 +337,7 @@ private class Machine private constructor(private val players: List<Player>, val
                     val refs = if (rules.busMode == BusMode.CLASSIC) listOf(busCards.lastOrNull() ?: busStart!!) else busCards.takeLast(busQuestion() - 1)
                     val q = if (rules.busMode == BusMode.CLASSIC) 2 else busQuestion()
                     val right = judge(move, card, refs)
-                    lastGuess = Guess(moves.size, players[riders[rider]].id, q, move, card, right)
+                    lastGuess = Guess(moves.length, players[riders[rider]].id, q, move, card, right)
                     busCards += card
                     if (!right) {
                         crashed = true
@@ -304,20 +350,17 @@ private class Machine private constructor(private val players: List<Player>, val
 
             Stage.RESULTS -> error("Finished")
         }
-        moves += move
+        moves.append(if (move == Move.PICK) (PICK_BASE + to).toChar() else 'a' + move.ordinal)
     }
 
     private fun flip() {
         val slot = flipOrder[flipped++]
         val card = deck.removeAt(0)
         pyramid[slot] = card
-        val matches = players.indices.mapNotNull { i ->
-            val taken = hands[i].filter { it.rank == card.rank }
-            hands[i].removeAll { it.rank == card.rank }
-            if (taken.isEmpty()) null else Match(players[i].id, taken)
-        }
+        // Each holder of the rank chooses in turn: Play (then pick a target) or Keep.
+        waiting = players.indices.filter { i -> hands[i].any { it.rank == card.rank } }
         lastGuess = null
-        lastFlip = Flip(moves.size, slot, card, rules.value(slot), matches)
+        lastFlip = Flip(moves.length, slot, card, rules.value(slot), emptyList())
     }
 
     private fun boardBus() {

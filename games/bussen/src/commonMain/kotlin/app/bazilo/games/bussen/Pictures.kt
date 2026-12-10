@@ -31,6 +31,8 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import app.bazilo.games.bussen.cards.CardInk
@@ -48,14 +50,19 @@ internal val Move.label: String
         Move.LOWER -> "Lower"
         Move.INSIDE -> "Inside"
         Move.OUTSIDE -> "Outside"
-        Move.RAINBOW -> "Rainbow"
-        Move.NOT_RAINBOW -> "Not rainbow"
+        Move.HEARTS -> "Hearts"
+        Move.DIAMONDS -> "Diamonds"
+        Move.CLUBS -> "Clubs"
+        Move.SPADES -> "Spades"
         Move.FLIP -> "Flip"
         Move.NEXT -> "Next"
+        Move.PLAY -> "Play"
+        Move.KEEP -> "Keep"
+        Move.PICK -> "Pick"
     }
 
-private val rainbow = listOf(Color(0xFFE5484D), Color(0xFFF5A524), Color(0xFF3DB46D), Color(0xFF3E8BE0))
-private val muted = Color(0xFFB9AFC0)
+/** The suit a round-4 guess names, or null. */
+internal val Move.suit: Suit? get() = Suit.entries.firstOrNull { it.guess == this }
 
 /** A picture for a guess on a small paper card, the same in both themes. Decorative: the label speaks. */
 @Composable
@@ -67,7 +74,12 @@ internal fun MovePicture(move: Move, modifier: Modifier = Modifier) = Canvas(mod
 /** The picture of question [question] (1..4), for empty hand slots and Hard bus cards. */
 @Composable
 internal fun QuestionPicture(question: Int, modifier: Modifier = Modifier, tint: Color? = null) = Canvas(modifier) {
-    drawMove(choicesFor(question).first(), tint)
+    if (question != 4) return@Canvas drawMove(choicesFor(question).first(), tint)
+    // Round 4: the four suits side by side.
+    val s = minOf(size.width / 4.4f, size.height)
+    Suit.entries.forEachIndexed { i, suit ->
+        drawSuit(suit, Offset(size.width / 2 + (i - 2) * s * 1.1f, (size.height - s) / 2), s, tint ?: if (suit.red) CardRed else CardInk)
+    }
 }
 
 private fun DrawScope.drawMove(move: Move, tint: Color? = null) {
@@ -106,15 +118,27 @@ private fun DrawScope.drawMove(move: Move, tint: Color? = null) {
             for (x in dots) drawCircle(plum, s * 0.12f, Offset(x, h / 2))
         }
 
-        Move.RAINBOW, Move.NOT_RAINBOW -> {
-            val colours = if (move == Move.RAINBOW && tint == null) rainbow else List(4) { tint ?: muted }
-            val center = Offset(w / 2, h * 0.78f)
-            colours.forEachIndexed { i, c ->
-                val r = s * (0.5f - i * 0.1f)
-                drawArc(c, 180f, 180f, false, Offset(center.x - r, center.y - r), Size(2 * r, 2 * r), style = Stroke(s * 0.09f, cap = StrokeCap.Round))
-            }
-            if (move == Move.NOT_RAINBOW) drawLine(tint ?: CardInk, Offset(w / 2 - s * 0.45f, h * 0.85f), Offset(w / 2 + s * 0.45f, h * 0.15f), stroke * 0.8f, StrokeCap.Round)
+        Move.HEARTS, Move.DIAMONDS, Move.CLUBS, Move.SPADES -> {
+            val suit = move.suit!!
+            drawSuit(suit, Offset(w / 2 - s * 0.42f, h / 2 - s * 0.42f), s * 0.84f, tint ?: if (suit.red) CardRed else CardInk)
         }
+
+        Move.PLAY, Move.KEEP -> {
+            // A card; Play lifts it with an up arrow, Keep holds it with a down arrow.
+            val cw = s * 0.5f
+            val ch = s * 0.7f
+            val left = w / 2 - cw * 0.9f
+            drawRoundRect(tint ?: CardInk, Offset(left, (h - ch) / 2), Size(cw, ch), CornerRadius(cw * 0.16f), style = Stroke(stroke * 0.6f))
+            val x = w / 2 + cw * 0.55f
+            val up = move == Move.PLAY
+            val tip = if (up) h * 0.18f else h * 0.82f
+            val wing = if (up) tip + s * 0.22f else tip - s * 0.22f
+            drawLine(plum, Offset(x, if (up) h * 0.82f else h * 0.18f), Offset(x, tip), stroke, StrokeCap.Round)
+            drawLine(plum, Offset(x - s * 0.2f, wing), Offset(x, tip), stroke, StrokeCap.Round)
+            drawLine(plum, Offset(x + s * 0.2f, wing), Offset(x, tip), stroke, StrokeCap.Round)
+        }
+
+        Move.PICK -> Unit
 
         Move.FLIP, Move.NEXT -> {
             // ↻ for "start over".
@@ -132,9 +156,10 @@ private fun DrawScope.drawMove(move: Move, tint: Color? = null) {
     }
 }
 
-/** A big picture button with a text label: the label is what is spoken and tapped by name. */
+/** A big picture button. The label is what is spoken and tapped by name; suit buttons show only the suit. */
 @Composable
 internal fun GuessButton(move: Move, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val suit = move.suit
     val colors = BaziloTheme.colors
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -151,12 +176,17 @@ internal fun GuessButton(move: Move, onClick: () -> Unit, modifier: Modifier = M
             .background(colors.primaryContainer)
             .border(2.dp, colors.primary.copy(alpha = 0.5f), shape)
             .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+            .then(if (suit != null) Modifier.semantics { contentDescription = move.label } else Modifier)
             .padding(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterVertically),
     ) {
-        MovePicture(move, Modifier.size(width = 72.dp, height = 48.dp))
-        Text(move.label, style = BaziloTheme.typography.label, color = colors.onPrimaryContainer)
+        if (suit != null) {
+            MovePicture(move, Modifier.size(64.dp))
+        } else {
+            MovePicture(move, Modifier.size(width = 72.dp, height = 48.dp))
+            Text(move.label, style = BaziloTheme.typography.label, color = colors.onPrimaryContainer)
+        }
     }
 }
 

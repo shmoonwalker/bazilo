@@ -11,9 +11,12 @@ import kotlin.test.assertTrue
 private fun players(n: Int) = List(n) { Player("p$it", "Seat $it", it) }
 private val pair = listOf(Player("a", "Ada"), Player("b", "Bea"))
 private fun c(rank: Int, suit: Suit) = Card(suit, rank)
-private fun Bussen.go(move: Move): Bussen = act(view().revision, move)
 
-/** A sensible table: first choice in the deal, then the better odds on the bus so every game ends. */
+/** Test target for a PICK: a seat that varies with the revision, the picker included. */
+internal fun Bussen.target(): String = roster[view().revision % roster.size].id
+private fun Bussen.go(move: Move): Bussen = act(view().revision, move, if (move == Move.PICK) target() else null)
+
+/** A sensible table: varied deal and Play/Keep choices, then the better odds on the bus so every game ends. */
 internal fun smartMove(v: View): Move {
     if (v.stage != Stage.BUS || v.choices == listOf(Move.NEXT)) return v.choices[v.revision % v.choices.size]
     val seen = v.bus.filterNotNull()
@@ -21,7 +24,7 @@ internal fun smartMove(v: View): Move {
     return when (v.question) {
         1 -> Move.RED
         3 -> if (refs.maxOf { it.rank } - refs.minOf { it.rank } > 6) Move.INSIDE else Move.OUTSIDE
-        4 -> if (refs.map { it.suit }.toSet().size <= 2) Move.RAINBOW else Move.NOT_RAINBOW
+        4 -> Move.HEARTS
         else -> if (refs.last().rank <= 8) Move.HIGHER else Move.LOWER
     }
 }
@@ -30,11 +33,12 @@ internal fun smartMove(v: View): Move {
 internal fun playOut(start: Bussen, pick: (View) -> Move = ::smartMove): List<Bussen> {
     val states = mutableListOf(start)
     var s = start
-    repeat(20_000) {
+    repeat(100_000) {
         val v = s.view()
         if (v.stage == Stage.RESULTS) return states
-        val next = s.go(pick(v))
-        checkStep(s, next)
+        val move = pick(v)
+        val next = s.go(move)
+        checkStep(s, move, next)
         s = next
         states += s
     }
@@ -42,7 +46,7 @@ internal fun playOut(start: Bussen, pick: (View) -> Move = ::smartMove): List<Bu
 }
 
 /** Independent checks of one transition against the rules. */
-private fun checkStep(before: Bussen, after: Bussen) {
+private fun checkStep(before: Bussen, move: Move, after: Bussen) {
     val v = before.view()
     val w = after.view()
     val total = 52 * v.decks
@@ -57,16 +61,40 @@ private fun checkStep(before: Bussen, after: Bussen) {
             assertEquals(v.hands[seat] + g.card, w.hands[seat])
         }
 
-        v.stage == Stage.PYRAMID && v.choices == listOf(Move.FLIP) -> {
+        move == Move.FLIP -> {
             val f = w.lastFlip!!
             assertEquals(v.nextSlot, f.slot)
             assertEquals(before.rules.value(f.slot), f.value)
-            assertTrue(w.hands.all { hand -> hand.none { it.rank == f.card.rank } }, "a match takes every card of that rank")
-            for ((i, p) in before.roster.withIndex()) {
-                val taken = f.matches.firstOrNull { it.player == p.id }?.cards.orEmpty()
-                assertEquals(v.hands[i].filter { it.rank == f.card.rank }, taken)
-                assertEquals(v.hands[i] - taken.toSet(), w.hands[i])
-            }
+            assertEquals(v.hands, w.hands, "a flip takes nothing by itself")
+            assertTrue(f.matches.isEmpty())
+            val holders = before.roster.filterIndexed { i, _ -> v.hands[i].any { it.rank == f.card.rank } }.map { it.id }
+            assertEquals(holders.firstOrNull(), w.turn, "holders choose in seat order")
+            assertEquals(holders.drop(1), w.waiting)
+            if (holders.isNotEmpty()) assertEquals(listOf(Move.PLAY, Move.KEEP), w.choices)
+        }
+
+        move == Move.PLAY -> {
+            val seat = before.roster.indexOfFirst { it.id == v.turn }
+            val rank = v.lastFlip!!.card.rank
+            assertEquals(v.hands[seat].filter { it.rank == rank }, w.playing, "play puts every card of that rank down")
+            assertEquals(v.hands[seat].filter { it.rank != rank }, w.hands[seat])
+            assertEquals(v.turn, w.turn)
+            assertEquals(listOf(Move.PICK), w.choices)
+        }
+
+        move == Move.KEEP -> {
+            assertEquals(v.hands, w.hands, "kept cards stay in the hand")
+            assertEquals(v.waiting.firstOrNull(), w.turn)
+            assertEquals(v.lastFlip, w.lastFlip)
+        }
+
+        move == Move.PICK -> {
+            val f = v.lastFlip!!
+            val target = before.target()
+            assertEquals(f.matches + Match(v.turn!!, v.playing, target, f.value * v.playing.size), w.lastFlip!!.matches)
+            assertEquals(v.hands, w.hands)
+            assertTrue(w.playing.isEmpty())
+            assertEquals(v.waiting.firstOrNull(), w.turn)
         }
 
         v.stage == Stage.PYRAMID -> {
@@ -125,14 +153,17 @@ class BussenRulesTest {
             deal.map { it.card },
         )
         assertEquals(listOf(true, true, false, true, true, true, false, false), deal.map { it.correct })
-        val flips = views.mapNotNull { it.lastFlip }.distinct()
+        // The last state of each flip, once every holder has chosen.
+        val flips = views.mapNotNull { it.lastFlip }.groupBy { it.slot }.map { it.value.last() }
         assertEquals(listOf(7, 8, 9, 5, 6, 12), flips.map { it.card.rank })
         assertEquals(listOf(3, 2, 2, 1, 1, 1), flips.map { it.value })
-        assertEquals(listOf(Match("b", listOf(c(7, Suit.DIAMONDS)))), flips[0].matches)
-        assertEquals(listOf(Match("a", listOf(c(9, Suit.DIAMONDS), c(9, Suit.SPADES)))), flips[2].matches)
+        assertEquals(emptyList(), flips[0].matches, "Bea keeps her seven")
+        assertEquals(listOf(Match("a", listOf(c(9, Suit.DIAMONDS), c(9, Suit.SPADES)), "b", 4)), flips[2].matches)
+        assertEquals(emptyList(), flips[3].matches, "Bea keeps her five")
         val end = views.last()
-        assertEquals(listOf("a", "b"), end.riders)
-        assertEquals(listOf(Ride("a", 1), Ride("b", 1)), end.rides)
+        assertEquals(listOf(c(13, Suit.SPADES), c(7, Suit.DIAMONDS), c(5, Suit.CLUBS), c(10, Suit.HEARTS)), end.hands[1])
+        assertEquals(listOf("b"), end.riders)
+        assertEquals(listOf(Ride("b", 1)), end.rides)
     }
 
     @Test
@@ -186,16 +217,64 @@ class BussenRulesTest {
     }
 
     @Test
-    fun rainbowMeansANewSuitInTheHand() {
-        val hand = listOf(c(2, Suit.SPADES), c(3, Suit.CLUBS), c(4, Suit.SPADES))
-        assertTrue(judge(Move.RAINBOW, c(5, Suit.HEARTS), hand))
-        assertTrue(judge(Move.RAINBOW, c(5, Suit.DIAMONDS), hand))
-        assertFalse(judge(Move.RAINBOW, c(5, Suit.CLUBS), hand))
-        assertTrue(judge(Move.NOT_RAINBOW, c(14, Suit.SPADES), hand))
-        assertFalse(judge(Move.NOT_RAINBOW, c(14, Suit.HEARTS), hand))
-        // Three different suits: only the fourth suit is a rainbow.
-        val three = listOf(c(2, Suit.SPADES), c(3, Suit.CLUBS), c(4, Suit.HEARTS))
-        assertEquals(listOf(Suit.DIAMONDS), Suit.entries.filter { judge(Move.RAINBOW, c(9, it), three) })
+    fun rainbowIsASuitGuess() {
+        assertEquals(listOf(Move.HEARTS, Move.DIAMONDS, Move.CLUBS, Move.SPADES), choicesFor(4))
+        val hand = listOf(c(2, Suit.HEARTS), c(3, Suit.HEARTS), c(4, Suit.HEARTS))
+        for (suit in Suit.entries) {
+            for (guess in Suit.entries) {
+                // The hand does not matter: right exactly when the suit is the one named.
+                assertEquals(suit == guess, judge(guess.guess, c(9, suit), hand))
+                assertEquals(suit == guess, judge(guess.guess, c(9, suit), emptyList()))
+            }
+        }
+    }
+
+    /** Until every holder has chosen Play or Keep (and a player has picked), the next card cannot turn. */
+    @Test
+    fun matchesAreAChoiceResolvedInSeatOrder() {
+        var checked = 0
+        for (seed in 1..50) {
+            var s = Bussen.start(players(4), seed = seed)
+            while (s.view().stage == Stage.DEAL) s = s.go(s.view().choices.first())
+            while (s.view().stage == Stage.PYRAMID && s.view().choices != listOf(Move.NEXT)) {
+                val v = s.view()
+                if (v.choices == listOf(Move.FLIP)) {
+                    s = s.go(Move.FLIP)
+                    continue
+                }
+                assertFailsWith<IllegalArgumentException> { s.go(Move.FLIP) }
+                if (v.choices == listOf(Move.PICK)) {
+                    assertFailsWith<IllegalArgumentException> { s.act(v.revision, Move.PICK) }
+                    assertFailsWith<IllegalArgumentException> { s.act(v.revision, Move.PICK, "nobody") }
+                    // Any seat may be the target, the player who played included.
+                    val self = s.act(v.revision, Move.PICK, v.turn).view().lastFlip!!.matches.last()
+                    assertEquals(Match(v.turn!!, v.playing, v.turn, v.lastFlip!!.value * v.playing.size), self)
+                    s = s.act(v.revision, Move.PICK, v.turn)
+                    checked++
+                } else {
+                    assertFailsWith<IllegalArgumentException> { s.act(v.revision, Move.PLAY, v.turn) }
+                    s = s.go(if (v.revision % 2 == 0) Move.PLAY else Move.KEEP)
+                }
+            }
+            if (checked > 5) return
+        }
+        error("no plays found")
+    }
+
+    @Test
+    fun keptCardsStayAndCountForTheBus() {
+        var s = Bussen.start(players(3), seed = 8)
+        var kept = 0
+        while (s.view().stage != Stage.BUS && s.view().stage != Stage.RESULTS) {
+            val v = s.view()
+            if (Move.KEEP in v.choices) kept++
+            s = s.go(if (Move.KEEP in v.choices) Move.KEEP else v.choices.first())
+        }
+        assertTrue(kept > 0)
+        val v = s.view()
+        assertTrue(v.pyramid.all { it != null })
+        assertTrue(v.hands.all { it.size == 4 }, "nothing was played")
+        assertEquals(listOf("p0", "p1", "p2"), v.riders)
     }
 
     @Test
@@ -242,6 +321,7 @@ class BussenRulesTest {
             repeat(10) {
                 assertEquals(s.rules.flipOrder()[it], s.view().nextSlot)
                 s = s.go(Move.FLIP)
+                while (s.view().turn != null) s = s.go(s.view().choices.first())
                 seen += s.view().lastFlip!!.slot
                 assertEquals(seen.size, s.view().pyramid.count { c -> c != null })
             }
@@ -270,7 +350,8 @@ class BussenRulesTest {
         var tie = false
         var nobody = false
         for (seed in 1..300) {
-            val end = playOut(Bussen.start(pair, Rules(pyramidRows = 5), seed = seed)).last().view()
+            // Always Play, so a table can run out of cards.
+            val end = playOut(Bussen.start(pair, Rules(pyramidRows = 5), seed = seed)) { if (Move.PLAY in it.choices) Move.PLAY else smartMove(it) }.last().view()
             if (end.riders.size > 1) tie = true
             if (end.riders.isEmpty()) {
                 nobody = true
@@ -365,10 +446,12 @@ class BussenRulesTest {
             assertTrue(old in base, old)
             assertFailsWith<IllegalArgumentException> { Bussen.restore(base.replace(old, new)) }
         }
-        corrupt("\"version\":2", "\"version\":1")
+        corrupt("\"version\":3", "\"version\":2")
         corrupt("\"bussen\"", "\"pantomime\"")
         corrupt("\"moves\":\"a\"", "\"moves\":\"z\"")
-        corrupt("\"moves\":\"a\"", "\"moves\":\"i\"") // FLIP during the deal
+        corrupt("\"moves\":\"a\"", "\"moves\":\"k\"") // FLIP during the deal
+        corrupt("\"moves\":\"a\"", "\"moves\":\"o\"") // PICK is never a letter
+        corrupt("\"moves\":\"a\"", "\"moves\":\"\u0100\"") // a target during the deal
         corrupt("\"pyramidRows\":3", "\"pyramidRows\":6")
         corrupt("\"busLength\":5", "\"busLength\":2")
         corrupt("\"HARD\"", "\"EASIER\"")

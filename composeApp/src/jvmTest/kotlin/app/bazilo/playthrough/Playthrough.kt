@@ -101,6 +101,9 @@ class Playthrough(private val flow: String, private val ui: SkikoComposeUiTest) 
         .fetchSemanticsNodes().flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
         .filter { text in it }
 
+    /** Labels of the enabled clickables on screen, in layout order. */
+    fun clickableLabels(): List<String> = ui.onAllNodes(hasClickAction()).fetchSemanticsNodes().filter { it.enabled }.map { it.label }
+
     /** Taps the first enabled clickable whose text or description matches [label], like a person reading the screen. */
     fun tap(label: String, then: Long = 900) {
         check(tapFirst(listOf(Regex(label)), then) != null) { "Nothing to tap matching \"$label\" in $flow:\n${tree()}" }

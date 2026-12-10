@@ -26,8 +26,8 @@ object BussenGame : GameDefinition {
         name = "Bussen",
         shortDescription = "Guess four cards, turn the pyramid, and ride the bus until you get it right.",
         fullDescription = "An open card table: the phone lies in the middle and every hand is face-up. " +
-            "Guess red or black, higher or lower, inside or outside and rainbow. Pyramid cards take every " +
-            "matching card from the hands, and whoever holds the most cards at the end rides the bus. " +
+            "Guess red or black, higher or lower, inside or outside and the suit. When a pyramid card matches, " +
+            "play it and pick someone, or keep it; whoever holds the most cards at the end rides the bus. " +
             "What a match means is up to your group.",
         categories = setOf(Category.CARDS),
         tags = setOf("cards", "open table", "pyramid", "bus", "shared screen"),
@@ -42,21 +42,22 @@ object BussenGame : GameDefinition {
             steps = listOf(
                 "Put the phone in the middle. Every hand stays face-up; only the deck, the pyramid and the bus are hidden.",
                 "Deal: four rounds around the table. Red or black; higher or lower than card 1; inside or outside cards 1 and 2; " +
-                    "rainbow (a suit not in your hand yet) or not. An equal rank is wrong.",
-                "Pyramid: tap to turn the next card. Every card of that rank leaves every hand. The dots show how many asks " +
-                    "each matching player hands out: the row value (bottom row = 1) times their cards.",
+                    "rainbow: name the suit. An equal rank is wrong.",
+                "Pyramid: tap to turn the next card. Everyone holding that rank, in seat order, plays it or keeps it. " +
+                    "Play: pick any player; the dots show how many asks they get: the row value (bottom row = 1) times your cards. " +
+                    "Kept cards stay and count for the bus.",
                 "Bus: whoever holds the most cards rides, ties one after another. One wrong guess reshuffles the bus and the " +
                     "rider starts over.",
             ),
             examples = listOf(
-                "Ada holds two nines. A nine turns up in the second row from the bottom: both nines jump to it and Ada hands out 4 asks.",
+                "Ada holds two nines. A nine turns up in the second row from the bottom: Ada plays both, picks Bea, and Bea gets 4 asks.",
                 "Classic bus, start card 5: higher gives a jack (right), lower a 3 (right), higher another 3: equal is wrong, so the bus is reshuffled for try 2.",
             ),
             winning = "Nobody wins. The end shows who rode the bus and how many tries it took.",
         ),
         contentRating = ContentRating.EVERYONE,
         culturalOrigin = "Dutch-inspired",
-        stateVersion = 2,
+        stateVersion = 3,
     )
 
     override val settings = listOf(

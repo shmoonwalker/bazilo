@@ -1,11 +1,10 @@
 package app.bazilo.core
 
 import app.bazilo.games.twinspot.Config
-import app.bazilo.games.twinspot.Pace
 import app.bazilo.games.twinspot.Mode
-import app.bazilo.games.twinspot.TwinSpot
-import app.bazilo.games.twinspot.Team as SpotTeam
+import app.bazilo.games.twinspot.Pace
 import app.bazilo.games.twinspot.Phase
+import app.bazilo.games.twinspot.TwinSpot
 import kotlinx.coroutines.test.runTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -13,6 +12,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertTrue
 import app.bazilo.games.twinspot.Player as TwinSpotPlayer
+import app.bazilo.games.twinspot.Team as SpotTeam
 
 /** Proves the Twin Spot game-lab prototype fits the six-handle plug (issue #70). */
 private object TwinSpotDefinition : GameDefinition {

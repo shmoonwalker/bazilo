@@ -75,30 +75,124 @@ class PlaythroughTest {
         results()
     }
 
-    @Test fun bussen() = playthrough("bussen") {
+    /** Bussen v2: deal, pyramid with a match, a bus ride that has to start over, the end. */
+    @Test fun bussen() = playthrough("bussen", seed = 6) {
         openGame("Bussen")
-        setUp(listOf("Ada", "Bea")) {
-            tap("Decrease Pyramid height", then = 300)
-            repeat(2) { tap("Decrease Bus stops", then = 300) }
+        setUp(listOf("Ada", "Bea", "Cy")) {
+            tap("Decrease Bus length", then = 300)
         }
-        playUntilResults(
-            listOf(
-                "^I'm .*: ready",
-                "^I'm ",
-                "^Table ready",
-                "^Flip next card",
-                "^(Red|Higher|Inside|Familiar suit)\\b",
-                "^Continue",
-            ).map(::Regex),
-            onMove = keyFirst(
-                "^I'm Ada: ready" to "deal-question",
-                "^Red" to "deal-feedback",
-                "^Higher" to "higher-lower-feedback",
-                "^Inside" to "inside-outside-feedback",
-                "^Flip next card" to "pyramid-flip",
-            ) then { n, _ -> if (n == 2) pauseAndResume() },
-        )
+        val seen = playBussen()
+        assertTrue("match" in seen, "a pyramid card matched a hand")
+        assertTrue("pick" in seen && "keep" in seen, "a match was played (with a target) and one kept")
+        assertTrue("restart" in seen, "the bus had to start over")
         results()
+    }
+
+    /** Bussen v2 at a big table in the dark theme: 12 players (two decks), 5 rows, Hard order, Hard bus. */
+    @Test fun bussenTwelveHard() = playthrough("bussen-12-hard", seed = 3, theme = ThemeMode.DARK) {
+        openGame("Bussen")
+        setUp(List(12) { listOf("Ada", "Bea", "Cy", "Dan", "Eve", "Fay", "Gus", "Hal", "Ivy", "Jo", "Kai", "Lou")[it] }) {
+            tap("Increase Pyramid rows", then = 300)
+            tap("^Hard: bottom first", then = 300)
+            tap("^Hard: all four questions", then = 300)
+        }
+        val seen = playBussen(dealHold = 1150)
+        assertTrue("match" in seen && "pick" in seen)
+        results()
+    }
+
+    /**
+     * Plays Bussen by reading the table like a person: the first picture in the deal, Flip, Play and Keep in turn
+     * (a played card goes to the next chip in turn), and on the bus the better odds from the cards in view.
+     * Returns what happened ("match", "keep", "pick", "restart").
+     */
+    private fun Playthrough.playBussen(dealHold: Long = 1300): Set<String> {
+        val seen = mutableSetOf<String>()
+        fun once(name: String, step: String = name) {
+            if (seen.add(name)) key(step)
+        }
+        var deals = 0
+        var choices = 0
+        repeat(1500) {
+            if (has("Play again")) return seen
+            when {
+                tapFirst(listOf(Regex("^To the bus$")), then = 0) != null -> {
+                    once("pyramid-done")
+                    hold(900)
+                    once("bus", "bus-start")
+                }
+
+                has("Start over") -> {
+                    once("restart", "bus-wrong-shake")
+                    tap("^Start over$", then = 700)
+                    once("bus-reshuffled")
+                }
+
+                has("Next rider") || (has("Finish") && descriptions("Bus card").isNotEmpty()) -> tap("^(Next rider|Finish)$")
+
+                descriptions("pick a player").isNotEmpty() -> {
+                    once("pick", "pyramid-pick-target")
+                    // Chips are the only clickable names; take them in turn so the picker sometimes picks themselves.
+                    val chips = clickableLabels().filter { it.matches(Regex("^[A-Z][a-z]+$")) && it !in setOf("Flip", "Pause", "Keep", "Play") }
+                    tap("^${chips[choices % chips.size]}$", then = 450)
+                    once("pick-banner", "pyramid-pick-banner")
+                    hold(500)
+                }
+
+                has("Keep") -> {
+                    once("match", "pyramid-play-or-keep")
+                    if (choices++ % 3 == 1) {
+                        tap("^Keep$", then = 500)
+                        once("keep", "pyramid-kept")
+                    } else {
+                        tap("^Play$", then = 350)
+                        once("flying", "pyramid-play-flying")
+                        hold(500)
+                    }
+                }
+
+                has("Flip") || has("Finish") -> {
+                    tap("^(Flip|Finish)$", then = 900)
+                    if (!has("Flip") && !has("Keep")) once("pyramid-all-turned")
+                }
+
+                descriptions("Bus card").isNotEmpty() -> {
+                    once("bus-question")
+                    tap("^${busGuess()}$", then = 450)
+                    if (has("Next rider") || has("Finish")) once("arrived", "bus-arrived-confetti")
+                    hold(450)
+                }
+
+                else -> {
+                    if (deals == 0) key("deal-question")
+                    if (descriptions("Hearts").isNotEmpty()) once("suits", "deal-suit-buttons")
+                    tapFirst(listOf("^Red$", "^Higher$", "^Inside$", "^Hearts$").map(::Regex), then = 700) ?: error("No Bussen move:\n" + descriptions(""))
+                    if (deals == 0) key("deal-card-lands")
+                    hold(dealHold - 700)
+                    if (++deals == 3) pauseAndResume()
+                }
+            }
+        }
+        error("Bussen did not finish")
+    }
+
+    /** The better guess from the bus cards on screen ("Start card: 8 of hearts", "Bus card 2: face down"). */
+    private fun Playthrough.busGuess(): String {
+        fun rank(d: String) = when (val r = d.substringAfter(": ").substringBefore(" of")) {
+            "Jack" -> 11
+            "Queen" -> 12
+            "King" -> 13
+            "Ace" -> 14
+            else -> r.toInt()
+        }
+        val open = descriptions("Bus card").filter { "face down" !in it }
+        val start = descriptions("Start card")
+        return when {
+            has("Red") -> "Red"
+            has("Higher") -> if (rank(open.ifEmpty { start }.last()) <= 8) "Higher" else "Lower"
+            has("Inside") -> open.takeLast(2).map(::rank).let { if (it.max() - it.min() > 6) "Inside" else "Outside" }
+            else -> "Hearts"
+        }
     }
 
     /** Home → Explore → Party → details → setup → play → pause → resume → results → Settings. */

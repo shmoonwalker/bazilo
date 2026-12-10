@@ -9,6 +9,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.SkikoComposeUiTest
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onRoot
@@ -94,6 +95,14 @@ class Playthrough(private val flow: String, private val ui: SkikoComposeUiTest) 
     }
 
     fun has(text: String) = ui.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty()
+
+    /** Content descriptions on screen containing [text], in layout order (e.g. the cards a person can see). */
+    fun descriptions(text: String): List<String> = ui.onAllNodes(hasContentDescription(text, substring = true), useUnmergedTree = true)
+        .fetchSemanticsNodes().flatMap { it.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty() }
+        .filter { text in it }
+
+    /** Labels of the enabled clickables on screen, in layout order. */
+    fun clickableLabels(): List<String> = ui.onAllNodes(hasClickAction()).fetchSemanticsNodes().filter { it.enabled }.map { it.label }
 
     /** Taps the first enabled clickable whose text or description matches [label], like a person reading the screen. */
     fun tap(label: String, then: Long = 900) {

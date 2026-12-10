@@ -1,20 +1,22 @@
-# Bussen — predict, match, ride
+# Bussen — an open card table (v2)
 
-Read the gap between your first two cards. Is the next card more likely to land between them or outside? First you earn points by reading the deck; then the table watches as a pyramid of cards turns the standings upside down. The bus is a short personal encore, not a punishment.
+The phone lies in the middle of the table like a real deck. Everyone sees every hand. Guess four cards, watch the pyramid turn and play your matching cards or keep them, and whoever is left holding the most cards rides the bus until they get it right. When you play a card you pick someone, and what you ask of them is up to the group, out loud: the app shows neutral dots only, never points, and nobody wins or loses.
+
+v2 replaced the v1 points game (#54) in #101. v1 checkpoints cannot be resumed; the host offers to discard them.
 
 ## Catalogue and setup
-- Candidate ID `bussen`; Cards; tags: predictions, probability, luck, turn-based, pass-and-play. Individual competition on one shared phone, offline, family-friendly. No money, alcohol, external prompts, generated content, accounts, equipment or timer.
-- 2–8 players; recommended 3–6. Allow about 5–15 minutes (estimate, not measured). A single standard deck covers eight four-card hands plus the largest pyramid (47 of 52 cards). Teams are unsupported: each player must have their own reference cards and all get the same four predictions.
-- Difficulty: easy to learn; familiar/new suit is the beginner rule. Exact suit is the harder alternative, not a separate deck or points multiplier. A new deal, the accumulating evidence in each hand and the progressively more valuable pyramid rows vary each session.
-- Snapshot roster order, local IDs, distinct display names and optional color identifiers at start. Offer localized “Player 1” etc. if people prefer no personal names; identify turns by name and seat, never color alone. Validate before starting; do not silently drop extra seats.
+- ID `bussen`; Cards; tags: cards, open table, pyramid, bus, shared screen. One shared phone, offline, family-friendly. No accounts, timer, money or alcohol in the app.
+- **Players: no rule limit.** The engine needs at least 2 players and adds decks automatically (below). The game plug offers 2–30 because the layout is designed and recorded up to about 30 (smaller hands, scrolling table). Recommended 3–8. Allow about 10–25 minutes (estimate, not measured). Individual seats only, no teams.
+- Distinct display names (trimmed, case-insensitive), at most 64 characters each. Avatars use the Party colour plus the initial, always next to the name.
 
-| Setup control | Default | Other legal values and effect |
+| Setup control | Default | Other values and effect |
 |---|---|---|
-| Pyramid height | 3 rows (6 flips) | 2–5 rows. Base width equals height, each subsequent row one shorter. A taller pyramid creates more opportunities and bigger late awards. |
-| Bus length per rider | 3 stops | 1–5. This changes encore length, not standings. |
-| Fourth question | Familiar or new suit | Exact suit: pick hearts, diamonds, clubs or spades. |
+| Pyramid rows | 4 (10 cards) | 3 (6 cards) or 5 (15 cards). |
+| Pyramid order | Easy: top first | Hard: bottom row first. |
+| Bus length | 4 cards | 3 or 5. |
+| Bus | Classic: higher or lower | Hard: the four deal questions in turn. |
 
-Reset rules to these defaults without replacing the roster. Show selections and player count before Start. No mid-session rule, seat or score editing.
+Setup resets to these defaults without touching the roster. No rule, seat or hand editing during a game.
 
 ## Where the rules come from
 Two published accounts describe related, not identical, games:
@@ -22,33 +24,49 @@ Two published accounts describe related, not identical, games:
 - [Online Bussen’s Dutch rules and variants](https://onlinebussen.nl/spelregels) describe the four-question deal, familiar/new suit, equal ranks missing, a five-row pyramid, and higher/lower bus. Its digital game offers extra equal-rank and missing-suit guesses and uses separate phones.
 - [Laura Reilly, *Thrillist*, updated September 3, 2024](https://www.thrillist.com/culture/ride-the-bus-drinking-game) describes an English-language Ride the Bus variant: equal boundary cards are redrawn, the fourth question names an exact suit, pyramid matches may be held back, and the final bus reveals penalty cards rather than taking higher/lower guesses.
 
-These are evidence of play conventions, not proof of an inventor, date of origin or a governing ruleset. We describe the game as Dutch-inspired. Bazilo’s **own** design gives positive prediction and match points, automatically settles all matches without targeting another person, sends all tied riders on bounded individual routes and separates the bus record from competitive points. There is no eliminate-and-wait or restart-until-success loop. No source text, graphics, interface, code or content pack is required at runtime; draw standard ranks and localized suit labels with original assets.
+These are evidence of play conventions, not proof of an inventor, date of origin or a governing ruleset. We describe the game as Dutch-inspired. v2 follows the table game more closely than v1: open hands, a bus that starts over until the rider gets through, and the group deciding out loud what a match means. Bazilo’s own choices: the app never names a penalty (asks are neutral dots), every holder of a matching rank chooses to play or keep, and there is no winner. The fourth question is called “rainbow” at the table but is a suit guess, as in the English-language variant. No source text, graphics, interface, code or content pack is used; card faces are drawn in code.
+
+## Cards and decks
+- Standard 52-card decks, no jokers. Rank order 2 through 10, jack, queen, king, ace (ace high). Hearts and diamonds are red, clubs and spades black.
+- **Decks = ceil((4 × players + pyramid cards) / 52).** Examples with the default 4 rows (10 pyramid cards): 2–10 players 1 deck, 11–23 players 2 decks, 24–36 players 3 decks. All decks are shuffled together; duplicate cards (two queens of hearts) are normal.
+- The bus uses its own freshly shuffled single deck, reshuffled for every attempt.
 
 ## How to play
-1. **Predict.** Shuffle 52 distinct cards, no jokers. Seats take turns in setup order once per question, then return to seat one for the next question. Pass to the named player before opening their prompt. A choice immediately locks and reveals one card, even on a miss. Correct earns 1 point, wrong earns 0; keep all four cards.
-   - Red (hearts/diamonds) or black (clubs/spades)?
-   - Higher or lower in rank than your first card? Rank order is 2 through 10, jack, queen, king, ace. Equal misses both.
-   - Strictly inside the interval between your first two ranks, or strictly outside? Equal to either endpoint misses both. With adjacent ranks there is no winning inside card; with equal references, outside wins on any different rank.
-   - Does the fourth card share a suit with **any** of your first three, or is it new to you? In Exact Suit mode choose one of the four suits instead.
-2. **Turn the pyramid.** Put the phone where everyone can see it. Use successive cards from the same deck. Flip each tile left to right, bottom row first. Automatically remove **every** matching rank from **every** hand, ignoring suit. Award row number per card (base = 1). Two held nines matched in row two earn 4; they cannot score again. Show who scored and how many, even if nobody matched. No holding back, bluffing, stealing or choosing a target.
-3. **Ride.** Those with the largest nonzero number of cards left each take a ride in seat order. If all hands cleared, skip straight to results. Each rider gets a separately reshuffled standard deck and an initial reference card. Predict higher/lower for exactly the selected number of stops. Equal misses. The newly revealed card becomes the reference even after a miss. Never reset, eliminate or extend the route. Record correct stops out of the selected number as a personal challenge; only riders had this opportunity, so it cannot change the competitive result.
-4. **Results.** Most prediction + pyramid points wins; show every shared winner, including a zero-point tie. There is no tie-breaking draw or “loser” penalty. Give each seat its two point subtotals, total and remaining card count; show bus hits/stops only for riders, otherwise “did not ride.” Play again opens setup with the same roster/settings and a new seed on confirmed start; Another game goes to Explore; Home ends the flow.
+1. **Deal (4 rounds around the table).** In seat order every player answers one question per round; the answer turns the next card from the deck face-up into their hand. Right shows a green glow, wrong a red shake. Nothing else happens either way; everyone keeps all four cards face-up.
+   1. **Red or black?**
+   2. **Higher or lower** than your first card?
+   3. **Inside or outside** your first two cards?
+   4. **Rainbow: which suit?** Four big suit buttons (hearts, diamonds, clubs, spades). Right when the new card has the suit you named; the cards already in your hand do not matter.
+   - **Equal rank is wrong** on questions 2 and 3 (v1 rule, kept): a card equal to card 1 is neither higher nor lower; a card equal to either bound is neither inside nor outside. With two equal first cards, inside cannot win and outside wins on any other rank.
+2. **Pyramid.** The next cards from the deck lie face-down in a pyramid: the bottom row has as many cards as the pyramid has rows, each row above one fewer, one card on top.
+   - **Row value = the row number counted from the bottom; the bottom row is 1.** In a 4-row pyramid the bottom row (4 cards) is worth 1 and the single top card 4. Each row shows its value as dots.
+   - **Order:** Easy turns the top card first, then each row below it, left to right. Hard turns the bottom row first, left to right, then upwards.
+   - Tap flips the next card. No match: the card simply stays open. Otherwise every player holding that rank (any suit, any deck) chooses in seat order, one at a time:
+     - **Keep:** the cards stay in the hand. They can match a later pyramid card, and they count toward the bus.
+     - **Play:** every card of that rank in the hand jumps onto the pyramid card. The player then picks a **target**: any player, themselves included, from a row of player chips. A banner shows who picked whom with dots: **row value × played cards** = how many “asks” the target gets. What an ask is, is up to the group.
+   - The next card cannot turn until every holder has chosen (and every player who played has picked).
+3. **Bus.** When the pyramid is done, the player(s) with the most cards left ride, one after another, ties in seat order. If every hand is empty, nobody rides.
+   - **Classic:** a face-up start card and a row of bus-length face-down cards. For each card guess higher or lower than the card before it (equal is wrong). Wrong: the card shakes, the bus is reshuffled and the rider starts over; the try counter goes up. All cards right: the ride is done (short celebration).
+   - **Hard:** a row of bus-length face-down cards and no start card. The cards ask the four deal questions in turn: card 1 red/black, card 2 higher/lower than card 1, card 3 inside/outside cards 1–2, card 4 names the suit, card 5 starts again with red/black. Any wrong answer starts the bus over.
+   - There is no easier mode and no limit on tries.
+4. **End.** Who rode the bus and how many tries each needed, or “nobody rode the bus”. No scores and no winner. Play again opens setup with the same players and a new deal; Another game and Home leave.
 
-## Complete two-seat example
-Ada then Bea; two rows, one stop, familiar/new suit (seed `1` in the lab).
+## Complete example
+Seed `1`, Ada and Bea, 3 rows, Easy order, Classic bus of 3, pinned by `BussenRulesTest.documentedExample`:
 
-| Question | Ada | Bea |
+| Round | Ada | Bea |
 |---|---|---|
-| Color | Red → 9♦, +1 | Black → K♠, +1 |
-| Relative rank | Lower → 2♠, +1 | Lower → 7♦, +1 |
-| Interval | Inside 2–9 → 4♠, +1 | Outside 7–K → 5♣, +1 |
-| Suit | Seen → 9♠, +1 | New → 10♥, +1 |
+| Red/black | Red → 9♦ ✓ | Black → K♠ ✓ |
+| Higher/lower | Higher → 2♠ ✗ | Lower → 7♦ ✓ |
+| Inside/outside | Inside 2–9 → 4♠ ✓ | Outside 7–K → 5♣ ✓ |
+| Rainbow (suit) | Clubs → 9♠ ✗ | Spades → 10♥ ✗ |
 
-Both have 4 points. Base tile **7♥** removes Bea’s 7♦ (+1); **8♣** finds no match. Apex **9♥** removes Ada’s 9♦ and 9♠ (+2 each). Ada has two cards left and Bea has three, so Bea rides. Her reference is 8♥; “higher” reveals 9♠. Results: Ada 4+4 = **8**, Bea 4+1 = **5**, with a separate **1/1** bus record. The bus uses a fresh deck, so seeing a previously dealt card there is legal.
+The pyramid turns top first. **7♥** (top, value 3) matches Bea’s 7♦: Bea keeps it. **8♣** (value 2) stays open. **9♥** (value 2) matches both of Ada’s nines: Ada plays them and picks Bea, so Bea gets 2 cards × 2 = 4 asks. In the bottom row (value 1) **5♠** matches Bea’s 5♣: Bea keeps it; **6♥** and **Q♥** stay open. Ada holds 2 cards (2♠ 4♠), Bea 4 (K♠ 7♦ 5♣ 10♥), so Bea rides alone: start 8♥, higher 9♠, lower 6♣, higher K♥: through on try 1. The end screen lists Bea with 1 try.
 
-## One-device presentation and accessibility
-Use a named pass screen, explicit “I’m ready,” one labeled button per prediction, static feedback and a separate Continue. Show a player only their own previously dealt reference cards; never display the next card or another hand. The pyramid reveals only the current tile and per-seat awards, not remaining cards. The bus reference is shown only after its handoff. No timed input; give everyone time to read, discuss or ask someone to tap on their behalf. Do not speak private cards automatically while handing over the phone.
+## Shared-screen presentation and accessibility
+- Minimal text: cards, icons, colours and names. Questions are picture buttons with a short text label (red/black suit pairs, ↑/↓ arrows, in/out brackets); the suit guess is four big drawn suits without text (each still has a spoken label). Play/Keep are picture buttons; targets are player chips (avatar and name).
+- Every card has a spoken description (“Queen of hearts”); face-down cards say so. The suit is a drawn shape and colour is never the only signal (suit shape, rank and label always present). Buttons are at least 48 dp. Both themes; card faces stay white in dark mode like real cards.
+- Motion: cards slide from the deck and flip (3D), right answers glow green, wrong answers shake, played cards fly to the pyramid card, and a short confetti burst ends a ride. With reduced motion every change is instant and the result is still shown (✓/✗ badge, banner, try counter).
+- No timer, no hidden information besides the deck, the face-down pyramid and the face-down bus, so there are no pass-the-phone or “I’m ready” gates and nothing to cover when the app is backgrounded.
 
-Pair symbols with spoken/text names (“Queen of diamonds, red”), write out both bounds for Inside/Outside, and announce correctness, awards and next actor as text. Use semantic buttons, predictable focus order, large touch targets, dynamic text reflow, strong contrast and optional static transitions. Do not require color recognition, dragging, rapid tapping, audio or vibration. Theme, reduced motion and muted effects do not change game logic. Localize UI strings and labels (including face ranks), not suit/choice storage keys.
-
-See [state and shell integration](state-machine.md) for interruption, resume, results delivery and restart; see [test scenarios](test-scenarios.md) for boundary fixtures and device checks.
+See [state machine](state-machine.md) and [test scenarios](test-scenarios.md).

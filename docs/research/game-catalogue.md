@@ -21,7 +21,7 @@ Categories: Cards; Acting & Guessing; Bluff & Deduction; Speed & Reaction; Dice 
 ## Games
 | Game | Categories | Concept | Status |
 |---|---|---|---|
-| Bussen | Cards | Dutch-inspired card predictions and pyramid scoring; points instead of drinking | Integrated (#54), [design](../games/bussen/game-design.md) |
+| Bussen | Cards | Dutch-inspired open card table: four guesses, a pyramid and a bus; no drinks, points or winner in the app | Integrated (#54), v2 (#101), [design](../games/bussen/game-design.md) |
 | Pantomime | Acting & Guessing, Social & Creative | Act out private scenes for a guesser or team | Integrated (#53), [design](../games/pantomime/game-design.md) |
 | Outsider | Bluff & Deduction, Trivia & Words | Secret-word imposter with clues and a private vote | Integrated (#51), [design](../games/outsider/game-design.md) |
 | Time Bomb | Speed & Reaction, Trivia & Words | Hidden fuse; answer a prompt and pass the phone | Integrated (#52), [design](../games/time-bomb/game-design.md) |

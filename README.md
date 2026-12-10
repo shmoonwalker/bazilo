@@ -27,6 +27,15 @@ A shared-device game catalogue with a few games in each category, discovery, con
 ## Technical direction
 Kotlin Multiplatform and Compose Multiplatform; local persistence; modular game logic; GitHub Actions for builds and testing. No backend for V1.
 
+## See the app without a phone
+The shared modules also build for the desktop JVM, for testing only (nothing desktop-specific ships). Scripted play-throughs tap through every game the way a person would, with fixed seeds and the test clock:
+
+```sh
+./gradlew :composeApp:recordPlaythroughs
+```
+
+This writes `composeApp/build/recordings/<flow>/frame-*.png` (one frame per 50 ms), named key steps in `<flow>/keyframes/`, and `<flow>.mp4` plus a small `<flow>.gif` when `ffmpeg` is installed. Flows: `outsider`, `time-bomb`, `pantomime`, `bussen`, `shell-tour` and `shell-tour-dark`. `./gradlew :composeApp:jvmTest` plays the same scripts without recording. `./gradlew :composeApp:run` opens the app in a phone-sized window with fresh data. In CI, the `playthroughs` job runs only when started by hand (Actions, CI, Run workflow) and uploads the `playthroughs` artifact.
+
 ## Status
 M04 technical foundation: the Kotlin/Compose Multiplatform app builds for Android and iOS with CI and shows one placeholder screen. Four candidate games exist as tested rule prototypes in `game-lab/`. Next: design system, core contracts, persistence and the app shell. English only; free with ads.
 

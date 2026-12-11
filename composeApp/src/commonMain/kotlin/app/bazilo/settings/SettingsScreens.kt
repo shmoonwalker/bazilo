@@ -40,13 +40,11 @@ import kotlinx.coroutines.launch
 @Composable
 fun SettingsScreen(
     app: AppContainer,
-    onPrivacy: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val preferences by app.preferences.data.collectAsState(initial = Preferences())
     val view = preferences.toSettingsViewState()
-    val privacyOptionsRequired by app.ads.service.privacyOptionsRequired.collectAsState()
     val scope = rememberCoroutineScope()
     var pendingConfirm by remember { mutableStateOf<SettingsConfirmAction?>(null) }
 
@@ -107,22 +105,6 @@ fun SettingsScreen(
             )
         }
 
-        SettingsSection("Privacy") {
-            BaziloSecondaryButton(
-                label = "Privacy and ad choices",
-                onClick = onPrivacy,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            // Only where the consent SDK requires it (EEA/UK/Switzerland).
-            if (privacyOptionsRequired) {
-                BaziloSecondaryButton(
-                    label = "Privacy choices",
-                    onClick = app.ads.service::showPrivacyOptions,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
-        }
-
         SettingsSection("Local data") {
             BaziloSecondaryButton(
                 label = "Clear history",
@@ -170,34 +152,6 @@ fun SettingsScreen(
                 }
             },
             onDismiss = { pendingConfirm = null },
-        )
-    }
-}
-
-@Composable
-fun PrivacyPlaceholderScreen(
-    onBack: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier
-            .fillMaxSize()
-            .background(BaziloTheme.colors.background)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = BaziloScreen.paddingInline, vertical = BaziloSpacing.lg),
-        verticalArrangement = Arrangement.spacedBy(BaziloSpacing.md),
-    ) {
-        BaziloSecondaryButton(label = "Back", onClick = onBack)
-        SectionHeading("Privacy and ad choices")
-        Text(
-            text = "Privacy policy, consent and ad choices will appear here. Ads and consent are handled in later work (#43 / #45).",
-            style = BaziloTheme.typography.body,
-            color = BaziloTheme.colors.textMuted,
-        )
-        Text(
-            text = "Bazilo works offline. No account is required. Local data stays on this device until you clear it in Settings.",
-            style = BaziloTheme.typography.body,
-            color = BaziloTheme.colors.text,
         )
     }
 }

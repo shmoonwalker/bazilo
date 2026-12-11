@@ -191,6 +191,7 @@ class Outsider private constructor(private val config: Config, private val seed:
     fun finishClue(player: String) = apply(Move(Kind.CLUE_DONE, s.round, player, null))
     fun startVote() = apply(Move(Kind.START_VOTE, s.round, null, null))
     fun castVote(player: String, target: String) = apply(Move(Kind.VOTE, s.round, player, target))
+
     /** The table's call on a caught outsider's spoken guess. */
     fun judgeGuess(guessed: Boolean) = apply(Move(Kind.JUDGE, s.round, null, null, guessed))
 

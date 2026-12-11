@@ -131,9 +131,13 @@ object OutsiderUi : GameUi {
 
             null -> when (v.phase) {
                 Phase.ROLE_PASS -> Gate(v, seat, voting = false, onReady = ::open)
+
                 Phase.VOTE_PASS -> Gate(v, seat, voting = true, onReady = ::open)
+
                 Phase.CLUES -> Clues(v, seat) { move { OutsiderSession(finishClue(actor!!)) } }
+
                 Phase.DISCUSS -> Discuss(v, effects) { move { OutsiderSession(startVote()) } }
+
                 Phase.GUESS, Phase.ROUND_RESULT, Phase.FINISHED -> Reveal(
                     v,
                     effects,
@@ -564,7 +568,9 @@ private fun Reveal(v: PublicView, effects: GameEffects, onJudge: (Boolean) -> Un
                 center = { radius ->
                     when {
                         step == 0 -> Drum()
+
                         !unmasked -> Flying(order[landed - 1], v.players.size, radius, landed)
+
                         else -> FlipCard(true, radius * 0.68f, "${v.players[outsider].name} was the outsider") {
                             MaskFace(radius * 0.68f, v.players[outsider].name)
                         }
@@ -579,7 +585,10 @@ private fun Reveal(v: PublicView, effects: GameEffects, onJudge: (Boolean) -> Un
                     else -> null
                 }
                 RingSeat(
-                    v, i, turn = unmasked && i == outsider, pulse = pulse,
+                    v,
+                    i,
+                    turn = unmasked && i == outsider,
+                    pulse = pulse,
                     modifier = Modifier.verdict(glow, key = v.round to r.verdict, corner = 18.dp)
                         .semantics(mergeDescendants = true) { contentDescription = "${v.players[i].name}: $votes ${if (votes == 1) "vote" else "votes"}" },
                 ) {

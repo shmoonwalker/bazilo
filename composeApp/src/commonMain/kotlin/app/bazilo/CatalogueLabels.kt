@@ -4,6 +4,7 @@ import app.bazilo.core.Category
 import app.bazilo.core.Difficulty
 import app.bazilo.core.GameFormat
 import app.bazilo.core.GameMetadata
+import app.bazilo.core.PlayerRules
 import app.bazilo.core.Reason
 import app.bazilo.core.ThemeMode
 import app.bazilo.ui.theme.BaziloThemeMode
@@ -60,15 +61,17 @@ fun ThemeMode.label(): String = when (this) {
 
 /** Card caption: player range and duration (FR-02). */
 fun GameMetadata.cardMetadata(): String {
-    val players = if (players.min == players.max) {
-        "${players.min} players"
-    } else {
-        "${players.min}–${players.max} players"
-    }
+    val players = "${players.countLabel()} players"
     val duration = if (durationMinutes.first == durationMinutes.last) {
         "${durationMinutes.first} min"
     } else {
         "${durationMinutes.first}–${durationMinutes.last} min"
     }
     return "$players · $duration"
+}
+
+internal fun PlayerRules.countLabel(): String = when (max) {
+    Int.MAX_VALUE -> "$min+"
+    min -> "$min"
+    else -> "$min–$max"
 }

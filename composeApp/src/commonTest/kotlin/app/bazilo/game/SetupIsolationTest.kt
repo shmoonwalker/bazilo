@@ -3,6 +3,7 @@ package app.bazilo.game
 import app.bazilo.core.GameSetup
 import app.bazilo.core.Party
 import app.bazilo.core.Player
+import app.bazilo.core.SetupError
 import app.bazilo.core.Team
 import app.bazilo.core.validateSetup
 import app.bazilo.games.bussen.BussenGame
@@ -37,7 +38,7 @@ class SetupIsolationTest {
         assertEquals(emptyList(), setup.players)
         assertEquals(FUN_TEAM_NAMES.take(2), setup.teams.map { it.name })
         assertTrue(setup.teams.all { it.memberIds.isEmpty() })
-        assertTrue(PantomimeGame.validateSetup(setup).isEmpty())
+        assertTrue(PantomimeGame.validateSetup(setup).any { it.section == SetupError.Section.SETTINGS })
     }
 
     @Test fun playAgainKeepsPantomimesOwnTeams() {

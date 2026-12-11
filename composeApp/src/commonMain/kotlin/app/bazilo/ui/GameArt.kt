@@ -12,6 +12,7 @@ import androidx.compose.ui.Modifier
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import app.bazilo.core.GameId
 import app.bazilo.core.GameMetadata
+import app.bazilo.countLabel
 import app.bazilo.ui.table.GameArt
 import app.bazilo.ui.table.GameTile
 import app.bazilo.ui.table.StatChip
@@ -32,7 +33,8 @@ internal val GameId.art: GameArt
 /** Player count and time as icons. */
 @Composable
 internal fun GameStats(m: GameMetadata) {
-    StatChip(TableIcon.PLAYERS, "${m.players.min}–${m.players.max}", "${m.players.min} to ${m.players.max} players")
+    val players = m.players.countLabel()
+    StatChip(TableIcon.PLAYERS, players, "$players players")
     StatChip(TableIcon.TIME, "${m.durationMinutes.first}–${m.durationMinutes.last} min", "${m.durationMinutes.first} to ${m.durationMinutes.last} minutes")
 }
 

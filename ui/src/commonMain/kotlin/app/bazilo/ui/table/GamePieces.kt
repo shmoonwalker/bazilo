@@ -165,14 +165,14 @@ class RaceLane(val name: String, val colorIndex: Int, val from: Int, val to: Int
  * The finish flag sits at [goal] (scores beyond it pin the token at the flag). Reduced motion: tokens jump.
  */
 @Composable
-fun RaceTrack(lanes: List<RaceLane>, goal: Int, key: Any, modifier: Modifier = Modifier) {
+fun RaceTrack(lanes: List<RaceLane>, goal: Int, key: Any, modifier: Modifier = Modifier, wrapNames: Boolean = false) {
     val reduced = reducedMotion()
     Column(modifier.fillMaxWidth().felt().padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         lanes.forEachIndexed { i, lane ->
             val t = remember(key, i) { Animatable(if (reduced) 1f else 0f) }
             LaunchedEffect(key, i) {
                 if (!reduced) {
-                    delay(250L + 120L * i)
+                    delay(250L + 120L * minOf(i, 8))
                     t.animateTo(1f, spring(dampingRatio = 0.6f, stiffness = 120f))
                 }
             }
@@ -182,7 +182,13 @@ fun RaceTrack(lanes: List<RaceLane>, goal: Int, key: Any, modifier: Modifier = M
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Column(Modifier.width(92.dp)) {
-                    Text(lane.name, style = BaziloTheme.typography.label, color = OnFelt, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        lane.name,
+                        style = BaziloTheme.typography.label,
+                        color = OnFelt,
+                        maxLines = if (wrapNames) Int.MAX_VALUE else 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     Text("${lane.to}", style = BaziloTheme.typography.title.copy(fontWeight = FontWeight.ExtraBold), color = OnFelt)
                 }
                 BoxWithConstraints(Modifier.weight(1f).height(44.dp).clearAndSetSemantics {}) {

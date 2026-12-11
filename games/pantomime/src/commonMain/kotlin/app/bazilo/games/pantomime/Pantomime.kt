@@ -19,7 +19,7 @@ private fun validLabels(labels: List<String>) = labels.all { it.isNotBlank() && 
     labels.map { it.lowercase() }.distinct().size == labels.size
 
 fun Config.validate() {
-    require(teams.size in 2..4) { "Choose 2–4 teams." }
+    require(teams.size in PantomimeTeamCount) { "Choose 2–6 teams." }
     require(validLabels(teams.map { it.id }) && validLabels(teams.map { it.name })) { "Give every team a distinct name." }
     require(rounds in 1..5) { "Choose 1–5 rounds." }
 }

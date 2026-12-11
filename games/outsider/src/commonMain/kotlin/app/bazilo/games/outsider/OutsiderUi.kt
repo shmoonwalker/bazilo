@@ -112,7 +112,6 @@ object OutsiderUi : GameUi {
 
         // A paused (or restored-while-paused) engine refuses moves; the host has already resumed play.
         fun move(next: Outsider.() -> OutsiderSession) {
-            effects.sound(GameEffects.Cue.TAP)
             onChange((if (s.game.publicView().paused) s.game.resume() else s.game).next())
         }
         fun open() = move {
@@ -121,7 +120,10 @@ object OutsiderUi : GameUi {
         }
 
         when (val card = s.card) {
-            is PrivateView.Role -> Peek(v, seat, card, effects) { move { OutsiderSession(hideAndPass(actor!!)) } }
+            is PrivateView.Role -> Peek(v, seat, card, effects) {
+                effects.play(OutsiderMoment.PASS)
+                move { OutsiderSession(hideAndPass(actor!!)) }
+            }
 
             is PrivateView.Ballot -> Ballot(v, seat, card, s.game) { target ->
                 move { OutsiderSession(if (target == null) cover() else castVote(actor!!, target)) }
@@ -240,7 +242,10 @@ private fun Peek(v: PublicView, seat: Int, card: PrivateView.Role, effects: Game
             width = 240.dp,
             description = if (open) secret else "Your card. Hold to peek",
             modifier = Modifier.holdToPeek(open) {
-                if (it && !open) effects.vibrate()
+                if (it && !open) {
+                    effects.play(OutsiderMoment.FLIP)
+                    effects.vibrate()
+                }
                 open = it
                 if (it) seen = true
             },
@@ -359,9 +364,17 @@ private fun Discuss(v: PublicView, effects: GameEffects, onVote: () -> Unit) {
         while (left > 0) {
             delay(1000)
             left--
+            when (discussTick(left)) {
+                OutsiderMoment.TICK -> effects.play(OutsiderMoment.TICK)
+
+                OutsiderMoment.TIME_UP -> {
+                    effects.play(OutsiderMoment.TIME_UP)
+                    effects.vibrate()
+                }
+
+                else -> Unit
+            }
         }
-        effects.sound(GameEffects.Cue.ALERT)
-        effects.vibrate()
     }
     val pulse = breathing()
     val timeUp = total > 0 && left == 0
@@ -497,18 +510,28 @@ private fun Reveal(v: PublicView, effects: GameEffects, onJudge: (Boolean) -> Un
     val reduced = reducedMotion()
     var step by remember(v.round) { mutableIntStateOf(if (reduced) unmaskAt + 1 else 0) }
     LaunchedEffect(v.round) {
-        if (step > unmaskAt) return@LaunchedEffect
+        val sting = r.verdict.sting()
+        val lastChance = v.phase == Phase.GUESS
+        if (step > unmaskAt) {
+            effects.play(sting)
+            effects.vibrate()
+            if (lastChance) effects.play(OutsiderMoment.JINGLE)
+            return@LaunchedEffect
+        }
+        effects.play(OutsiderMoment.DRUM)
         delay(DRUM_MS)
         for (k in order.indices) {
             step = k + 1
-            effects.sound(GameEffects.Cue.TAP)
+            effects.play(OutsiderMoment.VOTE)
             delay(VOTE_MS)
         }
         delay(600)
         step = unmaskAt
+        effects.play(sting)
         effects.vibrate()
         delay(1100)
         step = unmaskAt + 1
+        if (lastChance) effects.play(OutsiderMoment.JINGLE)
     }
     val landed = step.coerceAtMost(order.size)
     val unmasked = step >= unmaskAt

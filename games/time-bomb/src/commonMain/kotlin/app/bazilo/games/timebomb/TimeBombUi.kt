@@ -112,7 +112,7 @@ object TimeBombUi : GameUi {
             val before = current.game
             val next = before.block()
             if (before.view().phase == Phase.LIVE && next.view().phase != Phase.LIVE) {
-                effects.sound(GameEffects.Cue.ALERT)
+                effects.play(BombMoment.BOOM)
                 effects.vibrate()
             }
             onChange(TimeBombSession(next))
@@ -157,6 +157,7 @@ object TimeBombUi : GameUi {
                     if (ready) "Start round for ${v.holder.name}" else "Continue round for ${v.holder.name}",
                     Hot,
                     onClick = {
+                        if (ready) effects.play(BombMoment.LIGHT)
                         effects.vibrate()
                         move { if (ready) arm(v.turn.round, effects.nowMs()) else resume(v.turn.round, effects.nowMs()) }
                     },
@@ -175,11 +176,12 @@ object TimeBombUi : GameUi {
             Phase.LIVE -> Screen {
                 var beat by remember(v.turn.round) { mutableIntStateOf(0) }
                 val heat by rememberUpdatedState(v.heat)
+                // The beat is only a picture. The fuse is secret, so this loop must not play a tick.
                 LaunchedEffect(v.turn.round) {
                     while (isActive) {
                         delay(tickGapMs(heat))
+                        effects.play(BombMoment.BEAT)
                         beat++
-                        effects.sound(GameEffects.Cue.TAP)
                     }
                 }
                 PromptCard(v.prompt, v.turn.round, g.settings.rounds)
@@ -196,7 +198,7 @@ object TimeBombUi : GameUi {
                         val latest = current.game.view()
                         if (latest.phase == Phase.LIVE && latest.turn == v.turn) {
                             effects.vibrate()
-                            effects.sound(GameEffects.Cue.TAP)
+                            effects.play(BombMoment.PASS)
                             move { pass(v.turn, effects.nowMs()) }
                         }
                     },

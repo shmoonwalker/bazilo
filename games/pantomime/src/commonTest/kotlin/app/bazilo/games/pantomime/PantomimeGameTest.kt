@@ -52,8 +52,8 @@ class PantomimeGameTest {
 
     @Test fun aTapAfterTheDeadlineEndsTheTurnInsteadOfScoring() {
         var s = PantomimeGame.start(setup(), 1) as PantomimeSession
-        val id = s.game.view().offers.first { it.level == Level.EASY }.id
-        s = s.move(0) { choose(it, id) }.move(0) { ready(it) }.move(1_000) { go(it) }
+        s = s.move(0) { pickCategory(it, WordCategory.ANIMALS) }.move(0) { pickLevel(it, WordLevel.EASY) }
+            .move(0) { ready(it) }.move(1_000) { go(it) }
         assertTrue(s.secretOnScreen())
         s = s.move(61_000) { got(it) }
         assertEquals(End.TIME, s.game.view().last!!.end)
@@ -62,7 +62,7 @@ class PantomimeGameTest {
 
     @Test fun pauseFlushesTimeAndHidesTheCard() {
         var s = PantomimeGame.start(setup("kind" to SettingValue.Choice(Kind.SPEED.name)), 1) as PantomimeSession
-        s = s.move(0) { ready(it) }.move(0) { go(it) }.move(5_000) { got(it) }
+        s = s.move(0) { pickCategory(it, null) }.move(0) { ready(it) }.move(0) { go(it) }.move(5_000) { got(it) }
         val paused = s.pause(20_000) as PantomimeSession
         assertFalse(paused.secretOnScreen())
         assertEquals(100_000, paused.game.view().remainingMs)
@@ -76,18 +76,18 @@ class PantomimeGameTest {
         val started = sessions.start(PantomimeGame, setup("rounds" to SettingValue.IntValue(1)), seed = 3, nowMs = 0)
         var s = assertIs<StartResult.Started>(started).game.session as PantomimeSession
         repeat(2) {
-            val id = s.game.view().offers.first { it.level == Level.HARD }.id
-            s = s.move(0) { choose(it, id) }.move(0) { ready(it) }.move(0) { go(it) }.move(1) { got(it) }.move(2) { next(it) }
+            s = s.move(0) { pickCategory(it, WordCategory.ANIMALS) }.move(0) { pickLevel(it, WordLevel.HARD) }
+                .move(0) { ready(it) }.move(0) { go(it) }.move(1) { got(it) }.move(2) { next(it) }
         }
         val done = assertIs<GameStatus.Completed>(s.status())
-        assertEquals(GameResult.Ranking(listOf("t1" to 10, "t2" to 10)), done.result)
+        assertEquals(GameResult.Ranking(listOf("t1" to 16, "t2" to 16)), done.result)
     }
 
     @Test fun oldSavesAreRejectedCleanly() = runTest {
-        assertEquals(2, PantomimeGame.metadata.stateVersion)
+        assertEquals(3, PantomimeGame.metadata.stateVersion)
         val registry = GameRegistry(listOf(PantomimeGame))
         val store = InMemoryStore<String?>(
-            """{"gameId":"pantomime","stateVersion":1,"setup":{"players":[]},"checkpoint":"{}","completed":false,"updatedAtMs":0}""",
+            """{"gameId":"pantomime","stateVersion":2,"setup":{"players":[]},"checkpoint":"{}","completed":false,"updatedAtMs":0}""",
         )
         val sessions = SessionService(store, registry, HistoryService(InMemoryStore(Library()), registry) { 0L }) { 0L }
         assertIs<SessionLoad.Incompatible>(sessions.load())

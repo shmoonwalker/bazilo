@@ -26,10 +26,9 @@ object PantomimeGame : GameDefinition {
     override val metadata = GameMetadata(
         id = GameId(Pantomime.ID),
         name = "Pantomime",
-        shortDescription = "Team charades: pick a card for the other team, then act without a word before the sand runs out.",
-        fullDescription = "Two or more teams take turns. The team holding the phone picks a challenge for the other " +
-            "team's actor, who mimes it while their own team guesses against a sand timer. Harder cards score more " +
-            "and give more time. Helpers cost a point, a foul costs the card. Most points after the last round wins.",
+        shortDescription = "Act out a secret word while your team guesses against the sand timer.",
+        fullDescription = "Pick a category and play Classic or Speed. Another team holds the phone and shows the actor the secret word. " +
+            "In Classic, a fast guess earns a bonus. In Speed, guess as many words as possible before time runs out.",
         categories = setOf(GameCategory.ACTING_GUESSING, GameCategory.SOCIAL_CREATIVE),
         tags = setOf("mime", "charades", "teams", "family", "timed"),
         players = PlayerRules(
@@ -47,18 +46,14 @@ object PantomimeGame : GameDefinition {
         instructions = Instructions(
             objective = "Get your team to guess what you act out, with no words and no sounds, before the sand runs out.",
             steps = listOf(
-                "Make at least two teams and give them names. A round is one turn for every team.",
-                "The team holding the phone flips three cards and picks one for the other team. Easy = 3 points and 60 s, medium = 5 points and 70 s, hard = 10 points and 90 s.",
-                "Hand the phone to one actor from that team. Hold the card to peek, then tap Let's go.",
-                "Act it out. No talking, no sounds, no mouthing, no pointing at the real thing. Your own team shouts guesses.",
-                "Got it scores the card. Helpers cost 1 point each: a new word (the first one is free), show the topic, or 30 more seconds.",
-                "The other team taps Foul if the actor breaks a rule: the turn ends and the card scores nothing.",
-                "Random mode deals the card for you. Speed mode gives 120 s for as many words as you can: green scores, red skips.",
+                "Make teams or shuffle player names into teams. Each team gets one turn per round.",
+                "Choose a category. In Classic, choose a level too. In Speed, you can choose Mix.",
+                "Give the phone to another team. The holder shows the word to the actor privately and starts the timer.",
+                "Act without talking, mouthing, making sounds, or pointing at the real thing. Only your team guesses.",
+                "In Classic, a fast guess earns bonus points. You can change the word once for two fewer points.",
+                "In Speed, Got it scores and Skip moves on. A foul costs a point in either mode.",
             ),
-            examples = listOf(
-                "The Owls pick the hard card “Penguin” for the Pandas. The Pandas guess it in 40 s: +10.",
-                "The Pandas pick “Clapping” for the Owls. The Owls ask for the topic (−1) and get it: +3 − 1 = +2.",
-            ),
+            examples = listOf("A Hard word guessed with 50 of 80 seconds left earns eight points plus five for speed."),
             winning = "After the last round the team with the most points wins. Equal top scores share the win.",
         ),
         contentRating = ContentRating.EVERYONE,
@@ -71,10 +66,10 @@ object PantomimeGame : GameDefinition {
             "kind",
             "Mode",
             listOf(
-                Option(Kind.CHOOSE.name, "Classic"),
+                Option(Kind.CLASSIC.name, "Classic"),
                 Option(Kind.SPEED.name, "Speed"),
             ),
-            Kind.CHOOSE.name,
+            Kind.CLASSIC.name,
         ),
         SettingSpec.IntSetting("rounds", "Rounds", 0..12, 0),
         SettingSpec.ChoiceSetting(
@@ -120,8 +115,7 @@ class PantomimeSession internal constructor(
         }
     }
 
-    /** The three offers and the actor's card are private to one team; the gate and results are not. */
-    override fun secretOnScreen() = game.view().let { it.offers.isNotEmpty() || it.card != null }
+    override fun secretOnScreen() = game.view().card != null
 
     override fun pause(nowMs: Long): GameSession {
         val flushed = flush(nowMs)

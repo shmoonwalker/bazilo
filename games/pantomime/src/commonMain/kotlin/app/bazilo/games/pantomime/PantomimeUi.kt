@@ -8,7 +8,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -39,7 +38,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,7 +49,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -61,25 +58,20 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.bazilo.core.GameSession
 import app.bazilo.ui.game.GameEffects
 import app.bazilo.ui.game.GameUi
-import app.bazilo.ui.table.CARD_RATIO
-import app.bazilo.ui.table.CardBack
 import app.bazilo.ui.table.CardInk
 import app.bazilo.ui.table.CardPaper
 import app.bazilo.ui.table.Confetti
-import app.bazilo.ui.table.FlipCard
 import app.bazilo.ui.table.GuessBurst
 import app.bazilo.ui.table.OnFelt
 import app.bazilo.ui.table.OnFeltMuted
@@ -165,16 +157,26 @@ object PantomimeUi : GameUi {
                 ScoreStrip(teams, v, chips)
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
                     val room = maxHeight - Pad
+                    val scroll = rememberScrollState()
+                    LaunchedEffect(v.phase, v.turn) { scroll.scrollTo(0) }
                     Column(
-                        Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(start = Pad, end = Pad, bottom = Pad),
+                        Modifier.fillMaxWidth().verticalScroll(scroll).heightIn(min = maxHeight).padding(start = Pad, end = Pad, bottom = Pad),
                         verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
                     ) {
                         CompositionLocalProvider(LocalRoom provides room) {
                             when (v.phase) {
-                                Phase.PICK -> Pick(v, teams) { id -> move { choose(it, id) } }
+                                Phase.PICK -> PickCategory(v, teams[v.actor]) { category -> move { pickCategory(it, category) } }
+
+                                Phase.LEVEL -> PickLevel(v, teams[v.actor], back = { move { pickAnotherCategory(it) } }) { level ->
+                                    move { pickLevel(it, level) }
+                                }
+
                                 Phase.HANDOFF -> Gate(v, teams[v.actor]) { move { ready(it) } }
+
                                 Phase.PEEK -> Peek(v, teams[v.actor], ::move)
-                                Phase.ACTING -> Acting(v, teams, ::move)
+
+                                Phase.ACTING -> Acting(v, ::move)
+
                                 Phase.RESULT, Phase.FINISHED -> Result(v, teams) { move { next(it) } }
                             }
                         }
@@ -254,46 +256,55 @@ private fun ScoreStrip(teams: List<TeamSpec>, v: View, chips: MutableMap<Int, Of
 
 // ---------------------------------------------------------------- Pick
 
-/** "Owls pick for Pandas": three face-down cards to flip, then give one. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Pick(v: View, teams: List<TeamSpec>, give: (String) -> Unit) {
-    val picker = teams[v.picker]
-    val actor = teams[v.actor]
-    val flipped = remember(v.turn) { mutableStateListOf(false, false, false) }
+private fun PickCategory(v: View, actor: TeamSpec, choose: (WordCategory?) -> Unit) {
     Panel {
-        Column(
-            Modifier.fillMaxWidth().semantics(mergeDescendants = true) { heading() },
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            TeamTag(picker)
-            Text("pick a card for", style = BaziloTheme.typography.title, color = OnFelt)
-            TeamTag(actor)
+        TeamTag(actor)
+        Text("${actor.name}: send an actor", style = BaziloTheme.typography.title, color = OnFelt, textAlign = TextAlign.Center)
+        Text("Choose a category", Modifier.semantics { heading() }, style = BaziloTheme.typography.titleLarge, color = OnFelt)
+        val categories = if (v.kind == Kind.SPEED) listOf(null) + WordCategory.entries else WordCategory.entries
+        categories.chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                pair.forEach { category ->
+                    ChoiceCard(category?.label ?: "Mix", Modifier.weight(1f), onClick = { choose(category) }) {
+                        CategoryIcon(category, Modifier.size(40.dp))
+                    }
+                }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
         }
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val w = maxWidth
-            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                v.offers.forEachIndexed { i, card ->
-                    val up = flipped[i]
-                    FlipCard(
-                        up,
-                        Modifier.clickable(role = Role.Button) { if (!up) flipped[i] = true else give(card.id) }
-                            .clearAndSetSemantics {
-                                contentDescription = if (up) "Give: ${card.spoken()}" else "Flip card ${i + 1}"
-                                role = Role.Button
-                                onClick {
-                                    if (!up) flipped[i] = true else give(card.id)
-                                    true
-                                }
-                            },
-                        back = { CardBack(w, PickCardHeight) },
-                        face = { PickFace(card, w) },
-                    )
+    }
+}
+
+@Composable
+private fun PickLevel(v: View, actor: TeamSpec, back: () -> Unit, choose: (WordLevel) -> Unit) {
+    Panel(reserve = 68.dp) {
+        TeamTag(actor)
+        Text("${v.category?.label}: choose a level", Modifier.semantics { heading() }, style = BaziloTheme.typography.titleLarge, color = OnFelt)
+        WordLevel.entries.chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                pair.forEach { level ->
+                    ChoiceCard(level.label, Modifier.weight(1f), onClick = { choose(level) }) {
+                        StarRow(level.ordinal + 1, count = 4, size = 14.dp)
+                        Text("${level.points} points · ${level.seconds} s", style = BaziloTheme.typography.caption, color = CardInk, textAlign = TextAlign.Center)
+                    }
                 }
             }
         }
-        Hint(if (flipped.none { it }) "Tap a card to flip it" else "Tap a card to give it")
+    }
+    GameButton("Change category", CardInk, Modifier.fillMaxWidth(), height = 60.dp, onClick = back)
+}
+
+@Composable
+private fun ChoiceCard(label: String, modifier: Modifier, onClick: () -> Unit, decoration: @Composable () -> Unit) {
+    Column(
+        modifier.heightIn(min = 88.dp).clip(RoundedCornerShape(18.dp)).background(CardPaper)
+            .clickable(role = Role.Button, onClick = onClick).padding(10.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
+    ) {
+        decoration()
+        Text(label, style = BaziloTheme.typography.title, color = CardInk, textAlign = TextAlign.Center)
     }
 }
 
@@ -308,21 +319,21 @@ private fun Gate(v: View, actor: TeamSpec, ready: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
     ) {
-        Text("Pass the phone to", style = BaziloTheme.typography.title, color = ink.copy(alpha = 0.8f))
+        Text("Give the phone to another team", style = BaziloTheme.typography.title, color = ink, textAlign = TextAlign.Center)
         Box(Modifier.graphicsLayer { scaleX = 1f + 0.05f * pulse; scaleY = 1f + 0.05f * pulse }) { HandPhone(Modifier.size(190.dp), ink) }
         Row(
             Modifier.semantics(mergeDescendants = true) { heading() },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(actor.name, style = BaziloTheme.typography.headline.copy(fontWeight = FontWeight.ExtraBold), color = ink)
+            Text("${actor.name} is acting", style = BaziloTheme.typography.headline.copy(fontWeight = FontWeight.ExtraBold), color = ink)
         }
         Text(
-            if (v.remainingMs < v.totalMs) "${(v.remainingMs + 999) / 1000} s left" else "One actor. No words, no sounds.",
+            if (v.remainingMs < v.totalMs) "${(v.remainingMs + 999) / 1000} s left" else "Holder: show the word privately to the actor. Keep the screen away from the guessing team.",
             style = BaziloTheme.typography.body,
             color = ink.copy(alpha = 0.8f),
         )
-        GameButton("I'm the actor", CardInk, Modifier.fillMaxWidth(), height = 72.dp, onClick = ready)
+        GameButton("Show word", CardInk, Modifier.fillMaxWidth(), height = 72.dp, onClick = ready)
     }
 }
 
@@ -348,63 +359,23 @@ private fun Peek(v: View, actor: TeamSpec, move: (GameEffects.Cue, Pantomime.(In
     val card = v.card ?: return
     Panel(reserve = 90.dp) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { TeamTag(actor) }
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { PeekCard(card, 230.dp) }
-        if (v.kind != Kind.SPEED) Helpers(v, acting = false, move)
+        Hint("Holder: let only the actor see the word.")
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { ChallengeFace(card, 250.dp) }
+        if (v.kind == Kind.CLASSIC) ChangeWord(v, move)
     }
-    GameButton("Let's go!", Go, Modifier.fillMaxWidth(), height = 76.dp, description = "Let's go: start the sand timer") { move(GameEffects.Cue.TAP) { go(it) } }
-}
-
-/** Hold to see the card; let go and it turns face down. Screen readers toggle it with a tap. */
-@Composable
-private fun PeekCard(card: Prompt, width: Dp) {
-    var peeking by remember(card.id) { mutableStateOf(false) }
-    Box(
-        Modifier.pointerInput(card.id) { detectTapGestures(onPress = { peeking = true; tryAwaitRelease(); peeking = false }) }
-            .clearAndSetSemantics {
-                contentDescription = if (peeking) "Your card: ${card.spoken(withTopic = true)}" else "Hold to peek at your card"
-                role = Role.Button
-                onClick(label = "Peek") { peeking = !peeking; true }
-            },
-        contentAlignment = Alignment.Center,
-    ) {
-        FlipCard(
-            peeking,
-            back = {
-                Box(contentAlignment = Alignment.Center) {
-                    CardBack(width)
-                    Text(
-                        "Hold to peek",
-                        Modifier.clip(RoundedCornerShape(12.dp)).background(CardPaper).padding(horizontal = 10.dp, vertical = 6.dp),
-                        style = BaziloTheme.typography.label,
-                        color = CardInk,
-                    )
-                }
-            },
-            face = { ChallengeFace(card, width, topicShown = true) },
-        )
-    }
+    GameButton("Start", Go, Modifier.fillMaxWidth(), height = 76.dp) { move(GameEffects.Cue.TAP) { go(it) } }
 }
 
 // ---------------------------------------------------------------- Acting
 
 @Composable
-private fun Acting(v: View, teams: List<TeamSpec>, move: (GameEffects.Cue, Pantomime.(Int) -> Pantomime) -> Unit) {
+private fun Acting(v: View, move: (GameEffects.Cue, Pantomime.(Int) -> Pantomime) -> Unit) {
     val card = v.card ?: return
     val reduced = reducedMotion()
     val urgent = v.remainingMs <= 10_000
     val pulse = if (reduced || !urgent) 0f else 1f - (v.remainingMs % 1000) / 1000f
     val seconds = (v.remainingMs + 999) / 1000
     Panel(reserve = 100.dp) {
-        if (v.topicShown && v.kind != Kind.SPEED) {
-            Row(
-                Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = "Topic: ${card.category.label}" },
-                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                CategoryIcon(card.category, Modifier.size(40.dp))
-                Text(card.category.label, style = BaziloTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), color = OnFelt)
-            }
-        }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceEvenly) {
             SandTimer(
                 v.remainingMs.toFloat() / v.totalMs.coerceAtLeast(1),
@@ -429,15 +400,15 @@ private fun Acting(v: View, teams: List<TeamSpec>, move: (GameEffects.Cue, Panto
                 }
             }
         }
-        if (v.kind == Kind.SPEED) {
-            key(card.id) { Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { DealtIn { ChallengeFace(card, 270.dp, wide = true) } } }
-        } else {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { PeekCard(card, 96.dp) }
-            Helpers(v, acting = true, move)
+        key(card.id) {
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                DealtIn { ChallengeFace(card, 270.dp, wide = true) }
+            }
         }
+        if (v.kind == Kind.CLASSIC) ChangeWord(v, move)
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        FoulBuzzer(teams[v.picker]) { move(GameEffects.Cue.ALERT) { foul(it) } }
+        FoulBuzzer { move(GameEffects.Cue.ALERT) { foul(it) } }
         if (v.kind == Kind.SPEED) {
             GameButton("Skip", Buzz.copy(alpha = 0.85f), Modifier.weight(1f), height = 84.dp, mark = false, description = "Skip: next word, no points") {
                 move(GameEffects.Cue.TAP) { miss(it) }
@@ -447,13 +418,10 @@ private fun Acting(v: View, teams: List<TeamSpec>, move: (GameEffects.Cue, Panto
     }
 }
 
-/** New word (first free), Topic, +30 s; each paid one costs a point, shown on the button. */
 @Composable
-private fun Helpers(v: View, acting: Boolean, move: (GameEffects.Cue, Pantomime.(Int) -> Pantomime) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Helper("New word", if (v.changeIsFree) "free" else "−1", Modifier.weight(1f)) { move(GameEffects.Cue.TAP) { change(it) } }
-        Helper("Topic", "−1", Modifier.weight(1f), enabled = !v.topicShown) { move(GameEffects.Cue.TAP) { topic(it) } }
-        if (acting) Helper("+30 s", "−1", Modifier.weight(1f), enabled = v.canAddTime) { move(GameEffects.Cue.TAP) { extraTime(it) } }
+private fun ChangeWord(v: View, move: (GameEffects.Cue, Pantomime.(Int) -> Pantomime) -> Unit) {
+    Helper("Change word", "−2 points", Modifier.fillMaxWidth(), enabled = v.canChange) {
+        move(GameEffects.Cue.TAP) { change(it) }
     }
 }
 
@@ -482,12 +450,12 @@ private fun Helper(label: String, cost: String, modifier: Modifier, enabled: Boo
 
 /** The opposing team's red buzzer. */
 @Composable
-private fun FoulBuzzer(picker: TeamSpec, onClick: () -> Unit) {
+private fun FoulBuzzer(onClick: () -> Unit) {
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Box(
             Modifier.size(84.dp).clip(CircleShape).background(Buzz).border(5.dp, Color(0xFF8E1020), CircleShape)
                 .clickable(role = Role.Button, onClick = onClick)
-                .semantics { contentDescription = "Foul (for ${picker.name})" },
+                .semantics { contentDescription = "Foul" },
             contentAlignment = Alignment.Center,
         ) {
             Text("FOUL", Modifier.clearAndSetSemantics {}, style = BaziloTheme.typography.title.copy(fontWeight = FontWeight.Black), color = Color.White)
@@ -538,8 +506,8 @@ private fun Result(v: View, teams: List<TeamSpec>, next: () -> Unit) {
             textAlign = TextAlign.Center,
         )
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            last.guessed.forEach { MiniCard(cardsById.getValue(it), true) }
-            last.open?.let { MiniCard(cardsById.getValue(it), false) }
+            last.guessed.forEach { MiniCard(wordsById.getValue(it), true) }
+            last.open?.let { MiniCard(wordsById.getValue(it), false) }
         }
         Row(
             Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
@@ -549,14 +517,15 @@ private fun Result(v: View, teams: List<TeamSpec>, next: () -> Unit) {
             SeatAvatar(team.name, team.colorIndex, 36.dp)
             Text(team.name, Modifier.weight(1f, fill = false), style = BaziloTheme.typography.title, color = OnFelt)
             PointsPill(last.points, signed = true)
-            if (last.penalty > 0) Text("helpers −${last.penalty}", style = BaziloTheme.typography.caption, color = OnFeltMuted)
         }
     }
+    if (v.kind == Kind.CLASSIC && last.bonus > 0) {
+        Text("+${last.base} +${last.bonus} fast!", style = BaziloTheme.typography.title, color = OnFelt)
+    }
+    if (last.penalty > 0) Text("−${last.penalty} points", style = BaziloTheme.typography.label, color = OnFeltMuted)
     RaceTrack(lanes(teams, v.before, v.scores, emptyList()), goal(v.scores), key = v.turn, wrapNames = true)
     val label = if (v.phase == Phase.FINISHED || v.turn == v.turns) {
         "See the podium"
-    } else if (v.kind == Kind.CHOOSE) {
-        "Next: ${teams[v.actor].name} pick"
     } else {
         "Next team"
     }
@@ -695,97 +664,31 @@ private fun PointsPill(points: Int, signed: Boolean = false) {
 
 /** A challenge card: category picture, stars, the challenge, and its points and time. */
 @Composable
-private fun ChallengeFace(card: Prompt, width: Dp, topicShown: Boolean = true, wide: Boolean = false) {
-    val height = if (wide) width * 0.72f else width * CARD_RATIO
-    val big = width >= 160.dp
+private fun ChallengeFace(card: WordPrompt, width: Dp, wide: Boolean = false) {
+    val shape = RoundedCornerShape(22.dp)
     Column(
-        Modifier.size(width, height).clip(RoundedCornerShape(width * 0.1f)).background(CardPaper)
-            .border(3.dp, card.category.tint, RoundedCornerShape(width * 0.1f)).padding(width * 0.07f),
+        Modifier.width(width).heightIn(min = if (wide) 122.dp else 175.dp)
+            .clip(shape).background(CardPaper).border(3.dp, seatColors(card.category.ordinal).first, shape).padding(14.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
     ) {
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-            if (topicShown) CategoryIcon(card.category, Modifier.size(width * 0.26f)) else Spacer(Modifier.size(width * 0.26f))
-            StarRow(card.level.stars, size = width * 0.11f)
-        }
-        Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-            Text(
-                card.text,
-                style = (
-                    if (wide) {
-                        BaziloTheme.typography.titleLarge
-                    } else if (big) {
-                        BaziloTheme.typography.headline
-                    } else {
-                        BaziloTheme.typography.label
-                    }
-                    ).copy(fontWeight = FontWeight.ExtraBold),
-                color = CardInk,
-                textAlign = TextAlign.Center,
-                maxLines = 5,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "+${card.level.points}",
-                Modifier.clip(RoundedCornerShape(8.dp)).background(Color(0xFFFFC23D)).padding(horizontal = 6.dp),
-                style = (if (big) BaziloTheme.typography.title else BaziloTheme.typography.caption).copy(fontWeight = FontWeight.Black),
-                color = CardInk,
-            )
-            Text(
-                if (wide) "" else "${card.level.seconds} s",
-                style = (if (big) BaziloTheme.typography.label else BaziloTheme.typography.caption),
-                color = CardInk.copy(alpha = 0.6f),
-            )
-        }
-    }
-}
-
-private val PickCardHeight = 128.dp
-
-/** A pick card on its side: picture and stars, the challenge in big type, and its points, time and Give. */
-@Composable
-private fun PickFace(card: Prompt, width: Dp) {
-    val shape = RoundedCornerShape(20.dp)
-    Row(
-        Modifier.size(width, PickCardHeight).clip(shape).background(CardPaper).border(4.dp, card.category.tint, shape).padding(12.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            CategoryIcon(card.category, Modifier.size(56.dp))
-            StarRow(card.level.stars, size = 20.dp)
+            CategoryIcon(card.category, Modifier.size(32.dp))
+            Text(card.level.label, style = BaziloTheme.typography.label, color = CardInk)
         }
         Text(
             card.text,
-            Modifier.weight(1f),
             style = BaziloTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
             color = CardInk,
             textAlign = TextAlign.Center,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis,
         )
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                "+${card.level.points}",
-                Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFFFFC23D)).padding(horizontal = 10.dp),
-                style = BaziloTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
-                color = CardInk,
-            )
-            Text("${card.level.seconds} s", style = BaziloTheme.typography.label, color = CardInk.copy(alpha = 0.6f))
-            Text(
-                "Give",
-                Modifier.clip(RoundedCornerShape(12.dp)).background(Go).padding(horizontal = 14.dp, vertical = 4.dp),
-                style = BaziloTheme.typography.title.copy(fontWeight = FontWeight.ExtraBold),
-                color = Color.White,
-            )
-        }
+        Text("+${card.level.points} base", style = BaziloTheme.typography.label, color = CardInk)
     }
 }
 
 /** A small card in the turn result with its ✓ or ✗. */
 @Composable
-private fun MiniCard(card: Prompt, right: Boolean) {
+private fun MiniCard(card: WordPrompt, right: Boolean) {
     Box(Modifier.semantics(mergeDescendants = true) { contentDescription = "${if (right) "Guessed" else "Not guessed"}: ${card.spoken()}" }) {
         Column(
             Modifier.width(130.dp).clip(RoundedCornerShape(14.dp)).background(CardPaper).padding(8.dp).clearAndSetSemantics {},
@@ -794,13 +697,12 @@ private fun MiniCard(card: Prompt, right: Boolean) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 CategoryIcon(card.category, Modifier.size(24.dp))
-                StarRow(card.level.stars, size = 12.dp)
+                Text(card.level.label, style = BaziloTheme.typography.label, color = CardInk)
             }
-            Text(card.text, style = BaziloTheme.typography.label.copy(fontWeight = FontWeight.Bold), color = CardInk, textAlign = TextAlign.Center, maxLines = 3)
+            Text(card.text, style = BaziloTheme.typography.label.copy(fontWeight = FontWeight.Bold), color = CardInk, textAlign = TextAlign.Center)
         }
         VerdictBadge(right, Modifier.align(Alignment.TopEnd).padding(2.dp).clearAndSetSemantics {}, 24.dp)
     }
 }
 
-internal fun Prompt.spoken(withTopic: Boolean = true) =
-    "$text, ${if (withTopic) "${category.label}, " else ""}${level.stars} ${if (level.stars == 1) "star" else "stars"}, ${level.points} points"
+private fun WordPrompt.spoken() = "$text, ${category.label}, ${level.label}, ${level.points} points"

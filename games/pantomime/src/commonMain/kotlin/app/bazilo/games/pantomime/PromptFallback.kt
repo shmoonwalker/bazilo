@@ -7,14 +7,14 @@ import kotlin.math.abs
  * [lastShown] stores each prompt’s latest draw number. Deck order breaks ties.
  */
 internal fun nextPrompt(
-    deck: List<Prompt>,
+    deck: List<WordPrompt>,
     lastShown: Map<String, Long>,
-    category: Category?,
-    level: Level,
-): Prompt = deck.asSequence()
+    category: WordCategory?,
+    level: WordLevel,
+): WordPrompt = deck.asSequence()
     .filterNot { it.id in lastShown }
     .minWithOrNull(
-        compareBy<Prompt>(
+        compareBy<WordPrompt>(
             { if (category == null || it.category == category) 0 else 1 },
             { abs(it.level.ordinal - level.ordinal) },
             { it.level.ordinal },

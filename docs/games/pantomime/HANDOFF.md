@@ -16,10 +16,14 @@ Issue [#131](https://github.com/shmoonwalker/bazilo/issues/131) · draft [PR #13
 
 - `WordBank.kt` contains 1,680 English prompts with 30 in each category and level. ktlint and 34 Pantomime host tests passed, including content count, uniqueness and vocabulary.
 
+- The v3 engine and screens now use the word bank and shared fallback for both modes. Checkpoint version 3 covers the word on pause or restore. ktlint and 27 Pantomime host tests passed after replacing the v2 rule tests with v3 scenarios.
+
 ## Next
 
 1. Read the issue and draft PR, then run `./gradlew ktlintCheck :games:pantomime:testAndroidHostTest` with JDK 21 and Android SDK configured.
-2. Replace the v2 turn phases and wire `nextPrompt` into the v3 Classic and Speed draws in `Pantomime.kt`. Store the latest draw number per prompt ID in the checkpoint and update it after each draw, including after reuse. Pass a null category for Mix.
+2. Run `./gradlew :composeApp:jvmTest --tests '*PlaythroughTest.pantomime*'`. Diagnose and fix any play-through failures.
+3. Run `./gradlew :composeApp:recordPlaythroughs --tests '*PlaythroughTest.pantomime*'` and inspect all keyframes. Fix layout or copy problems, then record and inspect again.
+4. Run the required full local checks, update the PR body with verified counts and key screenshots, remove this file, wait for Android and iOS, then squash-merge.
 
 ## Decisions
 
@@ -29,4 +33,4 @@ Issue [#131](https://github.com/shmoonwalker/bazilo/issues/131) · draft [PR #13
 
 ## Known problems
 
-- The draft still plays the v2 turn rules. The internal Random enum remains temporarily for v2 checkpoints and will be removed with the checkpoint version bump. The two keyframe review passes and both CI checks are required before merging.
+- The updated play-through scripts have not yet been executed. Both visual passes and the final GitHub checks remain pending.

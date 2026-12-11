@@ -15,6 +15,7 @@ import app.bazilo.core.PlayerRules
 import app.bazilo.core.SettingSpec
 import app.bazilo.core.SettingSpec.ChoiceSetting.Option
 import app.bazilo.core.SettingValue
+import app.bazilo.core.SetupError
 import app.bazilo.core.TeamMode
 import app.bazilo.core.TeamRules
 import app.bazilo.core.Category as GameCategory
@@ -68,22 +69,35 @@ object PantomimeGame : GameDefinition {
     override val settings = listOf(
         SettingSpec.ChoiceSetting(
             "kind",
-            "Game type",
+            "Mode",
             listOf(
-                Option(Kind.CHOOSE.name, "Pick for the other team"),
-                Option(Kind.RANDOM.name, "Random cards (experts)"),
-                Option(Kind.SPEED.name, "Speed: 120 s, many words"),
+                Option(Kind.CHOOSE.name, "Classic"),
+                Option(Kind.SPEED.name, "Speed"),
             ),
             Kind.CHOOSE.name,
         ),
-        SettingSpec.IntSetting("rounds", "Rounds", 1..5, 3),
+        SettingSpec.IntSetting("rounds", "Rounds", 0..12, 0),
+        SettingSpec.ChoiceSetting(
+            "speedMinutes",
+            "Speed turn length",
+            listOf(Option("1", "1 minute"), Option("2", "2 minutes"), Option("3", "3 minutes")),
+            "2",
+        ),
     )
+
+    override fun validate(setup: GameSetup): List<SetupError> =
+        if (setup.settings["rounds"] == SettingValue.IntValue(0)) {
+            listOf(SetupError(SetupError.Section.SETTINGS, "Choose the number of rounds."))
+        } else {
+            emptyList()
+        }
 
     override fun start(setup: GameSetup, seed: Long): GameSession {
         val kind = Kind.valueOf((setup.settings.getValue("kind") as SettingValue.Choice).value)
         val rounds = (setup.settings.getValue("rounds") as SettingValue.IntValue).value
         val teams = setup.teams.map { TeamSpec(it.id, it.name.trim(), it.colorIndex) }
-        return PantomimeSession(Pantomime.start(Config(teams, kind, rounds), seed.toInt()))
+        val speedMinutes = (setup.settings.getValue("speedMinutes") as SettingValue.Choice).value.toInt()
+        return PantomimeSession(Pantomime.start(Config(teams, kind, rounds, speedMinutes), seed.toInt()))
     }
 
     override fun restore(checkpoint: String): GameSession = PantomimeSession(Pantomime.restore(checkpoint))

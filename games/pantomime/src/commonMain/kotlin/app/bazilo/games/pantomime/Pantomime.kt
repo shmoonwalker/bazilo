@@ -8,9 +8,12 @@ enum class Kind { CHOOSE, RANDOM, SPEED }
 
 @Serializable data class TeamSpec(val id: String, val name: String, val colorIndex: Int)
 
-@Serializable data class Config(val teams: List<TeamSpec>, val kind: Kind = Kind.CHOOSE, val rounds: Int = 3)
-
-const val SPEED_SECONDS = 120
+@Serializable data class Config(
+    val teams: List<TeamSpec>,
+    val kind: Kind = Kind.CHOOSE,
+    val rounds: Int = 3,
+    val speedMinutes: Int = 2,
+)
 const val EXTRA_MS = 30_000
 const val MAX_EXTRA = 3
 private const val MAX_CHANGES = 50
@@ -21,7 +24,8 @@ private fun validLabels(labels: List<String>) = labels.all { it.isNotBlank() && 
 fun Config.validate() {
     require(teams.size in PantomimeTeamCount) { "Choose 2–6 teams." }
     require(validLabels(teams.map { it.id }) && validLabels(teams.map { it.name })) { "Give every team a distinct name." }
-    require(rounds in 1..5) { "Choose 1–5 rounds." }
+    require(rounds in 1..12) { "Choose 1–12 rounds." }
+    require(speedMinutes in 1..3) { "Choose 1–3 minutes for Speed." }
 }
 
 enum class Phase { PICK, HANDOFF, PEEK, ACTING, RESULT, FINISHED }
@@ -131,7 +135,7 @@ class Pantomime private constructor(
     private val turns get() = config.rounds * teams
     private fun at(state: State, paused: Boolean = this.paused) = Pantomime(config, seed, pools, state, paused)
 
-    private fun baseMs(card: String?) = if (config.kind == Kind.SPEED) SPEED_SECONDS * 1000 else (card?.let { cardsById.getValue(it).level.seconds } ?: 0) * 1000
+    private fun baseMs(card: String?) = if (config.kind == Kind.SPEED) config.speedMinutes * 60_000 else (card?.let { cardsById.getValue(it).level.seconds } ?: 0) * 1000
 
     private fun State.deal(level: Level): Pair<String, State> {
         val pool = pools[level.ordinal]

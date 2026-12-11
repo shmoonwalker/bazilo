@@ -25,15 +25,29 @@ import kotlin.test.assertTrue
 /** The plug, driven the way the host and [PantomimeUi] drive it. */
 class PantomimeGameTest {
     private val teams = listOf(Team("t1", "Silent Owls", 0, emptyList()), Team("t2", "Sneaky Pandas", 1, emptyList()))
-    private fun setup(vararg settings: Pair<String, SettingValue>) = GameSetup(emptyList(), teams, PantomimeGame.settings.defaults() + settings)
+    private fun setup(vararg settings: Pair<String, SettingValue>) = GameSetup(emptyList(), teams, PantomimeGame.settings.defaults() + ("rounds" to SettingValue.IntValue(3)) + settings)
 
     @Test fun namedTeamsAloneAreAValidSetup() {
         assertTrue(PantomimeGame.metadata.players.teamsOnly)
         assertFalse(PantomimeGame.metadata.players.namesRequired)
         assertTrue(PantomimeGame.validateSetup(setup()).isEmpty())
         assertTrue(PantomimeGame.validateSetup(setup().copy(players = listOf(Player("p", "Ada", 0)))).isNotEmpty(), "no players")
-        assertTrue(PantomimeGame.validateSetup(setup("rounds" to SettingValue.IntValue(6))).isNotEmpty())
-        assertEquals(3, (PantomimeGame.settings.defaults()["rounds"] as SettingValue.IntValue).value)
+        assertTrue(PantomimeGame.validateSetup(setup("rounds" to SettingValue.IntValue(13))).isNotEmpty())
+        assertTrue(PantomimeGame.validateSetup(setup().copy(settings = PantomimeGame.settings.defaults())).isNotEmpty())
+    }
+
+    @Test fun speedUsesEachSelectedTurnLength() {
+        for (minutes in 1..3) {
+            val speedSetup = setup(
+                "kind" to SettingValue.Choice(Kind.SPEED.name),
+                "rounds" to SettingValue.IntValue(12),
+                "speedMinutes" to SettingValue.Choice(minutes.toString()),
+            )
+            assertTrue(PantomimeGame.validateSetup(speedSetup).isEmpty())
+            val s = PantomimeGame.start(speedSetup, 1) as PantomimeSession
+            assertEquals(minutes * 60_000, s.game.view().totalMs)
+            assertEquals(24, s.game.view().turns)
+        }
     }
 
     @Test fun aTapAfterTheDeadlineEndsTheTurnInsteadOfScoring() {

@@ -61,6 +61,8 @@ import app.bazilo.core.Store
 import app.bazilo.core.Team
 import app.bazilo.core.TeamMode
 import app.bazilo.core.validateSetup
+import app.bazilo.games.pantomime.Kind
+import app.bazilo.games.pantomime.PantomimeGame
 import app.bazilo.navigation.InterceptBack
 import app.bazilo.navigation.NavActions
 import app.bazilo.navigation.Placeholder
@@ -178,9 +180,11 @@ private val settingsSaver = MapSerializer(String.serializer(), SettingValue.seri
 @Composable
 internal fun SetupScreen(definition: GameDefinition, replay: Boolean, app: AppContainer, nav: NavActions) {
     val m = definition.metadata
+    val isPantomime = definition == PantomimeGame
     val party by remember { app.party.party }.collectAsState(null)
     var settings by rememberSaveable(stateSaver = settingsSaver) {
-        mutableStateOf(definition.initialSettings(app.flow.lastPlayed?.takeIf { replay && it.first == m.id }?.second?.settings))
+        val previous = app.flow.lastPlayed?.takeIf { replay && it.first == m.id }?.second?.settings
+        mutableStateOf(definition.initialSettings(if (isPantomime) previous?.minus("rounds") else previous))
     }
     var teams by rememberSaveable(stateSaver = teamsSaver) { mutableStateOf(definition.initialTeams(app.flow.lastPlayed) { Random.nextLong().toULong().toString(36) }) }
     var askReplace by remember { mutableStateOf(false) }
@@ -255,15 +259,26 @@ internal fun SetupScreen(definition: GameDefinition, replay: Boolean, app: AppCo
         if (definition.settings.isNotEmpty()) {
             Column(Modifier.bringIntoViewRequester(sections.getValue(SetupError.Section.SETTINGS)), verticalArrangement = Arrangement.spacedBy(BaziloSpacing.sm)) {
                 Section("Settings")
-                definition.settings.forEach { spec ->
-                    SettingControl(spec, settings[spec.key] ?: spec.default) { settings = settings + (spec.key to it) }
+                definition.settings.filter { spec ->
+                    !isPantomime || spec.key != "speedMinutes" || settings["kind"] == SettingValue.Choice(Kind.SPEED.name)
+                }.forEach { spec ->
+                    SettingControl(
+                        spec,
+                        settings[spec.key] ?: spec.default,
+                        zeroMeansUnselected = isPantomime && spec.key == "rounds",
+                    ) { settings = settings + (spec.key to it) }
                 }
                 Errors(SetupError.Section.SETTINGS)
                 BaziloSecondaryButton("Reset to defaults", onClick = { settings = definition.initialSettings() }, modifier = Modifier.fillMaxWidth())
             }
         }
         if (errors.isNotEmpty()) ErrorText("Fix the items above to start.")
-        BaziloPrimaryButton("Start", onClick = { start(replace = false) }, modifier = Modifier.fillMaxWidth().heightIn(min = BigButton))
+        BaziloPrimaryButton(
+            "Start",
+            onClick = { start(replace = false) },
+            modifier = Modifier.fillMaxWidth().heightIn(min = BigButton),
+            enabled = !isPantomime || errors.isEmpty(),
+        )
     }
     if (askReplace) {
         BaziloDialog(
@@ -317,7 +332,7 @@ private fun NamedTeams(teams: List<Team>, range: IntRange, onChange: (List<Team>
 
 /** Shared controls rendered from the game's [SettingSpec]s (FR-06): a big counter, or pictures to pick. */
 @Composable
-private fun SettingControl(spec: SettingSpec, value: SettingValue, onChange: (SettingValue) -> Unit) {
+private fun SettingControl(spec: SettingSpec, value: SettingValue, zeroMeansUnselected: Boolean, onChange: (SettingValue) -> Unit) {
     val colors = BaziloTheme.colors
     when (spec) {
         is SettingSpec.IntSetting -> {
@@ -329,7 +344,7 @@ private fun SettingControl(spec: SettingSpec, value: SettingValue, onChange: (Se
             ) {
                 Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
                     Text(spec.label, style = BaziloTheme.typography.label, color = colors.textMuted)
-                    Text("$n", style = BaziloTheme.typography.headline.copy(fontWeight = FontWeight.ExtraBold), color = colors.text)
+                    Text(if (zeroMeansUnselected && n == 0) "Choose" else "$n", style = BaziloTheme.typography.headline.copy(fontWeight = FontWeight.ExtraBold), color = colors.text)
                 }
                 BaziloSecondaryButton(
                     "−",

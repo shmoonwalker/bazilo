@@ -179,7 +179,7 @@ class PantomimeRulesTest {
         assertFailsWith<IllegalArgumentException> { g.ready(1) }
         assertFailsWith<IllegalArgumentException> { g.choose(2, g.view().offers.first().id) }
         assertFailsWith<IllegalArgumentException> { Pantomime.start(Config(two.take(1)), 1) }
-        assertFailsWith<IllegalArgumentException> { Pantomime.start(Config(two, rounds = 6), 1) }
+        assertFailsWith<IllegalArgumentException> { Pantomime.start(Config(two, rounds = 13), 1) }
         assertFailsWith<IllegalArgumentException> { Pantomime.start(Config(listOf(TeamSpec("a", "Owls", 0), TeamSpec("b", "owls", 1))), 1) }
     }
 

@@ -178,7 +178,7 @@ class PlaythroughTest {
         openGame("Pantomime")
         key("setup")
         tap("^3 teams", then = 400)
-        repeat(2) { tap("Decrease Rounds", then = 300) }
+        tap("Increase Rounds", then = 300)
         key("setup-teams")
         assertTrue(!has("Edit players"), "no players for a teams-only game")
         tap("^Start")
@@ -237,7 +237,7 @@ class PlaythroughTest {
     @Test fun pantomimeRush() = playthrough("pantomime-rush", seed = 11) {
         openGame("Pantomime")
         tap("^Speed", then = 300)
-        repeat(2) { tap("Decrease Rounds", then = 300) }
+        tap("Increase Rounds", then = 300)
         key("setup")
         tap("^Start")
         key("hand-the-phone")

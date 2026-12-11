@@ -189,7 +189,7 @@ class PlaythroughTest {
         tap("^Start$")
         hold(25_000, every = 20)
         key("timer-mid-turn")
-        tap("^Got it", then = 450)
+        tap("^Got it", then = 2000)
         assertTrue(has("fast!"))
         key("fast-guess")
         tap("^Next team$")
@@ -203,7 +203,7 @@ class PlaythroughTest {
         pauseAndResume()
         key("resume-gate")
         tap("^Show word$")
-        tap("^Foul$", then = 450)
+        tap("^Foul$", then = 2000)
         key("foul")
         tap("^Next team$")
         tap("Animals")
@@ -216,6 +216,22 @@ class PlaythroughTest {
         key("time-up")
         tap("^See the podium$")
         results()
+    }
+
+    /** Ten teams: the setup list, the scrolling score strip and the race after one turn. */
+    @Test fun pantomimeTenTeams() = playthrough("pantomime-ten-teams", seed = 5) {
+        openGame("Pantomime")
+        repeat(8) { tap("Increase team count", then = 300) }
+        tap("Increase Rounds", then = 300)
+        key("setup-ten-teams")
+        tap("^Start$")
+        key("ten-teams-category")
+        tap("Movies")
+        tap("Medium")
+        tap("^Show word$")
+        tap("^Start$")
+        tap("^Got it", then = 1800)
+        key("ten-teams-race")
     }
 
     /** Speed with shuffled teams, a skip, all three time bands and a foul that keeps the turn going. */
@@ -245,6 +261,7 @@ class PlaythroughTest {
         key("speed-hard")
         tap("^Foul$")
         assertTrue(clickableLabels().contains("Foul"))
+        assertTrue(has("Foul −1"))
         key("speed-foul")
         holdUntilSecondsLeft(0, every = 20)
         key("speed-time-up")

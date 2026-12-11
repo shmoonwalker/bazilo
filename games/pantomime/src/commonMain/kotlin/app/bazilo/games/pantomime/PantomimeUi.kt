@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -208,36 +209,40 @@ private fun ScoreStrip(teams: List<TeamSpec>, v: View, chips: MutableMap<Int, Of
     LaunchedEffect(v.actor) {
         if (scroll.layoutInfo.visibleItemsInfo.none { it.index == v.actor }) scroll.scrollToItem(v.actor)
     }
-    LazyRow(
-        Modifier.fillMaxWidth().padding(horizontal = Pad, vertical = 8.dp),
-        state = scroll,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        itemsIndexed(teams, key = { _, team -> team.id }) { i, t ->
-            val turn = i == v.actor && v.phase != Phase.FINISHED
-            val (seat, _) = seatColors(t.colorIndex)
-            val shape = RoundedCornerShape(20.dp)
-            Row(
-                Modifier.width(144.dp).graphicsLayer {
-                    val sc = if (turn) 1f + 0.03f * pulse else 1f
-                    scaleX = sc
-                    scaleY = sc
-                }.clip(shape).background(if (turn) seat.copy(alpha = 0.25f) else BaziloTheme.colors.surface)
-                    .border(if (turn) 3.dp else 1.dp, if (turn) seat else BaziloTheme.colors.outlineSubtle.copy(alpha = 0.4f), shape)
-                    .onGloballyPositioned { chips[i] = it.boundsInRoot().center }
-                    .padding(horizontal = 6.dp, vertical = 5.dp)
-                    .semantics(mergeDescendants = true) {
-                        contentDescription = "${t.name}: ${v.scores[i]} points"
-                        if (turn) stateDescription = "Acting now"
-                    },
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                SeatAvatar(t.name, t.colorIndex, 28.dp)
-                Column(Modifier.weight(1f)) {
-                    Text(t.name, style = BaziloTheme.typography.caption, color = BaziloTheme.colors.text)
-                    Text("${v.scores[i]}", style = BaziloTheme.typography.title.copy(fontWeight = FontWeight.ExtraBold), color = BaziloTheme.colors.text)
+    // Chips share the width when the teams fit; past that they keep a readable width and the strip scrolls.
+    BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = Pad, vertical = 8.dp)) {
+        val chipWidth = ((maxWidth - 8.dp * (teams.size - 1)) / teams.size).coerceIn(112.dp, 144.dp)
+        LazyRow(
+            Modifier.fillMaxWidth(),
+            state = scroll,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            itemsIndexed(teams, key = { _, team -> team.id }) { i, t ->
+                val turn = i == v.actor && v.phase != Phase.FINISHED
+                val (seat, _) = seatColors(t.colorIndex)
+                val shape = RoundedCornerShape(20.dp)
+                Row(
+                    Modifier.width(chipWidth).graphicsLayer {
+                        val sc = if (turn) 1f + 0.03f * pulse else 1f
+                        scaleX = sc
+                        scaleY = sc
+                    }.clip(shape).background(if (turn) seat.copy(alpha = 0.25f) else BaziloTheme.colors.surface)
+                        .border(if (turn) 3.dp else 1.dp, if (turn) seat else BaziloTheme.colors.outlineSubtle.copy(alpha = 0.4f), shape)
+                        .onGloballyPositioned { chips[i] = it.boundsInRoot().center }
+                        .padding(horizontal = 6.dp, vertical = 5.dp)
+                        .semantics(mergeDescendants = true) {
+                            contentDescription = "${t.name}: ${v.scores[i]} points"
+                            if (turn) stateDescription = "Acting now"
+                        },
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    SeatAvatar(t.name, t.colorIndex, 28.dp)
+                    Column(Modifier.weight(1f)) {
+                        Text(t.name, style = BaziloTheme.typography.caption, color = BaziloTheme.colors.text)
+                        Text("${v.scores[i]}", style = BaziloTheme.typography.title.copy(fontWeight = FontWeight.ExtraBold), color = BaziloTheme.colors.text)
+                    }
                 }
             }
         }
@@ -319,14 +324,19 @@ private fun Gate(v: View, actor: TeamSpec, ready: () -> Unit) {
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
     ) {
-        Text("Give the phone to another team", style = BaziloTheme.typography.title, color = ink, textAlign = TextAlign.Center)
+        Text(
+            "Give the phone to another team",
+            style = BaziloTheme.typography.headline.copy(fontWeight = FontWeight.ExtraBold),
+            color = ink,
+            textAlign = TextAlign.Center,
+        )
         Box(Modifier.graphicsLayer { scaleX = 1f + 0.05f * pulse; scaleY = 1f + 0.05f * pulse }) { HandPhone(Modifier.size(190.dp), ink) }
         Row(
             Modifier.semantics(mergeDescendants = true) { heading() },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text("${actor.name} is acting", style = BaziloTheme.typography.headline.copy(fontWeight = FontWeight.ExtraBold), color = ink)
+            Text("${actor.name} is acting", style = BaziloTheme.typography.title, color = ink, textAlign = TextAlign.Center)
         }
         Text(
             if (v.remainingMs < v.totalMs) "${(v.remainingMs + 999) / 1000} s left" else "Holder: show the word privately to the actor. Keep the screen away from the guessing team.",
@@ -395,6 +405,13 @@ private fun Acting(v: View, move: (GameEffects.Cue, Pantomime.(Int) -> Pantomime
                         Tally(true, v.guessed.size)
                         Tally(false, v.missed)
                     }
+                    if (v.fouls > 0) {
+                        Text(
+                            "Foul −${v.fouls}",
+                            style = BaziloTheme.typography.title.copy(fontWeight = FontWeight.ExtraBold),
+                            color = Color(0xFFFF8A8A),
+                        )
+                    }
                 } else {
                     Text("seconds", style = BaziloTheme.typography.label, color = OnFeltMuted)
                 }
@@ -420,7 +437,7 @@ private fun Acting(v: View, move: (GameEffects.Cue, Pantomime.(Int) -> Pantomime
 
 @Composable
 private fun ChangeWord(v: View, move: (GameEffects.Cue, Pantomime.(Int) -> Pantomime) -> Unit) {
-    Helper("Change word", "−2 points", Modifier.fillMaxWidth(), enabled = v.canChange) {
+    Helper(if (v.canChange) "Change word" else "Word changed", "−2 points", Modifier.fillMaxWidth(), enabled = v.canChange) {
         move(GameEffects.Cue.TAP) { change(it) }
     }
 }
@@ -497,7 +514,7 @@ private fun Result(v: View, teams: List<TeamSpec>, next: () -> Unit) {
     val reduced = reducedMotion()
     val pop = remember(v.turn) { Animatable(if (reduced) 1f else 0.3f) }
     LaunchedEffect(v.turn) { if (!reduced) pop.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = 260f)) }
-    Panel(reserve = (130 + minOf(teams.size, 3) * 56).dp) {
+    Panel(reserve = (150 + minOf(teams.size, 3) * 76).dp) {
         Text(
             title,
             Modifier.fillMaxWidth().graphicsLayer { scaleX = pop.value; scaleY = pop.value }.semantics { heading(); liveRegion = LiveRegionMode.Polite },
@@ -505,9 +522,18 @@ private fun Result(v: View, teams: List<TeamSpec>, next: () -> Unit) {
             color = if (tone == Go) BaziloIllustration.lime else Color(0xFFFF8A8A),
             textAlign = TextAlign.Center,
         )
-        FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            last.guessed.forEach { MiniCard(wordsById.getValue(it), true) }
-            last.open?.let { MiniCard(wordsById.getValue(it), false) }
+        if (v.kind == Kind.CLASSIC) {
+            val word = (last.guessed + listOfNotNull(last.open)).single()
+            if (last.end != End.GOT) Hint("The word was")
+            Box {
+                ChallengeFace(wordsById.getValue(word), 250.dp, wide = true)
+                VerdictBadge(last.end == End.GOT, Modifier.align(Alignment.TopEnd).offset(12.dp, (-12).dp).clearAndSetSemantics {}, 30.dp)
+            }
+        } else {
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                last.guessed.forEach { MiniCard(wordsById.getValue(it), true) }
+                last.open?.let { MiniCard(wordsById.getValue(it), false) }
+            }
         }
         Row(
             Modifier.fillMaxWidth().semantics(mergeDescendants = true) {},
@@ -518,11 +544,19 @@ private fun Result(v: View, teams: List<TeamSpec>, next: () -> Unit) {
             Text(team.name, Modifier.weight(1f, fill = false), style = BaziloTheme.typography.title, color = OnFelt)
             PointsPill(last.points, signed = true)
         }
+        if (v.kind == Kind.CLASSIC && last.bonus > 0) {
+            Text("+${last.base} +${last.bonus} fast!", style = BaziloTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), color = BaziloIllustration.lime)
+        }
+        if (last.penalty > 0) {
+            val why = when {
+                last.end == End.FOUL -> "foul"
+                v.kind == Kind.CLASSIC -> "changed word"
+                last.penalty == 1 -> "foul"
+                else -> "fouls"
+            }
+            Text("−${last.penalty} $why", style = BaziloTheme.typography.title, color = Color(0xFFFF8A8A))
+        }
     }
-    if (v.kind == Kind.CLASSIC && last.bonus > 0) {
-        Text("+${last.base} +${last.bonus} fast!", style = BaziloTheme.typography.title, color = OnFelt)
-    }
-    if (last.penalty > 0) Text("−${last.penalty} points", style = BaziloTheme.typography.label, color = OnFeltMuted)
     RaceTrack(lanes(teams, v.before, v.scores, emptyList()), goal(v.scores), key = v.turn, wrapNames = true)
     val label = if (v.phase == Phase.FINISHED || v.turn == v.turns) {
         "See the podium"
@@ -557,6 +591,7 @@ private fun Bursts(v: View, chip: Offset?) {
                 StarFlight("stars-${v.turn}", Offset(constraints.maxWidth / 2f, constraints.maxHeight * 0.3f), chip, Modifier.fillMaxSize())
             }
         }
+        if (v.phase == Phase.ACTING && v.kind == Kind.SPEED && v.fouls > 0) FoulFlash("speed-foul-${v.turn}-${v.fouls}", Modifier.fillMaxSize())
         if (v.phase == Phase.ACTING && v.kind == Kind.SPEED) SpeedFlash(v, chip, Offset(constraints.maxWidth / 2f, constraints.maxHeight * 0.6f))
     }
 }

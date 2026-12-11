@@ -99,8 +99,6 @@ object BaziloComponents {
     val inputPaddingInline = 16.dp
     val gameCardPadding = 16.dp
     val gameCardGap = 8.dp
-    val categoryMinHeight = 72.dp
-    val categoryPadding = 12.dp
     val avatarSize = 40.dp
     val avatarLargeSize = 48.dp
     val avatarRing = 2.dp

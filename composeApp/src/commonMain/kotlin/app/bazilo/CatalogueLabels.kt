@@ -20,11 +20,6 @@ fun Category.label(): String = when (this) {
     Category.TRIVIA_WORDS -> "Trivia & Words"
 }
 
-fun Category.toRouteId(): String = name.lowercase()
-
-fun categoryFromRouteId(id: String): Category? =
-    Category.entries.find { it.name.equals(id, ignoreCase = true) }
-
 fun Difficulty.label(): String = when (this) {
     Difficulty.EASY -> "Easy"
     Difficulty.MEDIUM -> "Medium"

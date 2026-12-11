@@ -21,13 +21,13 @@ class NavStateTest {
 
     @Test
     fun eachTabKeepsItsStackWhenSwitching() {
-        val state = NavState().selectTab(Explore).push(Route.Search("dice")).selectTab(Party).selectTab(Explore)
-        assertEquals(listOf(Route.Explore, Route.Search("dice")), state.stack)
+        val state = NavState().selectTab(Explore).push(details).selectTab(Party).selectTab(Explore)
+        assertEquals(listOf(Route.Explore, details), state.stack)
     }
 
     @Test
     fun reselectingTheCurrentTabReturnsToItsRoot() {
-        val state = NavState().selectTab(Explore).push(Route.Category("party")).push(details).selectTab(Explore)
+        val state = NavState().selectTab(Explore).push(details).selectTab(Explore)
         assertEquals(listOf(Route.Explore), state.stack)
     }
 
@@ -57,7 +57,7 @@ class NavStateTest {
 
     @Test
     fun leavingAGameClearsTheFlowAndOpensTheTargetRoot() {
-        val state = NavState().selectTab(Explore).push(Route.Search("x"))
+        val state = NavState().selectTab(Explore).push(details)
             .selectTab(Home).push(details).push(Route.Gameplay("s1")).replaceTop(Route.Results("r1"))
             .leaveGame(Explore)
         assertEquals(Explore, state.tab)
@@ -66,11 +66,11 @@ class NavStateTest {
     }
 
     @Test
-    fun tabsShowOnlyOnRootsAndBrowsingViews() {
-        listOf(Route.Home, Route.Explore, Route.Party, Route.Library, Route.Category("c"), Route.Search())
+    fun tabsShowOnlyOnRoots() {
+        listOf(Route.Home, Route.Explore, Route.Party, Route.Library)
             .forEach { assertTrue(it.showsTabs, "$it") }
         listOf(
-            Route.Settings, Route.Filters, Route.Finder, Route.Recommendations, details,
+            Route.Settings, Route.Finder, Route.Recommendations, details,
             Route.Instructions("g"), Route.Setup("g"), Route.Players(), Route.Teams(),
             Route.Gameplay("s"), Route.Pause("s"), Route.Results("r"), Route.Resume("s"),
         ).forEach { assertFalse(it.showsTabs, "$it") }

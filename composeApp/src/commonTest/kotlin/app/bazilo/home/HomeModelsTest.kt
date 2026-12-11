@@ -1,7 +1,6 @@
 package app.bazilo.home
 
 import app.bazilo.FakeGame
-import app.bazilo.core.Category
 import app.bazilo.core.GameId
 import app.bazilo.core.GameRegistry
 import app.bazilo.core.HistoryEntry
@@ -56,10 +55,9 @@ class HomeModelsTest {
     }
 
     @Test
-    fun emptySectionsStayEmptyAndCategoriesHideUnused() {
+    fun emptySectionsStayEmpty() {
         val empty = buildHomeContent(GameRegistry(emptyList()), featuredIds = listOf(GameId("quick-cards")), history = emptyList())
         assertTrue(empty.featured.isEmpty())
-        assertTrue(empty.categories.isEmpty())
         assertTrue(empty.recent.isEmpty())
 
         val content = buildHomeContent(
@@ -71,11 +69,6 @@ class HomeModelsTest {
             ),
         )
         assertEquals(listOf(party.metadata, cards.metadata), content.featured)
-        assertEquals(
-            listOf(Category.CARDS, Category.ACTING_GUESSING, Category.SOCIAL_CREATIVE),
-            content.categories.map { it.category },
-        )
-        assertEquals(1, content.categories.single { it.category == Category.CARDS }.count)
         assertEquals(listOf(cards.metadata, party.metadata), content.recent)
     }
 

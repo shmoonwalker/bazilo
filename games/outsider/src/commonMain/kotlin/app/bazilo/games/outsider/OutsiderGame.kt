@@ -27,37 +27,42 @@ object OutsiderGame : GameDefinition {
         shortDescription = "Everyone but one person knows the word. Give clues, then vote to find the bluffer.",
         fullDescription = "Everyone but one person knows the word. Give a clue that convinces the group you know it " +
             "without handing the outsider the answer. Then use a private vote to find the bluffer. " +
-            "One phone, private handoffs and public conversation; no props or timers.",
+            "Caught? The outsider gets one last guess at the word to steal the round. " +
+            "One phone, secret peeks, a private vote and a dramatic unmasking.",
         categories = setOf(Category.BLUFF_DEDUCTION, Category.TRIVIA_WORDS),
         tags = setOf("bluff", "clues", "hidden role", "voting"),
         players = PlayerRules(min = 3, max = 10, recommended = 4..7),
-        durationMinutes = 9..18,
+        durationMinutes = 12..20,
         difficulty = GameDifficulty.EASY,
         format = GameFormat.INDIVIDUAL,
         interactionMode = InteractionMode.PASS_THE_PHONE,
         instructions = Instructions(
             objective = "Find the outsider, the one player who does not know the secret word, or bluff your way through as the outsider.",
             steps = listOf(
-                "Look alone. In player order, take the phone, check your name and show your card. Everyone sees the same word, except the outsider. Hide the card and pass the phone.",
-                "Leave a clue. Starting at the shown player, go round once per clue lap. Give a short association without saying, spelling or translating the word. You may say \"pass\".",
-                "Discuss which clues fit. There is no timer. Start the vote when the group is ready.",
-                "Vote alone. In player order, everyone, the outsider included, privately picks one other player. No self-votes, no changes after confirming.",
-                "Score. If the outsider alone has the most votes, every word-holder gets 1 point. Otherwise, including a tie for most votes, only the outsider gets 2 points.",
-                "Play the next round with a new word and a new outsider.",
+                "Peek alone. Take the phone when it shows your face, then hold the card to peek. Everyone sees the same word, except the outsider, who sees a mask. Let go and pass the phone.",
+                "Leave a clue. The arrow points at who speaks. Give a short association without saying, spelling or translating the word. You may say \"pass\".",
+                "Discuss which clues fit. Watch the timer if it is on, and tap Vote now when the group is ready.",
+                "Vote alone. In player order, everyone, the outsider included, privately stamps one other player. No self-votes, no changes after stamping.",
+                "Unmask. If the outsider alone has the most votes, they are caught. With Last chance on, they say one guess at the word out loud: right steals the round.",
+                "Score. Caught (and the guess missed): every word-holder gets 1 point. Otherwise, including a tie for most votes or a right guess, only the outsider gets 2 points.",
             ),
             examples = listOf(
                 "Ari, Bo and Dee see Umbrella; Cy is the outsider. Clues: folds, travel, handle, drizzle. Votes: Cy 2, Bo 1, Dee 1. Cy has the most votes, so Ari, Bo and Dee each get 1 point.",
                 "If the votes are Cy 2, Ari 2, it is a tie for most votes: Cy escapes and gets 2 points.",
+                "If Cy is caught but says \"Umbrella\" on the last chance, Cy steals the round and gets 2 points.",
             ),
             winning = "After the last round, the highest total score wins. Joint leaders share the win.",
         ),
         contentRating = ContentRating.EVERYONE,
-        stateVersion = 1,
+        // 2: last-chance guess, timer and the final reveal before finishing. v1 saves are reported as incompatible.
+        stateVersion = 2,
     )
 
     override val settings = listOf(
         SettingSpec.IntSetting("rounds", "Rounds", 1..5, 3),
         SettingSpec.IntSetting("clueLaps", "Clue laps", 1..2, 1),
+        SettingSpec.ChoiceSetting("timer", "Timer", TIMER_CHOICES.map { Option(it.toString(), timerLabel(it)) }, "120"),
+        SettingSpec.ToggleSetting("lastChance", "Last chance", true),
         SettingSpec.ChoiceSetting("theme", "Theme", Theme.entries.map { Option(it.name, it.label) }, Theme.EVERYDAY.name),
         SettingSpec.ChoiceSetting("words", "Words", Difficulty.entries.map { Option(it.name, it.label) }, Difficulty.EASY.name),
     )
@@ -78,6 +83,8 @@ object OutsiderGame : GameDefinition {
             clueLaps = int("clueLaps"),
             theme = Theme.valueOf(choice("theme")),
             difficulty = Difficulty.valueOf(choice("words")),
+            timerSeconds = choice("timer").toInt(),
+            lastChance = (setup.settings.getValue("lastChance") as SettingValue.Toggle).value,
         )
         return OutsiderSession(Outsider.start(config, seed.toInt()))
     }
@@ -101,4 +108,5 @@ class OutsiderSession internal constructor(internal val game: Outsider, internal
 }
 
 internal val Theme.label get() = name.lowercase().replaceFirstChar { it.uppercase() }
+internal fun timerLabel(seconds: Int) = if (seconds == 0) "Off" else "${seconds / 60} min"
 internal val Difficulty.label get() = name.lowercase().replaceFirstChar { it.uppercase() }

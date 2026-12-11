@@ -9,47 +9,165 @@ import kotlin.test.assertTrue
  * `./gradlew :composeApp:recordPlaythroughs` records them; plain `jvmTest` just plays them.
  */
 class PlaythroughTest {
+    /**
+     * Outsider v2 with four players and two rounds: peek gates (word and mask), the clue ring, the discussion
+     * timer, stamped ballots, then round 1 catches the outsider (who misses the last-chance guess) and round 2
+     * lets them escape. Ends on the podium.
+     */
     @Test fun outsider() = playthrough("outsider") {
         openGame("Outsider")
         setUp(listOf("Ada", "Bea", "Cy", "Dan")) {
-            repeat(2) { tap("Decrease Rounds", then = 300) }
+            tap("Decrease Rounds", then = 300)
         }
-        playUntilResults(
-            listOf("^Confirm vote for", "^I'm .*: (show my card|open my ballot)", "^Hide and pass", "^Clue done", "^Start the vote", "^Next round", "^(Ada|Bea|Cy|Dan)$")
-                .map(::Regex),
-            onMove = keyFirst(
-                "^I'm Ada: show my card" to "secret-card",
-                "^Hide and pass" to "pass-the-phone",
-                "^Clue done" to "clues",
-                "^Start the vote" to "vote-pass",
-                "^(Ada|Bea|Cy|Dan)$" to "ballot",
-                "^Confirm vote for" to "after-vote",
-            ) then { n, _ -> if (n == 1) pauseAndResume() },
-        )
+        val names = listOf("Ada", "Bea", "Cy", "Dan")
+        val shot = mutableSetOf<String>()
+        fun once(step: String) {
+            if (shot.add(step)) key(step)
+        }
+        for (round in 0..1) {
+            // Peeks: every player in seat order, the phone handed over at a "Give to" gate.
+            var outsider = ""
+            for (i in names.indices) {
+                if (round == 0 && i == 0) once("reveal-gate")
+                tap("^I'm ${names[i]}$", then = 600)
+                once("peek-closed")
+                press("Your card", ms = 700) {
+                    val mask = descriptions("Your card").any { "outsider" in it }
+                    if (mask) outsider = names[i]
+                    once(if (mask) "peek-outsider" else "peek-word")
+                }
+                if (round == 0 && i == 1) {
+                    // Pausing covers the card: back to Bea's gate, and she peeks again.
+                    pauseAndResume()
+                    tap("^I'm ${names[i]}$", then = 600)
+                    press("Your card", ms = 500)
+                }
+                tap("^Pass on$", then = 600)
+            }
+            check(outsider.isNotEmpty()) { "nobody saw the mask" }
+            // Clues round the ring.
+            once("clue-ring")
+            repeat(names.size) { n ->
+                tap("^Next$", then = 700)
+                if (n == 0) once("clue-ring-next")
+            }
+            hold(2500)
+            once("discuss-timer")
+            tap("^Vote now$")
+            // Round 1: everyone points at the outsider. Round 2: at the first word-holder (who points elsewhere).
+            val innocent = names.first { it != outsider }
+            for (voter in names) {
+                once(if (voter == names[0]) "vote-gate" else "vote-gate-stamped")
+                tap("^I'm $voter$", then = 600)
+                val suspect = when {
+                    round == 0 && voter != outsider -> outsider
+                    round == 1 && voter != innocent -> innocent
+                    else -> names.first { it != voter && it != outsider }
+                }
+                once("ballot")
+                tap("^$suspect$", then = 500)
+                once("ballot-picked")
+                tap("^Stamp vote$", then = 700)
+            }
+            // The unmasking: drum roll, votes fly in one by one, the mask flips.
+            if (round == 0) once("reveal-drumroll")
+            hold(2200)
+            if (round == 0) once("reveal-votes-flying")
+            hold(3000)
+            key(if (round == 0) "reveal-caught" else "reveal-escaped")
+            if (round == 0) {
+                check(has("One guess")) { "the caught outsider gets a last chance" }
+                tap("^Show word$")
+                key("last-chance-word")
+                tap("^Missed", then = 1200)
+                key("round-scores")
+            }
+            tap("^(Next round|Podium)$")
+        }
         results()
     }
 
+    /** Time Bomb v2: light the fuse, pass the ticking bomb round the table, BOOM, standings, podium. */
     @Test fun timeBomb() = playthrough("time-bomb") {
         openGame("Time Bomb")
-        setUp(listOf("Ada", "Bea", "Cy")) {
+        setUp(listOf("Ada", "Bea", "Cy", "Dan")) {
             repeat(3) { tap("Decrease Rounds", then = 300) }
         }
-        key("ready")
-        var pausedOnce = false
-        playUntilResults(
-            listOf("^I'm .*: start round", "^Continue", "^Pass to next player", "^Next round").map(::Regex),
-            // Passing every 1.2 s until the hidden fuse stops the round; long waits are recorded at 5 fps.
-            hold = { if (it.startsWith("Pass")) 1200 else 900 },
-            onMove = { n, label ->
-                if (n == 0) key("live-prompt")
-                if (label.startsWith("Pass") && !pausedOnce) {
-                    pausedOnce = true
-                    pauseAndResume()
-                }
-                if (has("received a mark") && !has("Play again")) key("round-stopped")
-            },
-        )
+        playTimeBomb()
         results()
+    }
+
+    /** Time Bomb in teams (team colours, team totals, team podium), dark theme. */
+    @Test fun timeBombTeams() = playthrough("time-bomb-teams", seed = 11, theme = ThemeMode.DARK) {
+        openGame("Time Bomb")
+        setUp(listOf("Ada", "Bea", "Cy", "Dan")) {
+            tap("^Edit teams")
+            tap("^2 teams", then = 400)
+            tap("^Balance teams", then = 400)
+            key("teams")
+            tap("^Done")
+            repeat(3) { tap("Decrease Rounds", then = 300) }
+        }
+        playTimeBomb()
+        results()
+    }
+
+    /**
+     * Plays Time Bomb like a nervous table: light the fuse, pass about once a second until the BOOM, then the next
+     * round. Key frames: the starter, the prompt card, a pass mid-slide, the bomb late in a round, BOOM, standings.
+     */
+    private fun Playthrough.playTimeBomb() {
+        val seen = mutableSetOf<String>()
+        fun once(step: String) {
+            if (seen.add(step)) key(step)
+        }
+        fun boom() = has("Next round") || descriptions("See results").isNotEmpty()
+        var passes = 0
+        repeat(400) {
+            if (has("Play again")) return
+            when {
+                boom() -> {
+                    tapFirst(listOf(Regex("^Next round"), Regex("^Results")), then = 900)
+                }
+
+                has("LIGHT IT") -> {
+                    once("ready")
+                    tap("^LIGHT IT", then = 700)
+                    once("prompt-card")
+                    passes = 0
+                }
+
+                tapFirst(listOf(Regex("^Continue")), then = 600) != null -> once("continued")
+
+                tapFirst(listOf(Regex("^PASS")), then = 0) != null -> {
+                    hold(200)
+                    once("pass-slide")
+                    passes++
+                    if (passes == 2 && "paused" !in seen) {
+                        hold(300)
+                        tap("^Pause")
+                        once("paused")
+                        tap("^Resume")
+                        once("resumed")
+                    }
+                    // Wait about a second, watching for the BOOM so it is caught mid-burst.
+                    repeat(9) {
+                        if (boom()) return@repeat
+                        hold(100)
+                    }
+                    if (passes == 8) once("bomb-mid-round")
+                    if (boom()) {
+                        hold(250)
+                        once("boom")
+                        hold(1600)
+                        once("standings")
+                    }
+                }
+
+                else -> hold(100)
+            }
+        }
+        error("Time Bomb did not finish")
     }
 
     /**
@@ -298,8 +416,10 @@ class PlaythroughTest {
         key("setup")
         tap("^Start")
         playUntilResults(
-            listOf("^Confirm vote for", "^I'm .*: (show my card|open my ballot)", "^Hide and pass", "^Clue done", "^Start the vote", "^(Ada|Bea|Cy)$")
+            listOf("^Stamp vote$", "^Pass on$", "^Your card", "^I'm ", "^Next$", "^Vote now$", "^(Ada|Bea|Cy)$", "^Missed", "^Show word$", "^(Next round|Podium)$")
                 .map(::Regex),
+            // The last ballot starts the unmasking; wait for it to play out.
+            hold = { if (it.startsWith("Stamp")) 6000 else 900 },
             onMove = { n, _ ->
                 if (n == 0) {
                     key("gameplay")

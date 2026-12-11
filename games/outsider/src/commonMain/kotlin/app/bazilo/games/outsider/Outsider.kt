@@ -13,6 +13,10 @@ import kotlinx.serialization.json.Json
     val clueLaps: Int = 1,
     val theme: Theme = Theme.EVERYDAY,
     val difficulty: Difficulty = Difficulty.EASY,
+    /** Discussion countdown shown on the table; 0 is off. Display only: it never ends a phase. */
+    val timerSeconds: Int = 120,
+    /** A caught outsider names the word for a chance to steal the round (docs: "Last chance"). */
+    val lastChance: Boolean = true,
     val teams: List<List<String>> = emptyList(),
 ) {
     fun validate() {
@@ -23,11 +27,17 @@ import kotlinx.serialization.json.Json
         require(players.map { it.name.lowercase() }.distinct().size == players.size) { "Use distinct names." }
         require(teams.isEmpty()) { "Outsider does not use setup teams." }
         require(rounds in 1..5 && clueLaps in 1..2) { "Choose 1–5 rounds and 1–2 clue laps." }
+        require(timerSeconds in TIMER_CHOICES) { "Choose a timer of off, 1, 2 or 3 minutes." }
     }
 }
 
-enum class Phase { ROLE_PASS, CLUES, DISCUSS, VOTE_PASS, ROUND_RESULT, FINISHED }
-enum class Verdict { CAUGHT, WRONG_SUSPECT, SPLIT }
+val TIMER_CHOICES = listOf(0, 60, 120, 180)
+internal const val SAVE_VERSION = 2
+
+enum class Phase { ROLE_PASS, CLUES, DISCUSS, VOTE_PASS, GUESS, ROUND_RESULT, FINISHED }
+
+/** GUESSED: caught, then named the word on the last chance. While [Phase.GUESS] is open the verdict is CAUGHT and no points are given yet. */
+enum class Verdict { CAUGHT, GUESSED, WRONG_SUSPECT, SPLIT }
 data class Result(
     val word: String,
     val outsider: String,
@@ -43,6 +53,8 @@ data class PublicView(
     val actor: String?,
     val lap: Int?,
     val clueLaps: Int,
+    val timerSeconds: Int,
+    val lastChance: Boolean,
     val theme: Theme,
     val difficulty: Difficulty,
     val paused: Boolean,
@@ -55,9 +67,9 @@ sealed class PrivateView {
     data class Ballot(val actor: String, val candidates: List<String>) : PrivateView()
 }
 
-private enum class Kind { HIDE_ROLE, CLUE_DONE, START_VOTE, VOTE, NEXT }
+private enum class Kind { HIDE_ROLE, CLUE_DONE, START_VOTE, VOTE, JUDGE, NEXT }
 
-@Serializable private data class Move(val kind: Kind, val round: Int, val actor: String?, val target: String?)
+@Serializable private data class Move(val kind: Kind, val round: Int, val actor: String?, val target: String?, val guessed: Boolean? = null)
 
 @Serializable private data class Save(
     val game: String,
@@ -119,9 +131,10 @@ class Outsider private constructor(private val config: Config, private val seed:
         fun restore(json: String): Outsider {
             require(json.length <= 200_000) { "Checkpoint too large." }
             val saved = wire.decodeFromString<Save>(json)
-            require(saved.game == "outsider" && saved.version == 1) { "Unsupported Outsider checkpoint." }
+            // v1 saves (no last chance, finish on the last ballot) are not migrated; the host reports them as incompatible.
+            require(saved.game == "outsider" && saved.version == SAVE_VERSION) { "Unsupported Outsider checkpoint." }
             var game = start(saved.config, saved.seed)
-            val maxMoves = saved.config.rounds * (saved.config.players.size * (2 + saved.config.clueLaps) + 2)
+            val maxMoves = saved.config.rounds * (saved.config.players.size * (2 + saved.config.clueLaps) + 3)
             require(saved.moves.size <= maxMoves)
             // Recompute deals, cursors, results and scores; never trust persisted aggregates.
             for (move in saved.moves) {
@@ -154,7 +167,7 @@ class Outsider private constructor(private val config: Config, private val seed:
     }
     fun publicView(): PublicView = PublicView(
         config.players.toList(), s.round, config.rounds, s.phase,
-        actor(), if (s.phase == Phase.CLUES) s.cursor / ids.size + 1 else null, config.clueLaps,
+        actor(), if (s.phase == Phase.CLUES) s.cursor / ids.size + 1 else null, config.clueLaps, config.timerSeconds, config.lastChance,
         config.theme, config.difficulty, s.paused, s.scores.toMap(),
         s.last?.let { it.copy(tally = it.tally.toMap(), points = it.points.toMap()) },
         if (s.phase == Phase.FINISHED) ids.filter { s.scores.getValue(it) == s.scores.values.maxOrNull() } else emptyList(),
@@ -173,16 +186,22 @@ class Outsider private constructor(private val config: Config, private val seed:
     fun cover() = withState(s.copy(open = false))
     fun pause() = withState(s.copy(open = false, paused = true))
     fun resume() = withState(s.copy(open = false, paused = false))
-    fun checkpoint(): String = wire.encodeToString(Save("outsider", 1, config, seed, s.history, s.paused))
+    fun checkpoint(): String = wire.encodeToString(Save("outsider", SAVE_VERSION, config, seed, s.history, s.paused))
     fun hideAndPass(player: String) = apply(Move(Kind.HIDE_ROLE, s.round, player, null))
     fun finishClue(player: String) = apply(Move(Kind.CLUE_DONE, s.round, player, null))
     fun startVote() = apply(Move(Kind.START_VOTE, s.round, null, null))
     fun castVote(player: String, target: String) = apply(Move(Kind.VOTE, s.round, player, target))
+
+    /** The table's call on a caught outsider's spoken guess. */
+    fun judgeGuess(guessed: Boolean) = apply(Move(Kind.JUDGE, s.round, null, null, guessed))
+
+    /** After the reveal: deal the next round, or finish after the last one so the final reveal is seen on the table. */
     fun nextRound() = apply(Move(Kind.NEXT, s.round, null, null))
 
     private fun apply(move: Move): Outsider {
         require(!s.paused && move.round == s.round && move.actor == actor())
         require(move.target == null || move.kind == Kind.VOTE)
+        require((move.guessed != null) == (move.kind == Kind.JUDGE))
         val next = when (move.kind) {
             Kind.HIDE_ROLE -> {
                 require(s.phase == Phase.ROLE_PASS && s.open)
@@ -215,7 +234,15 @@ class Outsider private constructor(private val config: Config, private val seed:
                 if (ballot.cursor == ids.size) resolve(ballot) else ballot
             }
 
-            Kind.NEXT -> { require(s.phase == Phase.ROUND_RESULT); deal() }
+            Kind.JUDGE -> {
+                require(s.phase == Phase.GUESS)
+                score(s, if (move.guessed == true) Verdict.GUESSED else Verdict.CAUGHT)
+            }
+
+            Kind.NEXT -> {
+                require(s.phase == Phase.ROUND_RESULT)
+                if (s.round == config.rounds) s.copy(phase = Phase.FINISHED) else deal()
+            }
         }
         return withState(next.copy(history = s.history + move))
     }
@@ -227,17 +254,28 @@ class Outsider private constructor(private val config: Config, private val seed:
             leaders.single() == ballot.outsider -> Verdict.CAUGHT
             else -> Verdict.WRONG_SUSPECT
         }
+        val pending = Result(ballot.word, ballot.outsider, tally, verdict, ids.associateWith { 0 })
+        return if (verdict == Verdict.CAUGHT && config.lastChance) {
+            ballot.copy(last = pending, phase = Phase.GUESS)
+        } else {
+            score(ballot.copy(last = pending), verdict)
+        }
+    }
+
+    /** Caught: every word-holder +1. Otherwise (escaped, tie or a right last-chance guess) the outsider +2. */
+    private fun score(state: State, verdict: Verdict): State {
+        val outsider = state.outsider
         val points = ids.associateWith { id ->
             when {
-                verdict == Verdict.CAUGHT && id != ballot.outsider -> 1
-                verdict != Verdict.CAUGHT && id == ballot.outsider -> 2
+                verdict == Verdict.CAUGHT && id != outsider -> 1
+                verdict != Verdict.CAUGHT && id == outsider -> 2
                 else -> 0
             }
         }
-        return ballot.copy(
-            scores = ballot.scores.mapValues { (id, old) -> old + points.getValue(id) },
-            last = Result(ballot.word, ballot.outsider, tally, verdict, points),
-            phase = if (ballot.round == config.rounds) Phase.FINISHED else Phase.ROUND_RESULT,
+        return state.copy(
+            scores = state.scores.mapValues { (id, old) -> old + points.getValue(id) },
+            last = state.last!!.copy(verdict = verdict, points = points),
+            phase = Phase.ROUND_RESULT,
         )
     }
 }

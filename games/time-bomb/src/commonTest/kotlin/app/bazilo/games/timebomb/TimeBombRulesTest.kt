@@ -10,7 +10,11 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlin.test.Test
 
-private val base = Config(listOf(Player("a", "Ada"), Player("b", "Bo")), theme = Theme.EVERYDAY)
+/** Seed 42, rhymes, Standard pace: the first card and fuse pin the generator and deck order. */
+private const val GOLDEN_PROMPT = "RHYME-6"
+private const val GOLDEN_FUSE = 42_237
+
+private val base = Config(listOf(Player("a", "Ada"), Player("b", "Bo")), prompts = Kind.RHYME)
 private val teams = listOf(Team("x", "Comets", listOf("a", "b")), Team("y", "Moons", listOf("c", "d")))
 private val squad = base.copy(players = base.players + listOf(Player("c", "Cy"), Player("d", "Dee")), teams = teams)
 
@@ -61,8 +65,9 @@ private fun timing() {
     g = g.arm(1, 1_000)
     rejected { g.arm(1, 1_000) }; rejected { g.pass(Turn(1, 0), 999) }
     val prompt = g.view().prompt
-    check(prompt?.id == "EVERYDAY-EASY-2")
-    check(json(g, 1_000).getValue("remainingMs").jsonPrimitive.int == 25_564)
+    val fuse = json(g, 1_000).getValue("remainingMs").jsonPrimitive.int
+    check(prompt?.id == GOLDEN_PROMPT && fuse == GOLDEN_FUSE)
+    check(g.view().heat == 0f)
     g = g.pass(Turn(1, 0), 2_000)
     rejected { g.pass(Turn(1, 0), 2_000) }
     check(g.view().holder.id == "b")
@@ -77,30 +82,40 @@ private fun timing() {
         copy = copy.resume(1, 100)
         check(copy.view().prompt == prompt)
         copy = copy.tick(1, 99) // stale pre-resume sample
-        copy = copy.pass(Turn(1, 1), 21_663) // one ms left
-        copy = copy.pass(Turn(1, 2), 21_664) // exactly at expiry: Ada still holds
+        check(copy.view().heat == 4_000f / Pace.STANDARD.highMs)
+        copy = copy.pass(Turn(1, 1), fuse - 3_901L) // one ms left
+        copy = copy.pass(Turn(1, 2), fuse - 3_900L) // exactly at expiry: Ada still holds
         check(copy.view().phase == Phase.RECAP && copy.view().holder.id == "a")
         check(copy.view().standings.map { it.marks } == listOf(1, 0))
         copy = copy.tick(1, Long.MAX_VALUE).pause(Long.MAX_VALUE)
         check(restored(copy, 0).view() == copy.view())
         rejected { copy.next(2) }; copy = copy.next(1); rejected { copy.next(1) }
         check(copy.view().holder.id == "b")
-        copy = copy.arm(2, 100).tick(1, Long.MAX_VALUE)
+        copy = copy.arm(2, 100)
+        val fuse2 = json(copy, 100).getValue("remainingMs").jsonPrimitive.int
+        copy = copy.tick(1, Long.MAX_VALUE)
         check(copy.view().phase == Phase.LIVE)
-        copy = copy.pause(29_491) // expiry also beats pause
-        check(copy.view().winnerIds == listOf("a", "b"))
+        copy = copy.pause(100L + fuse2) // expiry also beats pause
+        // The last round still shows its BOOM and standings before the results.
+        check(copy.view().phase == Phase.RECAP && copy.view().winnerIds.isEmpty() && copy.view().holder.id == "b")
+        check(restored(copy, 0).view() == copy.view())
+        rejected { copy.arm(3, 0) }; rejected { copy.next(1) }
+        copy = copy.next(2)
+        check(copy.view().phase == Phase.FINISHED && copy.view().winnerIds == listOf("a", "b"))
         check(restored(copy, 0).view() == copy.view())
         rejected { copy.next(2) }; rejected { copy.arm(3, 0) }
     }
     // Both callback orderings, and timeout detected by the save operation itself.
     for (first in 0..2) {
         val live = TimeBomb.start(base.copy(rounds = 1), 42).arm(1, 0)
+        val f = GOLDEN_FUSE.toLong()
         val race = when (first) {
-            0 -> live.tick(1, 25_564).also { ended -> rejected { ended.pass(Turn(1, 0), 25_564) } }
-            1 -> live.pass(Turn(1, 0), 25_565).tick(1, 25_565)
+            0 -> live.tick(1, f).also { ended -> rejected { ended.pass(Turn(1, 0), f) } }
+            1 -> live.pass(Turn(1, 0), f + 1).tick(1, f + 1)
             else -> restored(live, Long.MAX_VALUE).also { check(live.view().phase == Phase.LIVE) }
         }
-        check(race.view().winnerIds == listOf("b") && race.view().standings.sumOf { it.marks } == 1)
+        check(race.view().phase == Phase.RECAP && race.view().standings.sumOf { it.marks } == 1)
+        check(race.next(1).view().winnerIds == listOf("b"))
     }
 }
 
@@ -113,39 +128,43 @@ private fun teamGame() {
         repeat(passes) { g = g.pass(g.view().turn, 1_000L + it) }
         g = g.tick(r, 80_000)
         check(g.view().holder.id == listOf("b", "c", "c")[i])
-        if (r < 3) g = g.next(r)
+        g = g.next(r)
     }
     check(g.view().standings.map { it.marks } == listOf(1, 2) && g.view().winnerIds == listOf("x"))
+    // Soot stays with the player even though marks count for the team.
+    check(g.view().playerMarks == mapOf("b" to 1, "c" to 2))
 }
+
+private val banned = Regex("drink|juice|beer|wine|milk|\\btea\\b|coffee|soda|\\bcup\\b|glass|bottle|\\bshot\\b|cocktail|\\bbar\\b", RegexOption.IGNORE_CASE)
 
 private fun contentAndDraws() {
     val all = EnglishContent.prompts
-    check(all.size == 24 && all.distinctBy { it.id }.size == all.size && all.distinctBy { it.text }.size == all.size)
-    check(all.all { it.classification == Classification.FAMILY && it.text.isNotBlank() })
+    check(all.size >= 80 && all.distinctBy { it.id }.size == all.size && all.distinctBy { it.text }.size == all.size)
+    check(all.all { it.classification == Classification.FAMILY && it.text.isNotBlank() && !banned.containsMatchIn(it.text) })
+    check(Kind.entries.all { k -> all.count { it.kind == k } >= 15 })
+    check(all.filter { it.kind == Kind.LETTER || it.kind == Kind.RHYME }.all { !it.cue.isNullOrBlank() })
     fun sequence(c: Config, seed: Int): List<Pair<String, Int>> {
         var g = TimeBomb.start(c.copy(rounds = 12), seed)
         return (1..12).map { r ->
             g = g.arm(r, 0)
             val card = checkNotNull(g.view().prompt)
-            check(card.difficulty == c.difficulty && (c.theme == null || c.theme == card.theme))
+            check(c.prompts == null || c.prompts == card.kind)
             val fuse = json(g, 0).getValue("remainingMs").jsonPrimitive.int
             check(fuse in c.pace.lowMs..c.pace.highMs)
             g = restored(g, 0).resume(r, 0)
             check(g.view().prompt == card)
-            g = g.tick(r, fuse.toLong()); if (r < 12) g = g.next(r)
+            g = g.tick(r, fuse.toLong()).next(r)
             card.id to fuse
         }
     }
-    for (theme in listOf(null) + Theme.values().toList()) {
-        for (difficulty in Difficulty.values()) {
-            for (pace in Pace.values()) {
-                val c = base.copy(theme = theme, difficulty = difficulty, pace = pace)
-                val result = sequence(c, 42)
-                check(result == sequence(c, 42) && result != sequence(c, -1))
-                val deckSize = if (theme == null) 12 else 4
-                val ids = result.map { it.first }
-                check(ids.chunked(deckSize).all { it.distinct().size == deckSize } && ids.zipWithNext().none { it.first == it.second })
-            }
+    for (kind in listOf(null) + Kind.entries) {
+        for (pace in Pace.entries) {
+            val c = base.copy(prompts = kind, pace = pace)
+            val result = sequence(c, 42)
+            check(result == sequence(c, 42) && result != sequence(c, -1))
+            val ids = result.map { it.first }
+            // Every deck has more than 12 cards: no repeats in a 12-round game.
+            check(ids.distinct().size == ids.size)
         }
     }
 }
@@ -156,7 +175,7 @@ private fun corruptSaves() {
     fun bad(s: JsonObject, key: String, value: JsonElement) = rejected {
         TimeBomb.restore(JsonObject(s + (key to value)).toString())
     }
-    bad(ready, "version", JsonPrimitive(2)); bad(ready, "game", JsonPrimitive("other-game"))
+    bad(ready, "version", JsonPrimitive(1)); bad(ready, "version", JsonPrimitive(3)); bad(ready, "game", JsonPrimitive("other-game"))
     bad(ready, "phase", JsonPrimitive("LIVE")); bad(ready, "phase", JsonPrimitive("FINISHED"))
     bad(ready, "phase", JsonPrimitive("RECAP")); bad(ready, "phase", JsonPrimitive("INVALID"))
     bad(ready, "remainingMs", JsonPrimitive(1)); bad(ready, "passes", JsonPrimitive(-1))
@@ -167,7 +186,7 @@ private fun corruptSaves() {
     bad(ready, "config", JsonObject(c - "rounds"))
     for (wire in listOf("garbage", "{}", ready.toString().dropLast(1), " ".repeat(65537))) rejected { TimeBomb.restore(wire) }
     val live = json(g.arm(1, 0), 0)
-    bad(live, "remainingMs", JsonPrimitive(0)); bad(live, "remainingMs", JsonPrimitive(25_565))
+    bad(live, "remainingMs", JsonPrimitive(0)); bad(live, "remainingMs", JsonPrimitive(GOLDEN_FUSE + 1))
     bad(live, "completed", JsonArray(List(5) { JsonPrimitive(0) }))
 }
 
@@ -178,13 +197,14 @@ private fun independentForks() {
     val wireAtStart = live.checkpoint(0)
     val passed = live.pass(before.turn, 1_000)
     val frozen = live.pause(5_000)
-    val untouchedResult = live.tick(1, 25_564)
-    val passedResult = passed.tick(1, 25_564)
-    check(untouchedResult.view().winnerIds == listOf("b") && passedResult.view().winnerIds == listOf("a"))
+    val f = GOLDEN_FUSE.toLong()
+    val untouchedResult = live.tick(1, f)
+    val passedResult = passed.tick(1, f)
+    check(untouchedResult.next(1).view().winnerIds == listOf("b") && passedResult.next(1).view().winnerIds == listOf("a"))
     check(passed.view().turn == Turn(1, 1) && passed.view().phase == Phase.LIVE)
     val resumed = frozen.resume(1, 0)
-    check(resumed.tick(1, 20_563).view().phase == Phase.LIVE)
-    check(resumed.tick(1, 20_564).view() == untouchedResult.view())
+    check(resumed.tick(1, f - 5_001).view().phase == Phase.LIVE)
+    check(resumed.tick(1, f - 5_000).view() == untouchedResult.view())
     check(frozen.view().phase == Phase.PAUSED && frozen.view().prompt == null)
     check(ready.view().phase == Phase.READY && ready.view().turn == Turn(1, 0))
     check(before.phase == Phase.LIVE && before.turn == Turn(1, 0) && before.holder.id == "a")

@@ -142,6 +142,19 @@ class Playthrough(private val flow: String, private val ui: SkikoComposeUiTest) 
         hold(400)
     }
 
+    /**
+     * Presses and holds the clickable whose description contains [description] (open or closed, e.g. a
+     * hold-to-peek card) for [ms], runs [whileHeld] (e.g. a key frame), then lets go.
+     */
+    fun press(description: String, ms: Long = 900, whileHeld: () -> Unit = {}) {
+        val matcher = hasClickAction() and hasContentDescription(description, substring = true)
+        ui.onAllNodes(matcher)[0].performTouchInput { down(center) }
+        hold(ms)
+        whileHeld()
+        ui.onAllNodes(matcher)[0].performTouchInput { up() }
+        hold(400)
+    }
+
     /** Fills the [index]th text field (player names, in list order). */
     fun type(index: Int, text: String) {
         ui.onAllNodes(hasSetTextAction())[index].apply {

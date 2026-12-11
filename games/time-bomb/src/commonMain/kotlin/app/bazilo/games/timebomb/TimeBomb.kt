@@ -5,9 +5,9 @@ import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-@Serializable data class Player(val id: String, val name: String)
+@Serializable data class Player(val id: String, val name: String, @Required val colorIndex: Int = 0)
 
-@Serializable data class Team(val id: String, val name: String, val members: List<String>)
+@Serializable data class Team(val id: String, val name: String, val members: List<String>, @Required val colorIndex: Int = 0)
 
 @Serializable enum class Pace(val lowMs: Int, val highMs: Int) {
     STANDARD(20_000, 45_000),
@@ -19,8 +19,8 @@ import kotlinx.serialization.json.Json
     @Required val teams: List<Team> = emptyList(),
     @Required val rounds: Int = 5,
     @Required val pace: Pace = Pace.STANDARD,
-    @Required val difficulty: Difficulty = Difficulty.EASY,
-    @Required val theme: Theme? = null,
+    /** One prompt kind, or null for the mix. */
+    @Required val prompts: Kind? = null,
 ) {
     fun validate() {
         fun named(entries: List<Pair<String, String>>) {
@@ -55,6 +55,12 @@ import kotlinx.serialization.json.Json
 @Serializable enum class Phase { READY, LIVE, PAUSED, RECAP, FINISHED }
 data class Turn(val round: Int, val passes: Int)
 data class Standing(val id: String, val label: String, val marks: Int)
+
+/**
+ * [heat] is 0 at the start of a live round and grows with *elapsed* time (1 at the pace's longest fuse); it drives
+ * the bomb's tick and wobble. The fuse length is random, so heat never tells how much time is left.
+ * In RECAP and FINISHED [holder] is the player the bomb went off on.
+ */
 data class View(
     val phase: Phase,
     val turn: Turn,
@@ -62,6 +68,9 @@ data class View(
     val prompt: Prompt?,
     val standings: List<Standing>,
     val winnerIds: List<String>,
+    val heat: Float = 0f,
+    /** Marks per player ID (the sooty faces), also in team mode. */
+    val playerMarks: Map<String, Int> = emptyMap(),
 )
 
 // Private storage wire format, never a screen model. Final pass counts reconstruct all penalties.
@@ -84,7 +93,7 @@ private fun plan(c: Config, seed: Int): List<Deal> {
         state = state * 1664525 + 1013904223
         return (state.toUInt().toLong() * bound / 4294967296L).toInt()
     }
-    val pool = EnglishContent.prompts.filter { it.difficulty == c.difficulty && (c.theme == null || it.theme == c.theme) }
+    val pool = EnglishContent.prompts.filter { c.prompts == null || it.kind == c.prompts }
     val deck = mutableListOf<Prompt>()
     var previous: Prompt? = null
     return List(c.rounds) {
@@ -131,12 +140,13 @@ class TimeBomb private constructor(
     private fun turn() = Turn(index() + 1, if (ended()) s.completed.last() else s.passes)
     val settings: Config get() = c.detached()
 
+    /** The relay order around the table: setup order, or team members interleaved. */
+    val seats: List<Player> get() = order.map { match.byId.getValue(it) }
+
     fun view(): View {
         val turn = turn()
-        val marks = s.completed.mapIndexed { i, passes ->
-            val id = holderAt(i, passes)
-            if (c.teams.isEmpty()) id else c.teams.first { id in it.members }.id
-        }
+        val hit = s.completed.mapIndexed { i, passes -> holderAt(i, passes) }
+        val marks = if (c.teams.isEmpty()) hit else hit.map { id -> c.teams.first { id in it.members }.id }
         val entries = if (c.teams.isEmpty()) c.players.map { it.id to it.name } else c.teams.map { it.id to it.name }
         val scores = entries.map { (id, name) -> Standing(id, name, marks.count { it == id }) }
         return View(
@@ -146,6 +156,8 @@ class TimeBomb private constructor(
             if (s.phase == Phase.LIVE) match.deals[index()].prompt else null,
             scores,
             if (s.phase == Phase.FINISHED) scores.filter { it.marks == scores.minOf { score -> score.marks } }.map { it.id } else emptyList(),
+            if (s.phase == Phase.LIVE || s.phase == Phase.PAUSED) (match.deals[index()].fuseMs - s.remainingMs).toFloat() / c.pace.highMs else 0f,
+            hit.groupingBy { it }.eachCount(),
         )
     }
 
@@ -158,7 +170,7 @@ class TimeBomb private constructor(
         return successor(s.copy(phase = Phase.LIVE), now)
     }
 
-    /** Expiry wins equality. Advances once, even if a callback jumps over the deadline. */
+    /** Expiry wins equality and always shows a recap (the BOOM), even after the last round. */
     private fun settle(now: Long): TimeBomb {
         val last = checkNotNull(lastMs)
         require(now >= last) { "Clock moved backwards." }
@@ -167,7 +179,7 @@ class TimeBomb private constructor(
             val completed = s.completed + s.passes
             return successor(
                 s.copy(
-                    phase = if (completed.size == c.rounds) Phase.FINISHED else Phase.RECAP,
+                    phase = Phase.RECAP,
                     completed = completed,
                     passes = 0,
                     remainingMs = 0,
@@ -197,25 +209,27 @@ class TimeBomb private constructor(
     }
     fun next(roundJustEnded: Int): TimeBomb {
         require(s.phase == Phase.RECAP && roundJustEnded == turn().round)
-        return successor(s.copy(phase = Phase.READY))
+        return successor(s.copy(phase = if (s.completed.size == c.rounds) Phase.FINISHED else Phase.READY))
     }
 
     /** Project a covered save at now. Even expiry during sampling cannot change the receiver. */
     fun checkpoint(now: Long): String = codec.encodeToString(pause(now).s)
 
     companion object {
+        /** 2: prompt kinds replace themes/difficulty, seat colours, a recap after the last round. v1 saves are refused. */
+        const val VERSION = 2
         private val codec = Json { encodeDefaults = true }
         fun start(config: Config, seed: Int): TimeBomb {
             config.validate()
             val c = config.detached()
-            return TimeBomb(Save("time-bomb", 1, c, seed, Phase.READY, emptyList(), 0, 0), Match(c, seed))
+            return TimeBomb(Save("time-bomb", VERSION, c, seed, Phase.READY, emptyList(), 0, 0), Match(c, seed))
         }
 
         /** Throws IllegalArgumentException on incompatible, corrupt, or unreachable stored state. */
         fun restore(json: String): TimeBomb {
             require(json.length <= 65536) { "Checkpoint too large." }
             val save = codec.decodeFromString<Save>(json)
-            require(save.game == "time-bomb" && save.version == 1) { "Incompatible checkpoint." }
+            require(save.game == "time-bomb" && save.version == VERSION) { "Incompatible checkpoint." }
             save.config.validate()
             require(save.completed.size <= save.config.rounds && save.completed.all { it >= 0 } && save.passes >= 0)
             val n = save.completed.size
@@ -231,7 +245,7 @@ class TimeBomb private constructor(
                     require(save.remainingMs in 1..match.deals[n].fuseMs)
                 }
 
-                Phase.RECAP -> require(n in 1 until rounds && save.passes == 0 && save.remainingMs == 0)
+                Phase.RECAP -> require(n in 1..rounds && save.passes == 0 && save.remainingMs == 0)
 
                 Phase.FINISHED -> require(n == rounds && save.passes == 0 && save.remainingMs == 0)
             }

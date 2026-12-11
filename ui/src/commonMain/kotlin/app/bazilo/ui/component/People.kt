@@ -29,6 +29,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import app.bazilo.ui.theme.BaziloBorder
 import app.bazilo.ui.theme.BaziloComponents
 import app.bazilo.ui.theme.BaziloShapes
@@ -61,7 +62,12 @@ fun BaziloPlayerAvatar(
     ) {
         Text(
             text = name.trim().firstOrNull()?.uppercaseChar()?.toString() ?: "?",
-            style = BaziloTheme.typography.label,
+            // Big avatars (a pass-the-phone gate) get an initial to match; small ones keep the label size.
+            style = if (size >= 56.dp) {
+                with(LocalDensity.current) { (size * 0.42f).toSp() }.let { BaziloTheme.typography.titleLarge.copy(fontSize = it, lineHeight = it) }
+            } else {
+                BaziloTheme.typography.label
+            },
             color = content,
             textAlign = TextAlign.Center,
         )

@@ -1,236 +1,228 @@
 package app.bazilo.games.pantomime
 
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonArray
-import kotlinx.serialization.json.JsonElement
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.JsonPrimitive
-import kotlinx.serialization.json.jsonObject
 import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
-private fun people(n: Int) = List(n) { Player("p$it", "Player $it") }
-private fun teams(n: Int, k: Int): Config {
-    val p = people(n)
-    return Config(p, Mode.TEAMS, List(k) { t -> Team("t$t", "Team $t", p.filterIndexed { i, _ -> i % k == t }.map { it.id }) })
-}
-private fun rejected(f: () -> Unit) {
-    try { f() } catch (_: IllegalArgumentException) { return }
-    error("Expected rejection")
-}
-private fun Pantomime.denies(f: () -> Unit) {
-    val before = view()
-    val save = checkpoint()
-    rejected(f)
-    check(view() == before && checkpoint() == save)
-}
-private fun Pantomime.revealToActor(): Pantomime {
-    val v = view()
-    return reveal(v.turn, v.seat!!.actor)
-}
-private fun play(config: Config, seed: Int, action: (View, Prompt) -> Outcome): View {
-    var g = Pantomime.start(config, seed)
-    while (g.view().phase != Phase.FINISHED) {
-        val v = g.view()
-        val reading = g.revealToActor()
-        val card = reading.view().prompt!!
-        g = reading.startActing(v.turn)
-        g = when (action(v, card)) {
-            Outcome.CORRECT -> g.correct(v.turn)
-            Outcome.PASS -> g.pass(v.turn)
-            Outcome.TIMEOUT -> g.elapse(v.turn, Long.MAX_VALUE)
-        }
-        check(g.view().prompt == null)
-        g = g.advance(v.turn)
-    }
-    return g.view()
-}
-
-private fun configurations() {
-    val base = Config(people(2))
-    val group = teams(5, 2)
-    for (n in 2..12) Config(people(n)).validate()
-    for (n in listOf(0, 1, 13)) rejected { Config(people(n)).validate() }
-    for (seconds in listOf(30, 60, 90)) for (cycles in 1..3) base.copy(seconds = seconds, cycles = cycles).validate()
-    val a = group.teams[0]; val b = group.teams[1]
-    val invalid = listOf(
-        base.copy(teams = group.teams), base.copy(mode = Mode.TEAMS), base.copy(seconds = 59),
-        base.copy(cycles = 0), base.copy(cycles = 4), base.copy(players = listOf(Player("a", "Sam"), Player("A", "Lee"))),
-        base.copy(players = listOf(Player("a", "Sam"), Player("b", "sAM"))),
-        base.copy(players = listOf(Player("a", ""), Player("b", "Lee"))),
-        group.copy(teams = listOf(a)), teams(10, 5), teams(3, 2),
-        group.copy(teams = listOf(a, b.copy(id = a.id))), group.copy(teams = listOf(a, b.copy(name = a.name))),
-        group.copy(teams = listOf(a, b.copy(members = a.members.take(2)))),
-        group.copy(teams = listOf(a.copy(members = a.members.drop(1)), b)),
-        group.copy(teams = listOf(a, b.copy(members = listOf("p1", "unknown")))),
-        Config(people(6), Mode.TEAMS, listOf(Team("a", "A", listOf("p0", "p1")), Team("b", "B", listOf("p2", "p3", "p4", "p5")))),
-    )
-    invalid.forEach { rejected { Pantomime.start(it, 0) } }
-    val mutableRoster = people(4).toMutableList()
-    val mutableTeam = mutableListOf("p0", "p1")
-    val g = Pantomime.start(Config(mutableRoster, Mode.TEAMS, listOf(Team("a", "A", mutableTeam), Team("b", "B", listOf("p2", "p3")))), 0)
-    mutableRoster.clear(); mutableTeam.clear()
-    check(g.settings().players.size == 4 && g.settings().teams.first().members == listOf("p0", "p1"))
-}
-
-private fun schedulingAndScores() {
-    for (n in 2..12) {
-        val solo = mutableListOf<Seat>()
-        val end = play(Config(people(n), cycles = 2), 0) { v, _ -> solo.add(v.seat!!); Outcome.CORRECT }
-        check(end.scores == people(n).associate { it.id to 2 } && end.winners.size == n)
-        check(solo.map { it.actor } == (people(n) + people(n)).map { it.id })
-        check(solo.map { it.guesser } == solo.map { it.actor }.let { it.drop(1) + it.take(1) })
-        for (k in 2..4) {
-            if (n >= k * 2) {
-                val c = teams(n, k).copy(cycles = 3)
-                val seats = mutableListOf<Seat>()
-                val scores = play(c, 9) { v, _ ->
-                    val s = v.seat!!
-                    seats.add(s)
-                    if (s.scoringId == "t0") Outcome.CORRECT else Outcome.PASS
-                }
-                val slots = c.teams.maxOf { it.members.size } * c.cycles
-                check(scores.winners == listOf("t0") && scores.scores.getValue("t0") == slots)
-                check(seats.map { it.scoringId } == List(slots * k) { "t${it % k}" })
-                c.teams.forEach { team ->
-                    val rotations = seats.filter { it.scoringId == team.id }
-                    check(rotations.size == slots)
-                    rotations.forEachIndexed { i, s ->
-                        check(s.actor == team.members[i % team.members.size] && s.guesser == team.members[(i + 1) % team.members.size])
-                        check(s.actor != s.guesser)
-                    }
-                }
-            }
-        }
-    }
-    val draw = play(teams(5, 2), 4) { _, _ -> Outcome.TIMEOUT }
-    check(draw.winners == listOf("t0", "t1") && draw.scores.values.all { it == 0 })
-}
-
-private fun contentAndSeed() {
-    check(cards.size == 36 && cards.distinctBy { it.id }.size == cards.size && cards.distinctBy { it.text }.size == cards.size)
-    fun ids(seed: Int, theme: Theme?, difficulty: Difficulty?): List<String> {
-        val got = mutableListOf<String>()
-        play(Config(people(12), cycles = 3, theme = theme, difficulty = difficulty), seed) { _, p ->
-            check((theme == null || p.theme == theme) && (difficulty == null || p.difficulty == difficulty))
-            check(p.audience == Audience.FAMILY); got.add(p.id); Outcome.PASS
-        }
-        val size = cards.count { (theme == null || it.theme == theme) && (difficulty == null || it.difficulty == difficulty) }
-        check(got.chunked(size).all { bag -> bag.size == bag.distinct().size })
-        check(got.zipWithNext().none { it.first == it.second })
-        return got
-    }
-    for (t in listOf(null) + Theme.values().toList()) for (d in listOf(null) + Difficulty.values().toList()) ids(-1, t, d)
-    check(ids(42, Theme.EVERYDAY, Difficulty.EASY).take(3) == listOf("day-e-2", "day-e-3", "day-e-1"))
-    check(ids(Int.MIN_VALUE, null, null) == ids(Int.MIN_VALUE, null, null))
-    check(ids(1, null, null) != ids(2, null, null))
-}
-
-private fun interruptions() {
-    val c = Config(people(2), seconds = 30)
-    val g = Pantomime.start(c, 4)
-    fun restored(source: Pantomime): Pantomime {
-        val json = source.checkpoint()
-        check(cards.none { it.text in json || it.id in json })
-        val copy = Pantomime.restore(json)
-        check(copy.settings() == c && copy.checkpoint() == json && copy.view().prompt == null)
-        return copy
-    }
-    val h = restored(g)
-    check(h.view().paused); h.denies { h.reveal(1, "p0") }
-    g.denies { g.resume() }; g.denies { g.correct(1) }; g.denies { g.reveal(1, "p1") }
-    g.denies { g.startActing(1) }; g.denies { g.advance(1) }; g.denies { g.pass(1) }
-    val reading = g.revealToActor()
-    val prompt = reading.view().prompt!!
-    check(restored(reading).resume().revealToActor().view().prompt == prompt)
-    reading.denies { reading.elapse(1, 1000) }; reading.denies { reading.correct(1) }
-    val acting = reading.startActing(1); check(acting.view().prompt == null)
-    acting.denies { acting.elapse(1, -1) }; acting.denies { acting.correct(2) }
-    val nearlyExpired = acting.elapse(1, 0).elapse(1, 29999)
-    val timed = restored(nearlyExpired)
-    val paused = nearlyExpired.pause().pause()
-    check(timed.view() == paused.view() && timed.view().remainingMs == 1)
-    val uninterrupted = nearlyExpired.elapse(1, 1)
-    val recaps = listOf(timed, paused).map { runner ->
-        runner.denies { runner.elapse(1, Long.MAX_VALUE) }
-        val gate = runner.resume()
-        gate.denies { gate.elapse(1, 1) }
-        val reread = gate.revealToActor()
-        check(reread.view().prompt == prompt)
-        val recap = reread.startActing(1).elapse(1, 1)
-        check(recap.view().outcome == Outcome.TIMEOUT && recap.view().remainingMs == 0)
-        recap.denies { recap.correct(1) }; recap.denies { recap.pass(1) }
-        check(recap.checkpoint() == uninterrupted.checkpoint())
-        recap
-    }
-    val nextCard = uninterrupted.advance(1).revealToActor().view().prompt!!
-    for (recap in recaps + restored(uninterrupted).resume()) {
-        check(recap.view() == uninterrupted.view())
-        val next = recap.advance(1)
-        check(next.view().remainingMs == 30000); next.denies { next.reveal(1, "p0") }
-        val secondRead = next.revealToActor().pause().resume().revealToActor()
-        check(secondRead.view().prompt == nextCard)
-        val finalRecap = secondRead.startActing(2).elapse(2, 29999).correct(2)
-        val finished = finalRecap.advance(2)
-        check(finished.view() == restored(finalRecap).resume().advance(2).view() && finished.view().winners == listOf("p1"))
-        check(restored(finished).view() == finished.view())
-        finished.denies { finished.advance(2) }; finished.denies { finished.pause() }
-    }
-    val skipped = Pantomime.start(c, 0).revealToActor().pass(1)
-    check(skipped.view().outcome == Outcome.PASS && skipped.view().scores.values.all { it == 0 })
-}
-
-private fun independentBranches() {
-    val root = Pantomime.start(teams(5, 2), 734)
-    val rootView = root.view()
-    val rootSave = root.checkpoint()
-    val reading = root.revealToActor()
-    val secretView = reading.view()
-    val acting = reading.startActing(1)
-    val actingView = acting.view()
-    val tick = acting.elapse(1, 12000)
-    val tickSave = tick.checkpoint()
-    val branches = listOf(tick.correct(1), tick.pass(1), tick.elapse(1, Long.MAX_VALUE))
-    val snapshots = branches.map { it.checkpoint() }
-    val covered = tick.pause()
-    check(covered.view().paused && covered.view().prompt == null && covered.view().remainingMs == 48000)
-    check(covered.resume().revealToActor().view().prompt == secretView.prompt)
-    check(branches.map { it.view().outcome } == listOf(Outcome.CORRECT, Outcome.PASS, Outcome.TIMEOUT))
-    check(branches.map { it.view().scores["t0"] } == listOf(1, 0, 0))
-    check(branches.map { it.advance(1).revealToActor().view().prompt!! }.distinct().size == 1)
-    check(branches.map { it.checkpoint() } == snapshots)
-    check(root.view() == rootView && root.checkpoint() == rootSave && rootView.phase == Phase.HANDOFF)
-    check(reading.view() == secretView && secretView.prompt != null)
-    check(acting.view() == actingView && actingView.remainingMs == 60000 && actingView.prompt == null)
-    check(tick.checkpoint() == tickSave && tick.view().phase == Phase.ACTING && !tick.view().paused)
-}
-
-private fun corruptCheckpoints() {
-    val valid = Json.parseToJsonElement(Pantomime.start(Config(people(2)), 5).checkpoint()).jsonObject
-    val atLimit = valid.toString().padEnd(65_536)
-    check(Pantomime.restore(atLimit).view().paused)
-    rejected { Pantomime.restore(atLimit + " ") }
-    fun bad(vararg mods: Pair<String, JsonElement>) = rejected { Pantomime.restore(JsonObject(valid + mods.toMap()).toString()) }
-    bad("game" to JsonPrimitive("other")); bad("version" to JsonPrimitive(2))
-    for (p in listOf("PRIVATE", "ACTING", "RECAP", "FINISHED", "FUTURE")) bad("phase" to JsonPrimitive(p))
-    bad("remainingMs" to JsonPrimitive(60001)); bad("remainingMs" to JsonPrimitive(0))
-    bad("outcomes" to JsonArray(List(2) { JsonPrimitive("PASS") }))
-    bad("outcomes" to JsonArray(listOf(JsonPrimitive("BONUS"))))
-    bad("config" to JsonObject(valid.getValue("config").jsonObject + ("cycles" to JsonPrimitive(0))))
-    bad("extra" to JsonPrimitive(false))
-    rejected { Pantomime.restore("{") }; rejected { Pantomime.restore(JsonObject(valid - "version").toString()) }
-}
-
-/** The game-lab checks (docs/games/pantomime/test-scenarios.md), one test per group. */
+/** The engine rules of docs/games/pantomime/game-design.md. */
 class PantomimeRulesTest {
-    @Test fun setupAndBoundaries() = configurations()
+    private val two = listOf(TeamSpec("a", "Owls", 0), TeamSpec("b", "Pandas", 1))
+    private fun start(kind: Kind = Kind.CHOOSE, rounds: Int = 1, teams: List<TeamSpec> = two, seed: Int = 7) = Pantomime.start(Config(teams, kind, rounds), seed)
 
-    @Test fun fairnessAndScoring() = schedulingAndScores()
+    /** Pick the card of [level] (or the first), hand over, peek, go. */
+    private fun Pantomime.toActing(level: Level? = null): Pantomime {
+        var g = this
+        val v = g.view()
+        if (v.phase == Phase.PICK) g = g.choose(v.turn, (v.offers.firstOrNull { it.level == level } ?: v.offers.first()).id)
+        g = g.ready(v.turn)
+        return g.go(v.turn)
+    }
+    private val Pantomime.turn get() = view().turn
 
-    @Test fun contentAndDeterministicDraws() = contentAndSeed()
+    @Test fun contentHasThirtyOriginalCardsPerCategorySpreadOverLevels() {
+        Category.entries.forEach { c ->
+            val inC = cards.filter { it.category == c }
+            assertTrue(inC.size >= 30, "$c has ${inC.size}")
+            Level.entries.forEach { l -> assertTrue(inC.count { it.level == l } >= 8, "$c $l") }
+        }
+        assertEquals(cards.size, cards.map { it.id }.toSet().size, "ids are unique")
+        assertEquals(cards.size, cards.map { it.text.lowercase() }.toSet().size, "texts are unique")
+        val banned = listOf("drink", "beer", "wine", "vodka", "alcohol", "cocktail", " bar ", "pub ", "juice", "coffee", " tea ", "milk", "bottle", "cheers", "toast", "drunk", " sip", "pour")
+        cards.forEach { card -> banned.forEach { assertFalse(it in " ${card.text.lowercase()} ", "${card.text} mentions $it") } }
+    }
 
-    @Test fun timingPauseAndRestore() = interruptions()
+    @Test fun difficultySetsPointsAndTime() {
+        assertEquals(listOf(3, 5, 10), Level.entries.map { it.points })
+        assertEquals(listOf(60, 70, 90), Level.entries.map { it.seconds })
+        assertEquals(listOf(1, 2, 3), Level.entries.map { it.stars })
+    }
 
-    @Test fun branchIndependence() = independentBranches()
+    @Test fun theTeamHoldingThePhonePicksFromOneCardPerLevelForTheOtherTeam() {
+        val g = start(teams = two + TeamSpec("c", "Llamas", 2))
+        val v = g.view()
+        assertEquals(Phase.PICK, v.phase)
+        assertEquals(0, v.actor)
+        assertEquals(2, v.picker, "the last team picks for the first")
+        assertEquals(Level.entries.toSet(), v.offers.map { it.level }.toSet())
+        assertNull(v.card)
+        assertFailsWith<IllegalArgumentException> { g.choose(1, "act-e-999") }
+        val chosen = v.offers.first { it.level == Level.HARD }
+        val handed = g.choose(1, chosen.id)
+        assertEquals(Phase.HANDOFF, handed.view().phase)
+        assertNull(handed.view().card, "the gate hides the card")
+        assertEquals(90_000, handed.view().remainingMs)
+        assertEquals(chosen, handed.ready(1).view().card)
+    }
 
-    @Test fun corruptSavesRejected() = corruptCheckpoints()
+    @Test fun gotItScoresTheCardAndRolesSwap() {
+        var g = start(rounds = 2).toActing(Level.MEDIUM)
+        g = g.elapse(g.turn, 20_000).got(g.turn)
+        val v = g.view()
+        assertEquals(Phase.RESULT, v.phase)
+        assertEquals(End.GOT, v.last!!.end)
+        assertEquals(listOf(5, 0), v.scores)
+        assertEquals(listOf(0, 0), v.before)
+        g = g.next(g.turn)
+        assertEquals(1, g.view().actor)
+        assertEquals(0, g.view().picker, "the team that just acted now picks")
+    }
+
+    @Test fun timeRunsOutAtTheDeadlineAndScoresNothing() {
+        var g = start().toActing(Level.EASY)
+        g = g.elapse(g.turn, 59_999)
+        assertEquals(1, g.view().remainingMs)
+        g = g.elapse(g.turn, 1)
+        assertEquals(End.TIME, g.view().last!!.end)
+        assertEquals(0, g.view().scores[0])
+        assertFailsWith<IllegalArgumentException> { g.got(1) }
+    }
+
+    @Test fun helpersCostAPointButTheFirstNewWordIsFree() {
+        var g = start().toActing(Level.HARD)
+        val first = g.view().card!!
+        g = g.change(g.turn)
+        assertNotEquals(first, g.view().card)
+        assertEquals(Level.HARD, g.view().card!!.level, "a new word keeps the level")
+        assertEquals(0, g.view().penalty)
+        g = g.change(g.turn).topic(g.turn).extraTime(g.turn)
+        assertEquals(3, g.view().penalty)
+        assertTrue(g.view().topicShown)
+        assertFailsWith<IllegalArgumentException> { g.topic(g.turn) }
+        assertEquals(120_000, g.view().remainingMs)
+        assertEquals(120_000, g.view().totalMs)
+        g = g.extraTime(g.turn).extraTime(g.turn)
+        assertFalse(g.view().canAddTime)
+        assertFailsWith<IllegalArgumentException> { g.extraTime(g.turn) }
+        g = g.got(g.turn)
+        assertEquals(10 - 5, g.view().scores[0])
+    }
+
+    @Test fun helpersCountEvenWhenTheTurnFails() {
+        var g = start().toActing()
+        g = g.topic(g.turn).foul(g.turn)
+        assertEquals(-1, g.view().scores[0])
+    }
+
+    @Test fun aFoulEndsTheTurnAndTheOpenCardScoresNothing() {
+        var g = start().toActing(Level.HARD)
+        val open = g.view().card!!
+        g = g.foul(g.turn)
+        val last = g.view().last!!
+        assertEquals(End.FOUL, last.end)
+        assertEquals(open.id, last.open)
+        assertEquals(0, g.view().scores[0])
+    }
+
+    @Test fun speedScoresEveryGuessedWordAndAFoulKeepsThem() {
+        var g = start(Kind.SPEED).toActing()
+        assertEquals(120_000, g.view().totalMs)
+        assertFailsWith<IllegalArgumentException> { g.change(g.turn) }
+        assertFailsWith<IllegalArgumentException> { g.topic(g.turn) }
+        assertFailsWith<IllegalArgumentException> { g.extraTime(g.turn) }
+        var points = 0
+        repeat(3) {
+            points += g.view().card!!.level.points
+            g = g.got(g.turn)
+        }
+        g = g.miss(g.turn)
+        assertEquals(3, g.view().guessed.size)
+        assertEquals(1, g.view().missed)
+        assertEquals(Phase.ACTING, g.view().phase)
+        g = g.foul(g.turn)
+        assertEquals(points, g.view().scores[0])
+        assertEquals(3, g.view().last!!.guessed.size)
+    }
+
+    @Test fun classicCannotSkipWithoutAGuess() {
+        val g = start().toActing()
+        assertFailsWith<IllegalArgumentException> { g.miss(g.turn) }
+    }
+
+    @Test fun randomModeDealsAtTheGate() {
+        val g = start(Kind.RANDOM)
+        assertEquals(Phase.HANDOFF, g.view().phase)
+        val card = g.ready(1).view().card!!
+        assertEquals(card.level.seconds * 1000, g.view().remainingMs)
+    }
+
+    @Test fun theGameEndsAfterTheSetRoundsWithTheTopTeamsWinning() {
+        var g = start(rounds = 2)
+        repeat(4) { n ->
+            g = g.toActing(Level.EASY)
+            g = if (n % 2 == 0) g.got(g.turn) else g.foul(g.turn)
+            g = g.next(g.turn)
+        }
+        val v = g.view()
+        assertEquals(Phase.FINISHED, v.phase)
+        assertEquals(listOf(6, 0), v.scores)
+        assertEquals(listOf(0), v.winners)
+    }
+
+    @Test fun theSameSeedDealsTheSameCardsAndNoCardRepeatsSoon() {
+        assertEquals(start(seed = 3).view().offers, start(seed = 3).view().offers)
+        assertNotEquals(start(seed = 3).view().offers, start(seed = 4).view().offers)
+        var g = start(Kind.SPEED).toActing()
+        val seen = mutableListOf<String>()
+        repeat(40) {
+            seen += g.view().card!!.id
+            g = g.got(g.turn)
+        }
+        assertEquals(seen.size, seen.toSet().size)
+    }
+
+    @Test fun staleOrIllegalMovesAreRejected() {
+        val g = start()
+        assertFailsWith<IllegalArgumentException> { g.ready(1) }
+        assertFailsWith<IllegalArgumentException> { g.choose(2, g.view().offers.first().id) }
+        assertFailsWith<IllegalArgumentException> { Pantomime.start(Config(two.take(1)), 1) }
+        assertFailsWith<IllegalArgumentException> { Pantomime.start(Config(two, rounds = 6), 1) }
+        assertFailsWith<IllegalArgumentException> { Pantomime.start(Config(listOf(TeamSpec("a", "Owls", 0), TeamSpec("b", "owls", 1))), 1) }
+    }
+
+    @Test fun pauseCoversTheCardAndKeepsTheTurn() {
+        var g = start().toActing(Level.MEDIUM)
+        g = g.elapse(g.turn, 30_000).change(g.turn).change(g.turn)
+        val card = g.view().card!!
+        val paused = g.pause()
+        assertEquals(Phase.HANDOFF, paused.view().phase)
+        assertNull(paused.view().card)
+        val back = Pantomime.restore(paused.checkpoint())
+        assertTrue(back.view().paused)
+        val resumed = back.resume().ready(1)
+        assertEquals(card, resumed.view().card)
+        assertEquals(40_000, resumed.view().remainingMs)
+        assertEquals(1, resumed.view().penalty)
+    }
+
+    @Test fun pickingSurvivesRestoreFaceDown() {
+        val g = start()
+        val back = Pantomime.restore(g.checkpoint())
+        assertTrue(back.view().offers.isEmpty(), "paused: nothing shown")
+        assertEquals(g.view().offers, back.resume().view().offers)
+    }
+
+    @Test fun restoreRejectsOldAndBrokenSaves() {
+        val v1 = """{"game":"pantomime","version":1,"config":{"players":[{"id":"a","name":"A"},{"id":"b","name":"B"}],""" +
+            """"mode":"INDIVIDUAL","teams":[],"cycles":1,"seconds":60},"seed":1,"phase":"HANDOFF","remainingMs":60000,"outcomes":[]}"""
+        assertFailsWith<IllegalArgumentException> { Pantomime.restore(v1) }
+        val good = start().checkpoint()
+        assertFailsWith<IllegalArgumentException> { Pantomime.restore(good.replace("\"phase\":\"PICK\"", "\"phase\":\"ACTING\"")) }
+        assertFailsWith<IllegalArgumentException> { Pantomime.restore(good.replace("\"turn\":0", "\"turn\":5")) }
+        assertFailsWith<IllegalArgumentException> { Pantomime.restore("{") }
+        assertFailsWith<IllegalArgumentException> { Pantomime.restore("x".repeat(70_000)) }
+    }
+
+    @Test fun finishedGamesRestoreToTheEnd() {
+        var g = start().toActing()
+        g = g.got(g.turn).next(g.turn).toActing()
+        g = g.got(g.turn).next(g.turn)
+        val back = Pantomime.restore(g.checkpoint())
+        assertEquals(Phase.FINISHED, back.view().phase)
+        assertFalse(back.view().paused)
+        assertEquals(g.view().scores, back.view().scores)
+    }
 }

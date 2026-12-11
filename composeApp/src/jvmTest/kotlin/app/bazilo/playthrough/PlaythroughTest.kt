@@ -170,26 +170,104 @@ class PlaythroughTest {
         error("Time Bomb did not finish")
     }
 
+    /**
+     * Pantomime v2, three named teams, one round: a hard card guessed, a turn with helpers, a pause and a foul,
+     * then an easy card whose sand runs out. No player names anywhere.
+     */
     @Test fun pantomime() = playthrough("pantomime") {
         openGame("Pantomime")
-        setUp(listOf("Ada", "Bea", "Cy")) {
-            tap("^30 seconds", then = 300)
+        key("setup")
+        tap("^3 teams", then = 400)
+        repeat(2) { tap("Decrease Rounds", then = 300) }
+        key("setup-teams")
+        assertTrue(!has("Edit players"), "no players for a teams-only game")
+        tap("^Start")
+        // Turn 1: the Cats pick a hard card for the Owls, who get it.
+        key("card-pick")
+        (1..3).forEach { tap("^Flip card $it", then = 500) }
+        key("cards-flipped")
+        tap("^Give.*10 points")
+        key("hand-the-phone")
+        tap("^I'm the actor")
+        key("peek-hidden")
+        pressPeek(1200, "actor-peek")
+        tap("^Let's go")
+        hold(8000, every = 2)
+        key("timer-mid-turn")
+        tap("^Got it", then = 450)
+        key("got-it")
+        hold(1800)
+        key("scoreboard")
+        // Turn 2: the Owls pick for the Noodles; a free new word, the topic, a pause, then a foul.
+        tap("^Next")
+        tap("^Flip card 2", then = 500)
+        tap("^Give")
+        tap("^I'm the actor")
+        tap("^Let's go")
+        hold(3000, every = 2)
+        tap("^New word", then = 500)
+        tap("^Topic", then = 500)
+        key("helpers-topic")
+        pauseAndResume()
+        key("resume-gate")
+        tap("^I'm the actor")
+        tap("^Let's go")
+        hold(2000, every = 2)
+        tap("^Foul", then = 350)
+        key("foul")
+        hold(1800)
+        key("foul-scoreboard")
+        // Turn 3: an easy card, and the sand runs out.
+        tap("^Next")
+        (1..3).forEach { tap("^Flip card $it", then = 400) }
+        tap("^Give.*3 points")
+        tap("^I'm the actor")
+        tap("^Let's go")
+        holdUntilSecondsLeft(7)
+        key("timer-last-seconds")
+        holdUntilSecondsLeft(0, every = 2)
+        hold(600)
+        key("time-up")
+        hold(1200)
+        tap("^See the podium")
+        results()
+    }
+
+    /** Speed (Rush): 120 s word after word, green scores, red skips; the second team fouls but keeps its words. */
+    @Test fun pantomimeRush() = playthrough("pantomime-rush", seed = 11) {
+        openGame("Pantomime")
+        tap("^Speed", then = 300)
+        repeat(2) { tap("Decrease Rounds", then = 300) }
+        key("setup")
+        tap("^Start")
+        key("hand-the-phone")
+        tap("^I'm the actor")
+        tap("^Let's go")
+        repeat(4) { n ->
+            hold(2500, every = 2)
+            if (n == 2) tap("^Skip", then = 350) else tap("^Got it", then = 350)
+            if (n == 1) key("rush-got-it")
+            if (n == 2) key("rush-skip")
         }
-        var turn = 0
-        playUntilResults(
-            listOf("^I'm .*: reveal the scene", "^Start acting", "^Correct", "^Pass\$", "^Next turn", "^See results").map(::Regex),
-            // Act for 4 s so the countdown shows; the second turn lets the clock run out.
-            hold = { if (it.startsWith("Start acting")) (if (turn++ == 1) 31_000 else 4_000) else 900 },
-            onMove = keyFirst(
-                "^I'm Ada: reveal" to "secret-scene",
-                "^Start acting" to "acting-countdown",
-                "^Correct" to "recap-correct",
-                "^Next turn" to "next-handoff",
-            ) then { n, _ ->
-                if (n == 1) pauseAndResume()
-                if (has("Time's up")) key("time-up")
-            },
-        )
+        hold(1200)
+        key("rush-words")
+        holdUntilSecondsLeft(0, every = 6)
+        hold(1000)
+        key("rush-time-up")
+        hold(1500)
+        key("rush-scoreboard")
+        tap("^Next")
+        tap("^I'm the actor")
+        tap("^Let's go")
+        repeat(3) {
+            hold(2000, every = 2)
+            tap("^Got it", then = 350)
+        }
+        tap("^Foul", then = 350)
+        key("rush-foul")
+        hold(1800)
+        key("rush-foul-scoreboard")
+        tap("^See the podium")
         results()
     }
 
@@ -360,6 +438,15 @@ class PlaythroughTest {
         key("home-after-game")
         tap("Settings")
         key("settings")
+    }
+
+    /** Lets the sand run (taps can also move the test clock) until the timer shows [n] seconds or less, or the turn ends. */
+    private fun Playthrough.holdUntilSecondsLeft(n: Int, every: Int = 5) {
+        repeat(300) {
+            val left = descriptions("seconds left").firstOrNull()?.substringBefore(" ")?.toIntOrNull() ?: return
+            if (left <= n) return
+            hold(1000, every)
+        }
     }
 
     /** Explore → game details → Rules → Set up. */

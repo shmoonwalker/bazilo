@@ -1,26 +1,117 @@
 package app.bazilo.games.pantomime
 
-enum class Theme { EVERYDAY, WILDLIFE, WORKSHOP, FANTASY }
-enum class Difficulty { EASY, MEDIUM, HARD }
-enum class Audience { FAMILY }
+/** The six card categories; the picture on each card is drawn from this. */
+enum class Category(val label: String) {
+    ACTION("Action"),
+    OBJECT("Object"),
+    ANIMAL("Animal"),
+    JOB("Job"),
+    STORY("Movie or story"),
+    SAYING("Proverb or sentence"),
+}
 
-data class Prompt(val id: String, val theme: Theme, val difficulty: Difficulty, val text: String, val audience: Audience = Audience.FAMILY)
+/** Difficulty sets the stars shown, the points scored and the clock (pantomin.ir: 3/5/10 points, 60/70/90 s). */
+enum class Level(val stars: Int, val points: Int, val seconds: Int) {
+    EASY(1, 3, 60),
+    MEDIUM(2, 5, 70),
+    HARD(3, 10, 90),
+}
 
-// Original English material. Order, identifiers and wording belong to checkpoint/content v1.
-private fun group(prefix: String, theme: Theme, level: Difficulty, vararg scenes: String) =
-    scenes.mapIndexed { i, scene -> Prompt("$prefix-${i + 1}", theme, level, scene) }
+data class Prompt(val id: String, val category: Category, val level: Level, val text: String)
 
-internal val cards = listOf(
-    group("day-e", Theme.EVERYDAY, Difficulty.EASY, "Peeling a long banana", "Folding a bath towel", "Zipping up a coat"),
-    group("day-m", Theme.EVERYDAY, Difficulty.MEDIUM, "Chasing a runaway shopping cart", "Shaking crumbs from a picnic blanket", "Unrolling a rug that curls back up"),
-    group("day-h", Theme.EVERYDAY, Difficulty.HARD, "Packing a suitcase while its wheels keep rolling", "Catching falling toast with a plate", "Hanging washing as the line slowly sags"),
-    group("wild-e", Theme.WILDLIFE, Difficulty.EASY, "A rabbit washing its ears", "A duck shaking off water", "A sleepy bear stretching"),
-    group("wild-m", Theme.WILDLIFE, Difficulty.MEDIUM, "A crab trying on a larger shell", "A heron waiting for a fish", "A squirrel burying its last acorn"),
-    group("wild-h", Theme.WILDLIFE, Difficulty.HARD, "A penguin guarding an egg on slippery ice", "An octopus untangling its own arms", "A moth following a light that keeps moving"),
-    group("shop-e", Theme.WORKSHOP, Difficulty.EASY, "Rolling out a lump of clay", "Painting a fence post", "Polishing a round mirror"),
-    group("shop-m", Theme.WORKSHOP, Difficulty.MEDIUM, "Measuring a wobbly table leg", "Untying knots in a ball of yarn", "Sanding a lopsided wooden wheel"),
-    group("shop-h", Theme.WORKSHOP, Difficulty.HARD, "Mending an umbrella that keeps springing open", "Building a shelf in a shrinking room", "Tuning a piano with a sticky key"),
-    group("myth-e", Theme.FANTASY, Difficulty.EASY, "Flapping tiny dragon wings", "Waving a magic wand", "Riding a bouncing broom"),
-    group("myth-m", Theme.FANTASY, Difficulty.MEDIUM, "Knitting a scarf for a giant", "Walking an invisible puppy", "Gathering stars in a jar"),
-    group("myth-h", Theme.FANTASY, Difficulty.HARD, "Teaching a cloud to hold an umbrella", "Unpacking a castle from a tiny box", "Delivering letters to a door in the sky"),
+// Original English, PEGI 3, no drink-related words. Ids belong to checkpoint v2: append, never reorder or reuse.
+private fun group(prefix: String, category: Category, level: Level, vararg texts: String) =
+    texts.mapIndexed { i, text -> Prompt("$prefix-${i + 1}", category, level, text) }
+
+internal val cards: List<Prompt> = listOf(
+    group(
+        "act-e", Category.ACTION, Level.EASY,
+        "Brushing your teeth", "Jumping rope", "Riding a bike", "Swimming", "Clapping", "Sleeping",
+        "Eating spaghetti", "Combing your hair", "Kicking a ball", "Waving goodbye", "Climbing a ladder", "Sneezing",
+    ),
+    group(
+        "act-m", Category.ACTION, Level.MEDIUM,
+        "Ice skating", "Flying a kite", "Building a snowman", "Blowing up a balloon", "Walking a dog",
+        "Taking a selfie", "Baking a cake", "Carrying heavy shopping", "Planting a tree", "Juggling",
+    ),
+    group(
+        "act-h", Category.ACTION, Level.HARD,
+        "Walking on a tightrope", "Surfing a giant wave", "Putting on tights", "Doing a magic trick",
+        "Escaping from a sticky web", "Opening a stuck jar", "Wrapping a present that keeps unfolding", "Catching a fly",
+    ),
+    group(
+        "obj-e", Category.OBJECT, Level.EASY,
+        "Umbrella", "Scissors", "Telephone", "Toothbrush", "Ladder", "Guitar",
+        "Hammer", "Camera", "Pillow", "Sunglasses", "Clock", "Bicycle bell",
+    ),
+    group(
+        "obj-m", Category.OBJECT, Level.MEDIUM,
+        "Vacuum cleaner", "Trampoline", "Washing machine", "Lawn mower", "Hairdryer",
+        "Piano", "Backpack", "Fire extinguisher", "Swing", "Typewriter",
+    ),
+    group(
+        "obj-h", Category.OBJECT, Level.HARD,
+        "Compass", "Chandelier", "Escalator", "Parachute", "Revolving door", "Microscope", "Windmill", "Sewing machine",
+    ),
+    group(
+        "ani-e", Category.ANIMAL, Level.EASY,
+        "Cat", "Dog", "Elephant", "Monkey", "Snake", "Rabbit", "Fish", "Bird", "Frog", "Lion", "Horse", "Duck",
+    ),
+    group(
+        "ani-m", Category.ANIMAL, Level.MEDIUM,
+        "Kangaroo", "Penguin", "Crab", "Giraffe", "Octopus", "Owl", "Gorilla", "Butterfly", "Crocodile", "Chicken",
+    ),
+    group(
+        "ani-h", Category.ANIMAL, Level.HARD,
+        "Flamingo", "Sloth", "Peacock", "Hedgehog", "Jellyfish", "Chameleon", "Woodpecker", "Seahorse",
+    ),
+    group(
+        "job-e", Category.JOB, Level.EASY,
+        "Doctor", "Teacher", "Firefighter", "Chef", "Police officer", "Painter",
+        "Pilot", "Farmer", "Dentist", "Hairdresser", "Singer", "Photographer",
+    ),
+    group(
+        "job-m", Category.JOB, Level.MEDIUM,
+        "Astronaut", "Lifeguard", "Plumber", "Postal worker", "Magician", "Builder",
+        "Taxi driver", "Zookeeper", "Librarian", "Window cleaner",
+    ),
+    group(
+        "job-h", Category.JOB, Level.HARD,
+        "Beekeeper", "Orchestra conductor", "Archaeologist", "Referee", "Sculptor", "Weather presenter", "Puppeteer", "Deep-sea diver",
+    ),
+    group(
+        "sto-e", Category.STORY, Level.EASY,
+        "Cinderella", "Little Red Riding Hood", "The Three Little Pigs", "Jack and the Beanstalk", "Snow White", "Peter Pan",
+        "Robin Hood", "Pinocchio", "Goldilocks and the Three Bears", "The Ugly Duckling", "Sleeping Beauty", "Hansel and Gretel",
+    ),
+    group(
+        "sto-m", Category.STORY, Level.MEDIUM,
+        "The Tortoise and the Hare", "Rapunzel", "Aladdin", "The Frog Prince", "Treasure Island", "Alice in Wonderland",
+        "The Gingerbread Man", "The Little Mermaid", "Puss in Boots", "Rumpelstiltskin", "The Wizard of Oz",
+    ),
+    group(
+        "sto-h", Category.STORY, Level.HARD,
+        "The Emperor's New Clothes", "Gulliver's Travels", "Robinson Crusoe", "The Pied Piper",
+        "Around the World in Eighty Days", "The Boy Who Cried Wolf", "King Midas and the Golden Touch", "The Princess and the Pea",
+    ),
+    group(
+        "say-e", Category.SAYING, Level.EASY,
+        "The early bird catches the worm", "I'm so hungry", "It's raining cats and dogs", "Look before you leap",
+        "Happy birthday to you", "I lost my keys", "Time flies", "Practice makes perfect", "My shoes are too small",
+        "Better late than never", "Where is the remote?", "Two heads are better than one",
+    ),
+    group(
+        "say-m", Category.SAYING, Level.MEDIUM,
+        "Don't count your chickens before they hatch", "A picture is worth a thousand words", "Actions speak louder than words",
+        "Every cloud has a silver lining", "The ball is in your court", "Break a leg", "Let sleeping dogs lie",
+        "When pigs fly", "Hit the nail on the head", "An apple a day keeps the doctor away",
+    ),
+    group(
+        "say-h", Category.SAYING, Level.HARD,
+        "Birds of a feather flock together", "Don't put all your eggs in one basket", "Rome wasn't built in a day",
+        "Don't judge a book by its cover", "A rolling stone gathers no moss", "Every dog has its day",
+        "The grass is always greener on the other side", "You can't have your cake and eat it",
+    ),
 ).flatten()
+
+internal val cardsById = cards.associateBy { it.id }

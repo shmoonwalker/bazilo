@@ -1,41 +1,50 @@
-# Pantomime
+# Pantomime (v2, issue #118)
 
-**Card copy:** Make a scene without saying a word. Can your partner guess before time runs out?
+**Card copy:** Team charades: pick a card for the other team, then act without a word before the sand runs out.
 
-`pantomime` · Acting & Guessing / Social & Creative · offline, one shared phone · rotating individual or team competition · 2–12 players (teams: 4–12; recommended: 4–8) · easy rules, easy/medium/hard scenes · original family-classified English content · resumable, state v1. Artwork direction: a companion raising an imaginary umbrella; no licensed characters. Suggested discovery tags: mime, charades, partner, family, timed. For four players at default settings allow roughly 4–7 minutes; derive other estimates from **turn count × clock**, plus reading/handoffs. A long setup is not a five-minute game.
+`pantomime` · Acting & Guessing / Social & Creative · offline, one shared phone · 2–4 named teams (no player names) · 4–20 people · original PEGI 3 English content · resumable, state v2.
 
-## What we borrowed, and what we didn't
-- [Rules for Charades, University of Maryland-hosted account (2000)](https://www.cs.umd.edu/~nau/misc/charades.html) records one party tradition: teams exchange paper slips, an actor previews one, and teammates guess under a three-minute clock. Lower cumulative time wins in that account. It is an account of informal play, not a universal rulebook.
-- [Playworks: Charades Relay](https://www.playworks.org/game-library/charades/) describes a facilitated race in which teams mime a sequence and rotate actors before anyone repeats. This supports rotation as a participation device; simultaneous teams and a running relay don't fit one phone.
-- [Warner Bros.: Heads Up!](https://www.warnerbros.com/games-and-apps/heads) describes a digital variant where the **guesser** wears the phone, others clue, and a tilt draws a card. Here the **actor** privately reads the phone. We do not use a forehead screen, sensors, commercial decks, recording, or that product's branding.
+## Reference experience: Ada Bazi
+Pantomime v2 plays like the Persian party game **ادا بازی (Ada Bazi)** and its web version pantomin.ir. We took its logic and feel, not its words, cards or art:
+- **Teams, not players.** You type a name per team, never per person. A round is one performance for every team.
+- **The header is the scoreboard.** Team names and scores are always on screen; the team whose turn it is has a highlighted outline.
+- **Difficulty sets points and time.** Easy = 3 points and 60 s, medium = 5 points and 70 s, hard = 10 points and 90 s. Cards show this as 1/2/3 stars.
+- **Helpers cost a point.** A different word, revealing the topic (so the actor can announce it), or 30 extra seconds each cost −1.
+- **Three game types:** choose a topic and difficulty, a random card for experts, and a Speed round of word after word.
+- **Ready, then go.** The actor reads the card, taps "Let's go" and the sand starts; a turn ends with a result screen of that turn's points before the next team.
+- Board-game editions add a sand timer and cards worth points by difficulty; the successful team adds the card's points.
 
-These are comparisons, not claims about who invented charades. Bazilo's single designated guesser, schedule for uneven teams, single-scene point system, safe reveal gate, timer policy and English scenes below are house design. No source lists or titles were imported.
+What we changed for Bazilo, from the owner's own decisions:
+- **The opposing team picks the challenge** (the team holding the phone flips three face-down cards and gives one). This is the default "choose" type; "Random" is the expert type.
+- **Foul button** for the opposing team.
+- A set number of rounds (1–5, default 3), English only, never any drink-related words or pictures.
+- No game code or second-phone scoreboard (out of scope).
 
-## Set up and play
-1. Add uniquely named players in the order they want to play. Default: individual, one cycle, 60 seconds, all themes and difficulties. Reset restores these defaults and keeps the roster. Select 1–3 cycles, 30/60/90 seconds, one theme or all, and one difficulty or all. Show projected turns before Start. In team mode assign everyone exactly once to 2–4 teams of at least two, sizes within one. Offer balanced automatic assignment or manual editing in the shell.
-2. The handoff screen names the actor and the one eligible guesser. Everyone else watches without giving clues. Pass the phone face down, then let the actor confirm their identity, read privately without a clock, and choose **Start acting** or **Pass**. Starting conceals the text; the actor can put the phone on the table.
-3. Mime the scene using hands, face or body; no speech, sounds, mouthing, finger spelling, reading text aloud, or pointing to the answer in the room. No props, standing or physical contact required. The guesser can make unlimited guesses. Accept a paraphrase conveying the main action and any distinguishing twist; “a cart” is not “chasing a runaway shopping cart.” The actor signals acceptance and the actor or a helper taps **Correct** before expiry. Mistaken guesses do not stop the clock. If the group cannot agree, continue until accepted or pass/timeout.
-4. Exactly one scene per turn. Correct earns one for the actor (individual) or the acting team; pass or expiry earns zero. Pass is always available to the actor privately or during play, without explanation. No steals, penalties, redraws, bonus for speed, or sudden death. Review the outcome and scores, then advance. After the final turn, all highest scorers share the win, even at zero.
+## Set up
+Choose 2–4 teams. Each team gets a fun, editable name ("Silent Owls", "Wiggly Noodles", …) and its own colour; "New name" rolls another. Choose the game type and the number of rounds. The setup never shows the shared Party group's players: Pantomime declares `PlayerRules.teamsOnly`, so the shell asks only for teams.
 
-## Rotation and fairness
-Individual: each cycle goes once through roster order. The next player, wrapping around, guesses; acting and guessing opportunities are equal, and a two-person game simply alternates roles. Only the actor scores. As in other social guessing games, this relies on good-faith guessing; it is not adversarially enforceable.
+## A turn
+Team order follows setup. In turn *n* team *n mod T* acts and the team before it (the one that just acted, holding the phone) picks.
 
-Teams alternate in setup order. Within each team rotate actor and next-member guesser in a circle. A cycle lasts as many laps as the largest team has members; each lap gives **every team one turn with exactly one guesser**. Smaller teams may reuse a player but never get an extra scoring opportunity. Rotation continues across cycle boundaries, so no small-team member consistently takes its extra seat. This equalizes attempts and guesser count, not player ability or card difficulty. Choose a single difficulty for a closer match.
+1. **Pick** (type "Pick for the other team"): "Owls pick for Pandas". Three face-down cards, one per difficulty, in random order. Tap to flip; each shows its category picture, stars, the challenge, its points and time. Tap **Give** under one.
+2. **Hand the phone** to one actor from the acting team: a full-screen gate in that team's colour. "I'm the actor" opens the card.
+3. **Peek**: hold the card to see it (screen readers tap to toggle). Before starting, the actor may ask for a new word (free the first time) or the topic. **Let's go!** starts the sand.
+4. **Act** with no words, no sounds, no mouthing, no pointing at the real thing. The actor's own team guesses. The screen shows a big sand timer and the seconds; the last 10 s pulse red and vibrate. The actor can hold the small card to re-read it.
+   - **Got it!** scores the card's points (minus helpers) and ends the turn.
+   - **Helpers** (−1 each): New word (same difficulty; the first one each turn is free), Topic (shows the category picture and name on screen), +30 s (up to 3 times).
+   - **FOUL** (red buzzer, for the opposing team): the turn ends at once and the open card scores 0. Helpers already used still cost.
+   - When the sand runs out the turn ends with 0 for the open card.
+5. **Result**: "Got it!" with confetti and stars flying to the team's score, or "Foul!" with a red buzzer flash, or "Time's up!". The cards with ✓/✗, the turn's points and helper cost, and a race-track scoreboard where team tokens hop from their old score to the new one. **Next** passes the phone; the team that just acted now picks.
 
-## Complete example
-Fern (Ana, Ben) and Kite (Cy, Di, Eli) play one cycle, 30 seconds; names in each pair are actor → guesser. A possible shuffled deal:
+Types:
+- **Random cards (experts)**: no pick; the gate deals a random card of a random difficulty.
+- **Speed**: 120 s, word after word at random difficulty. Green **Got it!** scores the word and shows the next; red **Skip** moves on with no points. Helpers are off. A foul ends the turn and the open word scores 0; words already guessed keep their points.
 
-1. Ana → Ben: “Peeling a long banana.” Ben says “peeling a banana”; Ana accepts. Fern 1, Kite 0.
-2. Cy → Di: “Walking an invisible puppy.” Cy passes after reading. 1–0.
-3. Ben → Ana: “A sleepy bear stretching.” Time runs out. 1–0.
-4. Di → Eli: “Painting a fence post.” Correct. 1–1.
-5. Ana → Ben: “Gathering stars in a jar.” Correct. 2–1.
-6. Eli → Cy: “A rabbit washing its ears.” Correct. Results: 2–2, joint winners. Six turns, not five; everyone acted at least once.
+## Scoring and end
+Turn points = sum of guessed cards' points − helper cost (can be negative). The game ends after the set number of rounds; the podium shows the teams and the final race. Equal top scores share the win.
 
-## Content and replay
-`Content.kt` holds 36 authored scenes: everyday life, wildlife, workshop and fantasy, each with three scenes at each of three levels. Easy is one recognizable action, medium adds an object or obstacle, hard combines relationships or a twist. All are tagged FAMILY (editorial classification, not a store age rating). IDs and English text are separate from rules. No proper-name trivia, sexual/drinking challenges, purchased packs or network fetches. Precompute a seeded shuffled bag from the matching pool; exhaust before repeating and never repeat across a bag boundary. A narrow filter can yield just three cards; tell players to broaden it for variety. Replay reuses the setup but takes a new seed.
+## Content
+`Content.kt`: six categories (Action, Object, Animal, Job, Movie or story, Proverb or sentence), at least 30 cards each (12 easy, 10–11 medium, 8 hard), 181 in all. Original wording, public-domain fairy tales and common sayings only, PEGI 3, nothing about drinks (a test checks a list of banned words). Card ids are part of checkpoint v2: append, never reorder or reuse.
 
-## Accessibility and integration
-Use large named buttons for reveal/start/correct/pass/next; no gesture-only, color-only, sound-only or motion input. Name the actor, guesser and team in text. Offer scalable text, switch control, contrast and reduced motion. Show numerical time and a visible expiry message; sound/haptics are optional shell preferences. Actors can mime seated, ask a helper to operate public controls, or pass. Guessers may speak, sign or use AAC; agree on an input method before the clock. Private reading should be deliberate and support headphones/private assistive output; never auto-announce a secret to the room. This remains a visual mime game, not a claim of full accessibility for every group.
-
-Use the common shell for catalogue, favorites, setup/Party editors, history, settings, and confirmed exit/restart. Store one local session snapshot only on validated start; leave a prior session intact if replacement is cancelled. Home offers Resume, never auto-reveal. Instructions from pause return to pause. Results → replay setup, Explore, or Home. No camera, microphone, accounts, connectivity or framework callbacks in the engine. See [state and recovery](state-machine.md) and [verification scenarios](test-scenarios.md).
+## Look and feel
+Built on the shared party-table kit (`app.bazilo.ui.table`): felt panels, team colours and avatars, card backs, the 3D `FlipCard`, `GuessBurst` and `Confetti`, `Podium`, plus new shared pieces added for this game: `SandTimer` (drawn in code), `RaceTrack` (team tokens on lanes), `StarRow` and `StarFlight` (stars flying to a score). Category pictures are drawn in code. Reduced motion turns every animation into an instant change; every control has a spoken label and a target of at least 48 dp.

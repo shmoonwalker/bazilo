@@ -1,20 +1,21 @@
-# Pantomime verification
+# Pantomime verification (v2)
 
-The independent common-Kotlin entry point is `app.bazilo.games.pantomime.main()` in `game-lab/pantomime/test/Tests.kt`. It uses `check`, no framework, sleeps, wall clock, Android/iOS fixtures or UI. Integrate with the shared runner and kotlinx.serialization JSON/compiler plugin.
+## Automated
+`games/pantomime/src/commonTest`:
+- **PantomimeRulesTest**: content (≥30 cards per category over all three levels, unique ids and texts, no drink-related words); 3/5/10 points and 60/70/90 s; the team holding the phone picks one card per level for the next team; Got it scores and roles swap; the deadline is exact; helpers (free first new word, −1 topic, −1 +30 s, at most 3) and their cost on a failed turn; foul ends the turn with the open card at 0; Speed scores every guessed word, Skip scores none, helpers refused, a foul keeps guessed words; Random deals at the gate; the game ends after the set rounds with the top teams winning; same seed same deal, no repeats; stale and illegal moves; pause and restore keep card, time and helpers; PICK restores face down; v1 and broken saves rejected; finished saves restore to the end.
+- **PantomimeGameTest**: named teams with no players are a valid setup, players are refused; a tap after the deadline ends the turn; pause flushes time and no time passes while saved; a full game through `SessionService` ends in a team ranking; a v1 envelope loads as Incompatible.
 
-## Executable cases
-- **Independent branches:** retain the handoff, private reading and acting sessions. From one timed state fork correct, pass, timeout and pause; compare scores, future prompts and checkpoints after advancing the branches. Ancestors retain their original phase, privacy, scores and clock.
-- **Setup:** accept individual sizes 2 through 12 and every allowed clock/cycle. Reject 0, 1, 13, invalid settings, blank/ambiguous labels and inconsistent modes. Exercise every balanced team count 2–4 at every compatible roster size, including 2+2, 2+3 and 3+3+3+3. Reject one/five teams, a single-member team, unbalanced sizes, duplicate team labels, repeated/missing/unknown memberships. Mutating the setup lists after Start must not alter play.
-- **Fairness:** record every actor, guesser and scoring ID across full multi-cycle sessions. In individuals, the roster repeats in order and the guesser is the next player. In teams, every team gets the same number of opportunities and exactly one distinct guesser on each. Smaller teams continue cycling rather than resetting their actor at each cycle.
-- **Content:** exercise all theme/difficulty intersections and both wildcard axes. Every returned scene must match, every bag must be unique, and no card repeats at a refill boundary. Check 36 unique English texts/IDs, family classification, same-seed reproducibility, different-seed variation and a fixed known first bag for seed 42.
-- **Input/timing:** test handoff privacy and identity, stale turn number, start/correct/pass/advance in wrong phases, positive, zero, negative and oversized deltas. One millisecond left can score; consuming that millisecond times out. A duplicate verdict cannot score. Stale/illegal inputs leave the checkpoint and visible state unchanged.
-- **Results:** compare per-actor scores, one victorious team, an individual winner, a multiway positive tie and an all-zero team tie. Private pass, live pass and expiry earn zero. Results reject further actions.
-- **Recovery:** use actual JSON round trips at handoff, private reading, acting with 1 ms left, recap, final recap and completion. Check that the restored checkpoint is stable, no prompt IDs/text occur in JSON, public views hide the prompt, no drift occurs while paused, recovery requires actor reveal and the next card/score match uninterrupted play. Also exercise repeated pause and resume without process death.
-- **Bad saves:** accept valid JSON padded to exactly 65,536 code units; reject that same JSON with one extra space. Reject malformed JSON, unknown field/phase/outcome, missing or unsupported version, wrong game, invalid config, unsafe/private persisted phase, impossible timer, empty recap/completion and overfull live ledger. Never overwrite a good session on failure.
+`core`: **SetupValidationTest.teamsOnlyGamesTakeNamedTeamsAndNoPlayers**.
 
-## Shell and playtest cases (not covered by the engine)
-1. In airplane mode start two first-time players from details. Verify a fresh timer does not run while reading instructions or passing the phone; neither spoken announcements nor task-switcher previews expose a private card.
-2. With five players try invalid manual assignment, fix inline, play the [six-turn example](game-design.md). Ask participants who may guess, who scores, and why Fern gets a third turn. Inspect the tie screen.
-3. Background just before expiry, leave the phone locked, then reopen from Home. Check deliberate resume, safe handoff, visual/haptic settings, same scene and frozen remainder. Kill the app during private reveal, recap and results; verify last durable checkpoint with no duplicate awards/history.
-4. Change Party participants or theme while paused. Resume with original roster and current display preferences. Cancel replacement of the active game; verify the old save still works. Discard an incompatible save only after explicit confirmation.
-5. Test seated play, large type, screen reader with private listening, reduced motion, no audio/haptics, and non-verbal guess input. No tilt, hold or color should be the only way to operate a control. Check desktop/unit coverage separately from actual Android/iOS assistive technology and group testing.
+`composeApp`: **SetupIsolationTest** (the player-leak bug: after Bussen, Pantomime's setup has no players and fresh fun team names; Play again keeps Pantomime's own teams).
+
+Desktop play-throughs (`composeApp/src/jvmTest`, `./gradlew :composeApp:recordPlaythroughs`):
+- `pantomime`: 3 teams, 1 round. Hard card picked and guessed; new word, topic, pause/resume, foul; an easy card whose sand runs out; podium.
+- `pantomime-rush`: Speed, 2 teams, 1 round. Got it, Skip, time up; then a foul that keeps guessed words; podium.
+
+## By hand on a phone
+1. A party of first-timers: can each team pick, hand over and act without reading the rules?
+2. Background the app while acting, reopen: the gate shows, the same card comes back with the same time.
+3. Screen reader: the hold-to-peek card toggles with a tap; the sand timer speaks the seconds; Foul and Got it are named.
+4. Reduced motion: no flips, bursts or hops; every state still readable.
+5. Vibration off: the last ten seconds still pulse red.

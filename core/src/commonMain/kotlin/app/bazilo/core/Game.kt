@@ -24,6 +24,11 @@ data class PlayerRules(
     val recommended: IntRange,
     val namesRequired: Boolean = true,
     val teams: TeamRules = TeamRules(),
+    /**
+     * Played by named teams only: the setup asks for the number of teams and their names, never for players, and
+     * never fills in the shared Party group. The setup then has no players and teams without members.
+     */
+    val teamsOnly: Boolean = false,
 )
 
 data class Instructions(val objective: String, val steps: List<String>, val examples: List<String>, val winning: String)
@@ -148,6 +153,7 @@ interface GameSession {
 fun GameDefinition.validateSetup(setup: GameSetup): List<SetupError> {
     val errors = mutableListOf<SetupError>()
     val rules = metadata.players
+    if (rules.teamsOnly) return (teamsOnlyErrors(rules.teams, setup) + settingErrors(setup) + validate(setup)).sortedBy { it.section }
     val ids = setup.players.map { it.id }
     if (setup.players.size !in rules.min..rules.max) {
         errors += SetupError(SetupError.Section.PLAYERS, "This game needs ${rules.min}–${rules.max} players.")
@@ -160,12 +166,27 @@ fun GameDefinition.validateSetup(setup: GameSetup): List<SetupError> {
         errors += SetupError(SetupError.Section.PLAYERS, "Use a different name for each player.")
     }
     errors += teamErrors(rules.teams, setup, ids.toSet())
-    for (spec in settings) {
-        val value = setup.settings[spec.key]
-        if (value == null || !spec.accepts(value)) errors += SetupError(SetupError.Section.SETTINGS, "Check “${spec.label}”.")
-    }
+    errors += settingErrors(setup)
     errors += validate(setup)
     return errors.sortedBy { it.section }
+}
+
+private fun GameDefinition.settingErrors(setup: GameSetup) = settings.mapNotNull { spec ->
+    val value = setup.settings[spec.key]
+    if (value == null || !spec.accepts(value)) SetupError(SetupError.Section.SETTINGS, "Check “${spec.label}”.") else null
+}
+
+private fun teamsOnlyErrors(rules: TeamRules, setup: GameSetup): List<SetupError> {
+    fun error(message: String) = listOf(SetupError(SetupError.Section.TEAMS, message))
+    val names = setup.teams.map { it.name.trim().lowercase() }
+    return when {
+        setup.players.isNotEmpty() || setup.teams.any { it.memberIds.isNotEmpty() } -> error("This game is played by teams, without players.")
+        setup.teams.size !in rules.teamCount -> error("Make ${rules.teamCount.first}–${rules.teamCount.last} teams.")
+        names.any { it.isEmpty() } -> error("Give every team a name.")
+        names.toSet().size != names.size -> error("Give each team a different name.")
+        setup.teams.map { it.id }.toSet().size != setup.teams.size -> error("Each team must be unique.")
+        else -> emptyList()
+    }
 }
 
 private fun teamErrors(rules: TeamRules, setup: GameSetup, playerIds: Set<String>): List<SetupError> {

@@ -46,6 +46,19 @@ class SetupValidationTest {
     }
 
     @Test
+    fun teamsOnlyGamesTakeNamedTeamsAndNoPlayers() {
+        val g = CountingGame(players = PlayerRules(4, 20, 4..12, namesRequired = false, teams = TeamRules(TeamMode.REQUIRED, 2..4), teamsOnly = true))
+        fun setup(vararg names: String, ps: List<Player> = emptyList()) =
+            GameSetup(ps, names.mapIndexed { i, n -> Team("t$i", n, i, emptyList()) }, g.settings.defaults())
+        assertTrue(errors(setup("Owls", "Pandas"), g).isEmpty())
+        assertTrue(errors(setup("Owls"), g).isNotEmpty(), "too few teams")
+        assertTrue(errors(setup("Owls", " "), g).isNotEmpty(), "blank name")
+        assertTrue(errors(setup("Owls", "owls"), g).isNotEmpty(), "same name")
+        // The shared Party group never sneaks in: a setup carrying players is refused.
+        assertTrue(errors(setup("Owls", "Pandas", ps = players(4)), g).isNotEmpty(), "players are refused")
+    }
+
+    @Test
     fun errorsAreOrderedByScreenSection() {
         val bad = GameSetup(players(1), settings = emptyMap())
         assertEquals(listOf(SetupError.Section.PLAYERS, SetupError.Section.SETTINGS), errors(bad).map { it.section })

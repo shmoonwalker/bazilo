@@ -6,6 +6,7 @@ import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.SkikoComposeUiTest
 import androidx.compose.ui.test.hasClickAction
@@ -125,6 +126,20 @@ class Playthrough(private val flow: String, private val ui: SkikoComposeUiTest) 
             return label
         }
         return null
+    }
+
+    /** Presses and holds the hold-to-peek card for [ms], with key frame [step] halfway, then lets go. */
+    fun pressPeek(ms: Long, step: String) {
+        val peek = SemanticsMatcher("peek card") { n ->
+            n.config.getOrNull(SemanticsProperties.ContentDescription).orEmpty().any { "Hold to peek" in it || it.startsWith("Your card") }
+        }
+        val node = ui.onAllNodes(peek, useUnmergedTree = true)[0]
+        node.performTouchInput { down(center) }
+        hold(ms / 2)
+        key(step)
+        hold(ms / 2)
+        node.performTouchInput { up() }
+        hold(400)
     }
 
     /**

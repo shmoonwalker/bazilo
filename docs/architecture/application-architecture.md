@@ -258,19 +258,22 @@ Notes:
 
 CI ([ci-cd plan](../deployment/ci-cd.md)) runs all `commonTest` tasks on Linux and iOS simulator tests on macOS.
 
-## 9. Ads (decided 2026-12-08)
+## 9. Ads (decided 2026-12-08; not shipped in v1)
+
+v1 (2026-12-11) uses `NoOpAdService` on Android and iOS. `AdService` and `AdGate` stay so ads can return later (#43, #45). The notes below are that later plan, not what this release includes.
+
 - Formats: a full-screen ad after a game's results: at most every 2nd finished game, at least 4 minutes apart, never in the first session or on cold start. Never during gameplay, setup, pause or secret phases; no banners. Rewarded ads come after V1. Details and sources: [ads research](../research/ads.md).
-- Offline: no ad loads, no error is shown, nothing is blocked. Ads are the only network use in V1.
-- SDK: Google Mobile Ads (AdMob) with the Google UMP SDK for consent; no mediation in V1. iOS via Swift Package Manager.
-- Boundary (#43): `AdService` (`showInterstitial(onDone)`, privacy-options entry) in `:composeApp` `app.bazilo.ads`, not `:core`, because only the host uses it. `AdMobAdService` in `:androidApp`; `NoOpAdService` for tests and for iOS until the iOS SDK is added (follow-up). Game modules never see ads.
+- Offline: no ad loads, no error is shown, nothing is blocked.
+- SDK, if ads return: Google Mobile Ads with the Google UMP SDK for consent; no mediation. The v1 app does not depend on those libraries.
+- Boundary (#43): `AdService` (`showInterstitial(onDone)`, privacy-options entry) in `:composeApp` `app.bazilo.ads`, not `:core`, because only the host uses it. Both platforms pass `NoOpAdService`. Game modules never see ads.
 - Pacing (#43): `AdPolicy` is pure and unit tested; `AdGate` counts finished games and app launches. `AppContainer.leaveResults` is the only call site, and navigation always continues in `onDone`. A "session" is one app launch (count persisted in `preferences.json`). The 2-game count restarts each launch and the cold start counts as the last ad, so no ad shows within 4 minutes of launch; nothing about the last ad time needs persisting.
-- Compliance: UMP consent form where required (EEA/UK/Switzerland) with a privacy-options entry in Settings; no iOS tracking prompt (non-IDFA ads); audience 13+ with ad content capped at T; a privacy policy and `app-ads.txt` on our own domain; Google Play Data safety and App Store privacy labels.
+- If ads return: a consent form where required (EEA/UK/Switzerland), no iOS tracking prompt, audience 13+, a privacy policy and `app-ads.txt` on our own domain, and store privacy labels. v1 has none of the ad SDK and no consent screen.
 
 ## 10. Not built in V1
 Backend, accounts or cloud sync, analytics SDKs, network use other than ads, dynamic/downloadable game plugins or reflection-based discovery, local/online multiplayer rooms, permanent saved groups, detailed statistics, save-state migrations, DI framework, database engine, languages other than English. Consistent with requirements "Out of scope".
 
 ## 11. Decisions and open questions
-Decided 2026-12-08 (see [decisions](../product/decisions.md)): DataStore + JSON files; manual DI; the module plan above; mood removed; incompatible saves discarded with an explanation; Android 8.0 / iOS 16; the six-handle game plug; English only; free with ads (AdMob + UMP, full-screen only in V1, audience 13+).
+Decided 2026-12-08 (see [decisions](../product/decisions.md)): DataStore + JSON files; manual DI; the module plan above; mood removed; incompatible saves discarded with an explanation; Android 8.0 / iOS 16; the six-handle game plug; English only. V1 ships without ads (2026-12-11).
 
 Still open:
 1. Does restarting from pause count as a new history start (proposed: yes, updates the timestamp, never duplicates)?

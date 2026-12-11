@@ -18,7 +18,7 @@ interface AdService {
     fun showPrivacyOptions()
 }
 
-/** No ads: tests, previews and iOS until the iOS SDK is added. */
+/** No ads on either platform in v1. Tests and previews use this too. */
 object NoOpAdService : AdService {
     override fun showInterstitial(onDone: (shown: Boolean) -> Unit) = onDone(false)
     override val privacyOptionsRequired: StateFlow<Boolean> = MutableStateFlow(false)

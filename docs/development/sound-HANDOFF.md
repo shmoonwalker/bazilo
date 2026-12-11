@@ -2,7 +2,7 @@
 
 Draft PR: https://github.com/shmoonwalker/bazilo/pull/135
 Issue: https://github.com/shmoonwalker/bazilo/issues/133
-Branch: `feat/sound` at `09951ce7`
+Branch: `feat/sound` at `1b1340c8`
 
 ## Done
 
@@ -18,6 +18,7 @@ Branch: `feat/sound` at `09951ce7`
 - `rememberGameEffects` maps `Cue.TAP` → `Sound.TAP`, `Cue.SUCCESS` → `Sound.DING`, `Cue.ALERT` → `Sound.BUZZER`, and `vibrate()` → `Haptics.big()`. `GameEffects.play(Sound)` is there for later call sites. `games/pantomime` is untouched.
 - Time Bomb: `Sound.FUSE` on LIGHT IT, `Sound.WHOOSH` on PASS, `Sound.BOOM` plus vibration when the fuse ends. The visual beat calls `BombMoment.BEAT`, which plays nothing. `TimeBombAudioTest` records a fake `Sfx` and asserts `Sound.TICK` is never requested. Resume does not light the fuse again.
 - Outsider: `Sound.FLIP` when a card is held open, `Sound.WHOOSH` on Pass on, `Sound.DRUM_ROLL` before the votes, `Sound.POP` as each vote lands, `Sound.CAUGHT` or `Sound.ESCAPED` plus vibration at the unmask, `Sound.JINGLE` when the last guess appears. `discussTick` plays `Sound.TICK` only for seconds 10 down to 1, then `Sound.TIME_UP` plus vibration. `OutsiderAudioTest` covers the clock and the two stings. `main` is merged (ads removed in #134).
+- Bussen: a deal plays `Sound.FLIP`, `Sound.SLIDE`, then `Sound.DING` or `Sound.THUD`. A pyramid flip plays `Sound.PYRAMID`. A finished bus ride plays `Sound.DING` and `Sound.HORN`, and the horn vibrates. `BussenAudioTest`. Play, Keep and Pick stay quiet apart from the button tap.
 - `VIBRATE` is in `androidApp/src/main/AndroidManifest.xml`.
 - Tests: `AudioPreferencesTest`, `BaziloStoresTest.audioSwitchesDefaultAndSurviveRestart`, `AudioGateTest`, `AudioFilesTest`, `SettingsModelsTest`.
 - CC0 `.m4a` files are in `ui/src/commonMain/composeResources/files/sounds/` (20) and `files/music/` (5). Total 4,827,883 bytes. Inventory is `docs/legal/audio-sources.md`.
@@ -29,8 +30,8 @@ Branch: `feat/sound` at `09951ce7`
 
 Wire the remaining games. Do not edit `games/pantomime`.
 
-1. Bussen, from its UI moments: flip and slide on a deal, ding or thud for the guess, pyramid on a pyramid flip, bus horn when a rider arrives.
-2. Pantomime last, only after PR #132 is merged. It is still an open draft, so leave `games/pantomime` alone.
+1. Pantomime last, only after PR #132 is merged. It is still an open draft, so leave `games/pantomime` alone. When it merges, merge `main` again before editing it.
+2. The full local check (`ktlintCheck`, host tests, `:composeApp:jvmTest`, `:androidApp:assembleDebug`) has not been rerun since Bussen. A file-size test that the clips stay under 6 MB is not written yet; the shipped total is 4,827,883 bytes.
 
 ## Decisions
 
@@ -46,5 +47,4 @@ Wire the remaining games. Do not edit `games/pantomime`.
 
 - This machine is macOS x86_64, so `Playback.ios.kt` is compiled only by the GitHub `ios` job. `numberOfLoops` is `-1L` because `NSInteger` is a `Long`. The job passed on `a252c037`.
 - The GitHub token cannot read Projects (`read:project` is missing), so the PR was not added to a project board.
-- Bussen still uses the old three cues.
-- PR #132 (Pantomime v3) is still an open draft, so Pantomime sounds are not started.
+- PR #132 (Pantomime v3) is still an open draft, so Pantomime sounds are not started. Do not mark the PR ready or delete this file until that is decided.

@@ -31,7 +31,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateListOf
@@ -160,16 +162,19 @@ object PantomimeUi : GameUi {
             Column(Modifier.fillMaxSize()) {
                 ScoreStrip(teams, v, chips)
                 BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                    val room = maxHeight - Pad
                     Column(
                         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(start = Pad, end = Pad, bottom = Pad),
                         verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
                     ) {
-                        when (v.phase) {
-                            Phase.PICK -> Pick(v, teams) { id -> move { choose(it, id) } }
-                            Phase.HANDOFF -> Gate(v, teams[v.actor]) { move { ready(it) } }
-                            Phase.PEEK -> Peek(v, teams[v.actor], ::move)
-                            Phase.ACTING -> Acting(v, teams, ::move)
-                            Phase.RESULT, Phase.FINISHED -> Result(v, teams) { move { next(it) } }
+                        CompositionLocalProvider(LocalRoom provides room) {
+                            when (v.phase) {
+                                Phase.PICK -> Pick(v, teams) { id -> move { choose(it, id) } }
+                                Phase.HANDOFF -> Gate(v, teams[v.actor]) { move { ready(it) } }
+                                Phase.PEEK -> Peek(v, teams[v.actor], ::move)
+                                Phase.ACTING -> Acting(v, teams, ::move)
+                                Phase.RESULT, Phase.FINISHED -> Result(v, teams) { move { next(it) } }
+                            }
                         }
                     }
                 }
@@ -234,9 +239,10 @@ private fun ScoreStrip(teams: List<TeamSpec>, v: View, chips: MutableMap<Int, Of
     Row(Modifier.fillMaxWidth().padding(horizontal = Pad), horizontalArrangement = Arrangement.Center) {
         Text(
             "Round ${v.round} of ${v.rounds}",
-            Modifier.semantics { heading() },
-            style = BaziloTheme.typography.eyebrow,
-            color = BaziloTheme.colors.textMuted,
+            Modifier.semantics { heading() }.clip(RoundedCornerShape(16.dp)).background(BaziloIllustration.plum)
+                .padding(horizontal = 16.dp, vertical = 5.dp),
+            style = BaziloTheme.typography.label.copy(fontWeight = FontWeight.ExtraBold),
+            color = Color.White,
         )
     }
     Spacer(Modifier.height(6.dp))
@@ -262,33 +268,28 @@ private fun Pick(v: View, teams: List<TeamSpec>, give: (String) -> Unit) {
             TeamTag(actor)
         }
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val w = minOf(124.dp, (maxWidth - 24.dp) / 3)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly, verticalAlignment = Alignment.Top) {
+            val w = maxWidth
+            Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 v.offers.forEachIndexed { i, card ->
-                    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        val up = flipped[i]
-                        FlipCard(
-                            up,
-                            Modifier.clickable(role = Role.Button, onClickLabel = if (up) null else "Flip") { if (!up) flipped[i] = true else give(card.id) }
-                                .clearAndSetSemantics {
-                                    contentDescription = if (up) "Give: ${card.spoken()}" else "Flip card ${i + 1}"
-                                    role = Role.Button
-                                    onClick { if (!up) flipped[i] = true else give(card.id); true }
-                                },
-                            delayMs = 0,
-                            back = { CardBack(w) },
-                            face = { ChallengeFace(card, w) },
-                        )
-                        if (up) {
-                            GameButton("Give", Go, Modifier.width(w), height = 48.dp, description = "Give: ${card.spoken()}") { give(card.id) }
-                        } else {
-                            Spacer(Modifier.height(48.dp))
-                        }
-                    }
+                    val up = flipped[i]
+                    FlipCard(
+                        up,
+                        Modifier.clickable(role = Role.Button) { if (!up) flipped[i] = true else give(card.id) }
+                            .clearAndSetSemantics {
+                                contentDescription = if (up) "Give: ${card.spoken()}" else "Flip card ${i + 1}"
+                                role = Role.Button
+                                onClick {
+                                    if (!up) flipped[i] = true else give(card.id)
+                                    true
+                                }
+                            },
+                        back = { CardBack(w, PickCardHeight) },
+                        face = { PickFace(card, w) },
+                    )
                 }
             }
         }
-        Hint(if (flipped.none { it }) "Tap to flip" else "Hard cards score more, but are harder to act")
+        Hint(if (flipped.none { it }) "Tap a card to flip it" else "Tap a card to give it")
     }
 }
 
@@ -299,12 +300,12 @@ private fun Gate(v: View, actor: TeamSpec, ready: () -> Unit) {
     val (seat, ink) = seatColors(actor.colorIndex)
     val pulse = breathing()
     Column(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(seat).padding(24.dp),
+        Modifier.fillMaxWidth().heightIn(min = LocalRoom.current).clip(RoundedCornerShape(28.dp)).background(seat).padding(24.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterVertically),
     ) {
         Text("Pass the phone to", style = BaziloTheme.typography.title, color = ink.copy(alpha = 0.8f))
-        Box(Modifier.graphicsLayer { scaleX = 1f + 0.05f * pulse; scaleY = 1f + 0.05f * pulse }) { HandPhone(Modifier.size(130.dp), ink) }
+        Box(Modifier.graphicsLayer { scaleX = 1f + 0.05f * pulse; scaleY = 1f + 0.05f * pulse }) { HandPhone(Modifier.size(190.dp), ink) }
         Row(
             Modifier.semantics(mergeDescendants = true) { heading() },
             verticalAlignment = Alignment.CenterVertically,
@@ -341,9 +342,9 @@ private fun HandPhone(modifier: Modifier, ink: Color) = Canvas(modifier.clearAnd
 @Composable
 private fun Peek(v: View, actor: TeamSpec, move: (GameEffects.Cue, Pantomime.(Int) -> Pantomime) -> Unit) {
     val card = v.card ?: return
-    Panel {
+    Panel(reserve = 90.dp) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { TeamTag(actor) }
-        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { PeekCard(card, 210.dp) }
+        Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { PeekCard(card, 230.dp) }
         if (v.kind != Kind.SPEED) Helpers(v, acting = false, move)
     }
     GameButton("Let's go!", Go, Modifier.fillMaxWidth(), height = 76.dp, description = "Let's go: start the sand timer") { move(GameEffects.Cue.TAP) { go(it) } }
@@ -389,7 +390,7 @@ private fun Acting(v: View, teams: List<TeamSpec>, move: (GameEffects.Cue, Panto
     val urgent = v.remainingMs <= 10_000
     val pulse = if (reduced || !urgent) 0f else 1f - (v.remainingMs % 1000) / 1000f
     val seconds = (v.remainingMs + 999) / 1000
-    Panel {
+    Panel(reserve = 100.dp) {
         if (v.topicShown && v.kind != Kind.SPEED) {
             Row(
                 Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = "Topic: ${card.category.label}" },
@@ -403,7 +404,7 @@ private fun Acting(v: View, teams: List<TeamSpec>, move: (GameEffects.Cue, Panto
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceEvenly) {
             SandTimer(
                 v.remainingMs.toFloat() / v.totalMs.coerceAtLeast(1),
-                Modifier.size(120.dp, 190.dp).semantics { contentDescription = "$seconds seconds left" },
+                Modifier.size(140.dp, 220.dp).semantics { contentDescription = "$seconds seconds left" },
                 urgent = urgent,
                 pulse = pulse,
             )
@@ -524,7 +525,7 @@ private fun Result(v: View, teams: List<TeamSpec>, next: () -> Unit) {
     val reduced = reducedMotion()
     val pop = remember(v.turn) { Animatable(if (reduced) 1f else 0.3f) }
     LaunchedEffect(v.turn) { if (!reduced) pop.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = 260f)) }
-    Panel {
+    Panel(reserve = (130 + teams.size * 56).dp) {
         Text(
             title,
             Modifier.fillMaxWidth().graphicsLayer { scaleX = pop.value; scaleY = pop.value }.semantics { heading(); liveRegion = LiveRegionMode.Polite },
@@ -623,10 +624,14 @@ private fun FoulFlash(key: Any, modifier: Modifier) {
 
 // ---------------------------------------------------------------- Pieces
 
+/** The play area's height under the score strip, so the table can fill it instead of floating in it. */
+private val LocalRoom = compositionLocalOf { 0.dp }
+
+/** The felt table; it grows to the room left after [reserve] (the buttons under it) and centres its content. */
 @Composable
-private fun Panel(content: @Composable ColumnScope.() -> Unit) = Column(
-    Modifier.fillMaxWidth().felt().padding(Pad),
-    verticalArrangement = Arrangement.spacedBy(14.dp),
+private fun Panel(reserve: Dp = 0.dp, content: @Composable ColumnScope.() -> Unit) = Column(
+    Modifier.fillMaxWidth().heightIn(min = (LocalRoom.current - reserve).coerceAtLeast(0.dp)).felt().padding(Pad),
+    verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically),
     horizontalAlignment = Alignment.CenterHorizontally,
     content = content,
 )
@@ -727,6 +732,48 @@ private fun ChallengeFace(card: Prompt, width: Dp, topicShown: Boolean = true, w
                 if (wide) "" else "${card.level.seconds} s",
                 style = (if (big) BaziloTheme.typography.label else BaziloTheme.typography.caption),
                 color = CardInk.copy(alpha = 0.6f),
+            )
+        }
+    }
+}
+
+private val PickCardHeight = 128.dp
+
+/** A pick card on its side: picture and stars, the challenge in big type, and its points, time and Give. */
+@Composable
+private fun PickFace(card: Prompt, width: Dp) {
+    val shape = RoundedCornerShape(20.dp)
+    Row(
+        Modifier.size(width, PickCardHeight).clip(shape).background(CardPaper).border(4.dp, card.category.tint, shape).padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            CategoryIcon(card.category, Modifier.size(56.dp))
+            StarRow(card.level.stars, size = 20.dp)
+        }
+        Text(
+            card.text,
+            Modifier.weight(1f),
+            style = BaziloTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
+            color = CardInk,
+            textAlign = TextAlign.Center,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                "+${card.level.points}",
+                Modifier.clip(RoundedCornerShape(10.dp)).background(Color(0xFFFFC23D)).padding(horizontal = 10.dp),
+                style = BaziloTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
+                color = CardInk,
+            )
+            Text("${card.level.seconds} s", style = BaziloTheme.typography.label, color = CardInk.copy(alpha = 0.6f))
+            Text(
+                "Give",
+                Modifier.clip(RoundedCornerShape(12.dp)).background(Go).padding(horizontal = 14.dp, vertical = 4.dp),
+                style = BaziloTheme.typography.title.copy(fontWeight = FontWeight.ExtraBold),
+                color = Color.White,
             )
         }
     }

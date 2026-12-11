@@ -26,10 +26,11 @@ object TimeBombGame : GameDefinition {
     override val metadata = GameMetadata(
         id = GameId("time-bomb"),
         name = "Time Bomb",
-        shortDescription = "Answer a prompt and pass the phone before the hidden fuse runs out. Fewest marks wins.",
-        fullDescription = "Give a fitting answer nobody has used this round, then hand the turn to your neighbor " +
-            "before the surprise stop. The fuse length is hidden; pauses and backgrounding freeze it. " +
-            "One phone, rotating starters, no elimination. Play as individuals or equal-sized teams.",
+        shortDescription = "Pass the ticking bomb around the circle. Say an answer, hit Pass, and pray it doesn't go BOOM on you.",
+        fullDescription = "A hot-potato word game for one phone. Everyone shares one prompt: a category, a letter, a rhyme " +
+            "or \"something sticky\". Say a new answer, hand the phone to the next player and tap the giant Pass. " +
+            "The fuse is hidden and the ticking speeds up. Whoever holds the bomb at BOOM gets a sooty mark. " +
+            "Fewest marks wins. Hand it over, never throw it.",
         categories = setOf(Category.SPEED_REACTION, Category.TRIVIA_WORDS),
         tags = setOf("word association", "hot potato", "quick thinking", "timer"),
         players = PlayerRules(
@@ -43,22 +44,22 @@ object TimeBombGame : GameDefinition {
         format = GameFormat.MIXED,
         interactionMode = InteractionMode.PASS_THE_PHONE,
         instructions = Instructions(
-            objective = "Give fitting answers and pass before the hidden fuse stops. Fewest marks wins.",
+            objective = "Don't be holding the bomb when it goes BOOM. Fewest marks wins.",
             steps = listOf(
-                "The named starter takes the phone and presses Start round when ready. Ready time never counts.",
-                "Read the category aloud. The holder gives one fitting answer nobody has used this round. Spoken, signed or pointed-to answers count; the group judges meaning.",
-                "Bring the phone within the next player's reach. When both are ready, tap Pass once. The next name owns the turn immediately. Never throw the phone.",
-                "At or after the hidden deadline, the player who held the turn receives one mark. No one is eliminated. Standings update after each stop.",
-                "Start the next round when ready. After the last round, the lowest total wins. All tied lowest scorers share the win.",
+                "The starter lights the fuse. A prompt card pops up: a category, a letter, a rhyme or a \"something…\".",
+                "Say one answer nobody has said this round, out loud. The group decides if it counts.",
+                "Hand the phone to the next player, then tap Pass. Hand it over, never throw it.",
+                "The fuse is secret and the ticking gets faster. Whoever holds the bomb at BOOM gets a sooty mark.",
+                "Nobody is out. After the last round, the fewest marks wins. Ties share the win.",
             ),
             examples = listOf(
-                "Ada starts “What might you carry in a picnic basket?”, answers “a pear” and passes to Cy. Cy answers “napkins” and passes to Bo. The fuse stops on Bo: Comets 1, Moons 0.",
-                "If nobody confirms a handoff before the stop, the starter receives the mark.",
+                "\"Rhymes with CAT\": Ada says \"hat\" and passes to Bea. Bea says \"mat\" and passes to Cy. Cy freezes… BOOM! Cy gets a mark.",
+                "In teams, the phone goes Comets, Moons, Comets, Moons, and marks count for the team.",
             ),
-            winning = "After the last round, the lowest mark total wins. Joint leaders share the win. In team mode, team totals replace individual totals.",
+            winning = "After the last round, the fewest marks wins. Joint leaders share the win. In team mode, team totals count.",
         ),
         contentRating = ContentRating.EVERYONE,
-        stateVersion = 1,
+        stateVersion = TimeBomb.VERSION,
     )
 
     override val settings = listOf(
@@ -70,16 +71,10 @@ object TimeBombGame : GameDefinition {
             Pace.STANDARD.name,
         ),
         SettingSpec.ChoiceSetting(
-            "words",
-            "Words",
-            Difficulty.entries.map { Option(it.name, it.label) },
-            Difficulty.EASY.name,
-        ),
-        SettingSpec.ChoiceSetting(
-            "theme",
-            "Theme",
-            listOf(Option(THEME_ALL, "All themes")) + Theme.entries.map { Option(it.name, it.label) },
-            THEME_ALL,
+            "prompts",
+            "Prompts",
+            listOf(Option(PROMPTS_MIX, "Mix")) + Kind.entries.map { Option(it.name, it.label) },
+            PROMPTS_MIX,
         ),
     )
 
@@ -104,14 +99,13 @@ object TimeBombGame : GameDefinition {
     override fun start(setup: GameSetup, seed: Long): GameSession {
         fun int(key: String) = (setup.settings.getValue(key) as SettingValue.IntValue).value
         fun choice(key: String) = (setup.settings.getValue(key) as SettingValue.Choice).value
-        val themeChoice = choice("theme")
+        val kind = choice("prompts")
         val config = Config(
-            players = setup.players.map { Player(it.id, it.name.trim()) },
-            teams = setup.teams.map { Team(it.id, it.name.trim(), it.memberIds) },
+            players = setup.players.map { Player(it.id, it.name.trim(), it.colorIndex) },
+            teams = setup.teams.map { Team(it.id, it.name.trim(), it.memberIds, it.colorIndex) },
             rounds = int("rounds"),
             pace = Pace.valueOf(choice("pace")),
-            difficulty = Difficulty.valueOf(choice("words")),
-            theme = if (themeChoice == THEME_ALL) null else Theme.valueOf(themeChoice),
+            prompts = if (kind == PROMPTS_MIX) null else Kind.valueOf(kind),
         )
         return TimeBombSession(TimeBomb.start(config, seed.toInt()))
     }
@@ -139,17 +133,16 @@ class TimeBombSession internal constructor(internal val game: TimeBomb) : GameSe
     override fun checkpoint(nowMs: Long) = game.checkpoint(nowMs)
 }
 
-internal const val THEME_ALL = "ALL"
+internal const val PROMPTS_MIX = "MIX"
 
 internal val Pace.label get() = when (this) {
     Pace.STANDARD -> "Standard"
     Pace.RELAXED -> "Relaxed"
 }
 
-internal val Difficulty.label get() = name.lowercase().replaceFirstChar { it.uppercase() }
-
-internal val Theme.label get() = when (this) {
-    Theme.EVERYDAY -> "Everyday"
-    Theme.OUTDOORS -> "Outdoors"
-    Theme.MAKE_BELIEVE -> "Make-believe"
+internal val Kind.label get() = when (this) {
+    Kind.CATEGORY -> "Categories"
+    Kind.LETTER -> "Letters"
+    Kind.RHYME -> "Rhymes"
+    Kind.SOMETHING -> "Something…"
 }

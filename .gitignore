@@ -19,3 +19,7 @@ DerivedData/
 
 # macOS
 .DS_Store
+
+# Signing keys (never commit)
+*.jks
+*.keystore

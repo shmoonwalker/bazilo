@@ -36,6 +36,10 @@ The shared modules also build for the desktop JVM, for testing only (nothing des
 
 This writes `composeApp/build/recordings/<flow>/frame-*.png` (one frame per 50 ms), named key steps in `<flow>/keyframes/`, and `<flow>.mp4` plus a small `<flow>.gif` when `ffmpeg` is installed. Flows: `outsider`, `time-bomb`, `pantomime`, `bussen`, `bussen-12-hard` (12 players, Hard settings, dark theme), `shell-tour` and `shell-tour-dark`. Add `--tests "*PlaythroughTest.bussen*"` to record only some flows. `./gradlew :composeApp:jvmTest` plays the same scripts without recording. `./gradlew :composeApp:run` opens the app in a phone-sized window with fresh data. In CI, the `playthroughs` job runs only when started by hand (Actions, CI, Run workflow) and uploads the `playthroughs` artifact.
 
+## Android release
+
+Open **Actions → Android release → Run workflow** to build a signed `.aab` (artifact `bazilo-release-aab`) for Google Play. One-time key and secret setup: [docs/development/android-release.md](docs/development/android-release.md).
+
 ## iOS release
 
 To upload a release, open **Actions → iOS release → Run workflow**. Add these repository secrets first: `ASC_KEY_ID`, `ASC_ISSUER_ID`, and `ASC_KEY_P8` (the full App Store Connect API key text). The workflow runs only when manually dispatched and uses automatic signing for the registered `app.bazilo` bundle ID. The project is configured for team `2249VS9777`.

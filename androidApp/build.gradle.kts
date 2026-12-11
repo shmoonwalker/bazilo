@@ -26,10 +26,22 @@ android {
         versionName = appVersion.getProperty("MARKETING_VERSION")
     }
 
+    // Upload key from env (android-release.yml); without it release builds unsigned so local/CI builds keep working.
+    val keystorePath = System.getenv("ANDROID_UPLOAD_KEYSTORE_PATH")
+    val uploadSigning =
+        keystorePath?.takeIf { it.isNotBlank() }?.let {
+            signingConfigs.create("upload") {
+                storeFile = file(it)
+                storePassword = System.getenv("ANDROID_UPLOAD_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_UPLOAD_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_UPLOAD_KEY_PASSWORD")
+            }
+        }
+
     buildTypes {
         release {
-            // Signing is issue #20.
             isMinifyEnabled = false
+            signingConfig = uploadSigning
         }
     }
 }

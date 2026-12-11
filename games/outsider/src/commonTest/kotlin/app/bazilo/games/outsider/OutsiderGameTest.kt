@@ -43,6 +43,7 @@ class OutsiderGameTest {
                 Phase.ROLE_PASS, Phase.VOTE_PASS -> g.openPrivate(actor!!).let { OutsiderSession(it.session, it.view) }
                 Phase.CLUES -> OutsiderSession(g.finishClue(actor!!))
                 Phase.DISCUSS -> OutsiderSession(g.startVote())
+                Phase.GUESS -> OutsiderSession(g.judgeGuess(false))
                 Phase.ROUND_RESULT -> OutsiderSession(g.nextRound())
                 Phase.FINISHED -> this
             }
@@ -73,8 +74,25 @@ class OutsiderGameTest {
     }
 
     @Test
+    fun oldSavesAreIncompatible() = runTest {
+        // A v1 envelope from the previous build: the host reports it instead of crashing or replaying it.
+        val registry = GameRegistry(listOf(OutsiderGame))
+        val store = InMemoryStore<String?>(null)
+        val sessions = SessionService(store, registry, HistoryService(InMemoryStore(Library()), registry) { 0L }) { 0L }
+        val started = assertIs<StartResult.Started>(sessions.start(OutsiderGame, setup(), seed = 7, nowMs = 0)).game
+        sessions.checkpoint(started, nowMs = 0)
+        store.update { saved -> saved!!.replace("\"stateVersion\":2", "\"stateVersion\":1").also { check(it != saved) } }
+        assertIs<SessionLoad.Incompatible>(sessions.load())
+    }
+
+    @Test
     fun settingsReachTheEngine() {
-        val s = OutsiderGame.start(setup(3, "theme" to SettingValue.Choice("MAKING"), "words" to SettingValue.Choice("TRICKY")), seed = 1) as OutsiderSession
+        val s = OutsiderGame.start(
+            setup(3, "theme" to SettingValue.Choice("MAKING"), "words" to SettingValue.Choice("TRICKY"), "timer" to SettingValue.Choice("0"), "lastChance" to SettingValue.Toggle(false)),
+            seed = 1,
+        ) as OutsiderSession
+        assertEquals(0, s.game.publicView().timerSeconds)
+        assertFalse(s.game.publicView().lastChance)
         val opened = s.step()
         val words = englishDeck().filter { it.theme == Theme.MAKING && it.difficulty == Difficulty.TRICKY }.map { it.word }
         val role = assertIs<PrivateView.Role>(opened.card)
@@ -150,6 +168,7 @@ class OutsiderGameTest {
         assertEquals(listOf(SetupError.Section.SETTINGS), errors(setup(4, "rounds" to SettingValue.IntValue(6))))
         assertEquals(listOf(SetupError.Section.SETTINGS), errors(setup(4, "clueLaps" to SettingValue.IntValue(3))))
         assertEquals(listOf(SetupError.Section.SETTINGS), errors(setup(4, "theme" to SettingValue.Choice("SPACE"))))
+        assertEquals(listOf(SetupError.Section.SETTINGS), errors(setup(4, "timer" to SettingValue.Choice("45"))))
     }
 
     @Test
@@ -166,6 +185,8 @@ class OutsiderGameTest {
         val defaults = Config(emptyList())
         assertEquals(listOf(defaults.rounds, defaults.clueLaps), listOf(v.rounds, v.clueLaps))
         assertEquals(listOf(defaults.theme, defaults.difficulty), listOf(v.theme, v.difficulty))
+        assertEquals(listOf(defaults.timerSeconds, defaults.lastChance), listOf<Any>(v.timerSeconds, v.lastChance))
+        assertEquals(2, m.stateVersion)
         assertEquals(OutsiderUi.gameId, m.id)
     }
 }

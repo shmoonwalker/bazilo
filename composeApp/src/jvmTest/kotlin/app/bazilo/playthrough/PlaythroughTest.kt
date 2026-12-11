@@ -9,23 +9,81 @@ import kotlin.test.assertTrue
  * `./gradlew :composeApp:recordPlaythroughs` records them; plain `jvmTest` just plays them.
  */
 class PlaythroughTest {
+    /**
+     * Outsider v2 with four players and two rounds: peek gates (word and mask), the clue ring, the discussion
+     * timer, stamped ballots, then round 1 catches the outsider (who misses the last-chance guess) and round 2
+     * lets them escape. Ends on the podium.
+     */
     @Test fun outsider() = playthrough("outsider") {
         openGame("Outsider")
         setUp(listOf("Ada", "Bea", "Cy", "Dan")) {
-            repeat(2) { tap("Decrease Rounds", then = 300) }
+            tap("Decrease Rounds", then = 300)
         }
-        playUntilResults(
-            listOf("^Confirm vote for", "^I'm .*: (show my card|open my ballot)", "^Hide and pass", "^Clue done", "^Start the vote", "^Next round", "^(Ada|Bea|Cy|Dan)$")
-                .map(::Regex),
-            onMove = keyFirst(
-                "^I'm Ada: show my card" to "secret-card",
-                "^Hide and pass" to "pass-the-phone",
-                "^Clue done" to "clues",
-                "^Start the vote" to "vote-pass",
-                "^(Ada|Bea|Cy|Dan)$" to "ballot",
-                "^Confirm vote for" to "after-vote",
-            ) then { n, _ -> if (n == 1) pauseAndResume() },
-        )
+        val names = listOf("Ada", "Bea", "Cy", "Dan")
+        val shot = mutableSetOf<String>()
+        fun once(step: String) {
+            if (shot.add(step)) key(step)
+        }
+        for (round in 0..1) {
+            // Peeks: every player in seat order, the phone handed over at a "Give to" gate.
+            var outsider = ""
+            for (i in names.indices) {
+                if (round == 0 && i == 0) once("reveal-gate")
+                tap("^I'm ${names[i]}$", then = 600)
+                once("peek-closed")
+                press("Your card", ms = 700) {
+                    val mask = descriptions("Your card").any { "outsider" in it }
+                    if (mask) outsider = names[i]
+                    once(if (mask) "peek-outsider" else "peek-word")
+                }
+                if (round == 0 && i == 1) {
+                    // Pausing covers the card: back to Bea's gate, and she peeks again.
+                    pauseAndResume()
+                    tap("^I'm ${names[i]}$", then = 600)
+                    press("Your card", ms = 500)
+                }
+                tap("^Pass on$", then = 600)
+            }
+            check(outsider.isNotEmpty()) { "nobody saw the mask" }
+            // Clues round the ring.
+            once("clue-ring")
+            repeat(names.size) { n ->
+                tap("^Next$", then = 700)
+                if (n == 0) once("clue-ring-next")
+            }
+            hold(2500)
+            once("discuss-timer")
+            tap("^Vote now$")
+            // Round 1: everyone points at the outsider. Round 2: at the first word-holder (who points elsewhere).
+            val innocent = names.first { it != outsider }
+            for (voter in names) {
+                once(if (voter == names[0]) "vote-gate" else "vote-gate-stamped")
+                tap("^I'm $voter$", then = 600)
+                val suspect = when {
+                    round == 0 && voter != outsider -> outsider
+                    round == 1 && voter != innocent -> innocent
+                    else -> names.first { it != voter && it != outsider }
+                }
+                once("ballot")
+                tap("^$suspect$", then = 500)
+                once("ballot-picked")
+                tap("^Stamp vote$", then = 700)
+            }
+            // The unmasking: drum roll, votes fly in one by one, the mask flips.
+            if (round == 0) once("reveal-drumroll")
+            hold(2200)
+            if (round == 0) once("reveal-votes-flying")
+            hold(3000)
+            key(if (round == 0) "reveal-caught" else "reveal-escaped")
+            if (round == 0) {
+                check(has("One guess")) { "the caught outsider gets a last chance" }
+                tap("^Show word$")
+                key("last-chance-word")
+                tap("^Missed", then = 1200)
+                key("round-scores")
+            }
+            tap("^(Next round|Podium)$")
+        }
         results()
     }
 
@@ -280,8 +338,10 @@ class PlaythroughTest {
         key("setup")
         tap("^Start")
         playUntilResults(
-            listOf("^Confirm vote for", "^I'm .*: (show my card|open my ballot)", "^Hide and pass", "^Clue done", "^Start the vote", "^(Ada|Bea|Cy)$")
+            listOf("^Stamp vote$", "^Pass on$", "^Your card", "^I'm ", "^Next$", "^Vote now$", "^(Ada|Bea|Cy)$", "^Missed", "^Show word$", "^(Next round|Podium)$")
                 .map(::Regex),
+            // The last ballot starts the unmasking; wait for it to play out.
+            hold = { if (it.startsWith("Stamp")) 6000 else 900 },
             onMove = { n, _ ->
                 if (n == 0) {
                     key("gameplay")

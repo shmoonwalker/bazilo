@@ -26,21 +26,22 @@ android {
         versionName = appVersion.getProperty("MARKETING_VERSION")
     }
 
-    buildFeatures {
-        buildConfig = true
-    }
-
-    // Debug builds always use Google's test ads, so the owner never clicks a real ad.
-    buildTypes {
-        debug {
-            manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
-            buildConfigField("String", "ADMOB_INTERSTITIAL", "\"ca-app-pub-3940256099942544/1033173712\"")
+    // Upload key from env (android-release.yml); without it release builds unsigned so local/CI builds keep working.
+    val keystorePath = System.getenv("ANDROID_UPLOAD_KEYSTORE_PATH")
+    val uploadSigning =
+        keystorePath?.takeIf { it.isNotBlank() }?.let {
+            signingConfigs.create("upload") {
+                storeFile = file(it)
+                storePassword = System.getenv("ANDROID_UPLOAD_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_UPLOAD_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_UPLOAD_KEY_PASSWORD")
+            }
         }
+
+    buildTypes {
         release {
-            // Signing is issue #20.
             isMinifyEnabled = false
-            manifestPlaceholders["admobAppId"] = "ca-app-pub-8477009524745448~8212829524"
-            buildConfigField("String", "ADMOB_INTERSTITIAL", "\"ca-app-pub-8477009524745448/7890230046\"")
+            signingConfig = uploadSigning
         }
     }
 }
@@ -48,7 +49,4 @@ android {
 dependencies {
     implementation(projects.composeApp)
     implementation(libs.androidx.activity.compose)
-    implementation(libs.play.services.ads)
-    implementation(libs.ump)
-    implementation(libs.kotlinx.coroutines.core)
 }

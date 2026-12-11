@@ -3,6 +3,7 @@ package app.bazilo.navigation
 import app.bazilo.core.GameDefinition
 import app.bazilo.core.GameId
 import app.bazilo.core.GameRegistry
+import app.bazilo.ui.audio.Track
 import app.bazilo.ui.component.BaziloDestination
 import kotlinx.serialization.Serializable
 
@@ -24,9 +25,6 @@ sealed interface Route {
     @Serializable data object Library : Route
 
     @Serializable data object Settings : Route
-
-    /** Privacy and ad choices placeholder from Settings (S18); ads/consent land in #43/#45. */
-    @Serializable data object Privacy : Route
 
     @Serializable data class Category(val categoryId: String) : Route
 
@@ -66,6 +64,24 @@ val BaziloDestination.root: Route
         BaziloDestination.Party -> Route.Party
         BaziloDestination.Library -> Route.Library
     }
+
+/**
+ * Theme on the home screen, setup and the library. A game's own loop on the table and on pause.
+ * Every other screen, including results, is quiet.
+ */
+fun soundtrack(route: Route, gameId: String?): Track? = when (route) {
+    Route.Home, Route.Library, is Route.Setup -> Track.THEME
+
+    is Route.Gameplay, is Route.Pause -> when (gameId) {
+        "bussen" -> Track.BUSSEN
+        "time-bomb" -> Track.TIME_BOMB
+        "outsider" -> Track.OUTSIDER
+        "pantomime" -> Track.PANTOMIME
+        else -> null
+    }
+
+    else -> null
+}
 
 /** Tabs show on the four roots and the catalogue browsing views; every other route is focused. */
 val Route.showsTabs: Boolean

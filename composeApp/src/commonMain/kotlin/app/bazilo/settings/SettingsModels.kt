@@ -8,6 +8,7 @@ import app.bazilo.core.ThemeMode
 data class SettingsViewState(
     val theme: ThemeMode,
     val sound: Boolean,
+    val music: Boolean,
     val vibration: Boolean,
     val appName: String = AppConfig.NAME,
     val appVersion: String = AppConfig.VERSION,
@@ -17,6 +18,7 @@ data class SettingsViewState(
 fun Preferences.toSettingsViewState(): SettingsViewState = SettingsViewState(
     theme = theme,
     sound = sound,
+    music = music,
     vibration = vibration,
 )
 

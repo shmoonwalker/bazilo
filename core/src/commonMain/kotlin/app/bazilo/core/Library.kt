@@ -36,14 +36,25 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 /**
  * FR-12, FR-15. Read [Store.data] directly; changes apply immediately and never touch the session.
- * [launches] counts app launches for ad pacing (no ads in the first session); it is not a user setting.
+ * [sound] is the Sounds switch, [music] the Music switch. [launches] counts app launches for ad
+ * pacing (no ads in the first session); it is not a user setting.
  */
 @Serializable data class Preferences(
     val theme: ThemeMode = ThemeMode.SYSTEM,
     val sound: Boolean = true,
+    val music: Boolean = false,
     val vibration: Boolean = true,
     val launches: Int = 0,
 )
+
+/**
+ * Pause-screen mute. Sounds and Music move together: if either is on, both turn off; if both are
+ * off, both turn on. Vibration is left as it is. The result is written back to the same store.
+ */
+fun Preferences.toggleMute(): Preferences {
+    val hear = !(sound || music)
+    return copy(sound = hear, music = hear)
+}
 
 /** "Reset local data" in Settings (J07). The UI confirms first. */
 suspend fun resetAllLocalData(preferences: Store<Preferences>, library: Store<Library>, party: Store<Party>, session: Store<String?>) {

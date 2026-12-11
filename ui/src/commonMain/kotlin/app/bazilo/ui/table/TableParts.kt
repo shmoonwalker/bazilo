@@ -37,6 +37,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import app.bazilo.ui.audio.LocalAudio
+import app.bazilo.ui.audio.Sound
 import app.bazilo.ui.theme.BaziloTheme
 import kotlin.math.abs
 
@@ -66,6 +68,7 @@ fun RoundHeader(title: String, key: Any, icon: @Composable () -> Unit) {
 @Composable
 fun PictureButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, showLabel: Boolean = true, picture: @Composable () -> Unit) {
     val colors = BaziloTheme.colors
+    val audio = LocalAudio.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.95f else 1f, tween(BaziloTheme.motion.pressDuration), label = "press")
@@ -80,7 +83,10 @@ fun PictureButton(label: String, onClick: () -> Unit, modifier: Modifier = Modif
             .clip(shape)
             .background(colors.primaryContainer)
             .border(2.dp, colors.primary.copy(alpha = 0.5f), shape)
-            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = onClick)
+            .clickable(interactionSource = interaction, indication = null, role = Role.Button, onClick = {
+                audio.play(Sound.TAP)
+                onClick()
+            })
             .then(if (!showLabel) Modifier.semantics { contentDescription = label } else Modifier)
             .padding(10.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

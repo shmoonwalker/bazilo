@@ -36,8 +36,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -58,9 +56,9 @@ import app.bazilo.core.SettingValue
 import app.bazilo.core.Settings
 import app.bazilo.core.SetupError
 import app.bazilo.core.StartResult
-import app.bazilo.core.Store
 import app.bazilo.core.Team
 import app.bazilo.core.TeamMode
+import app.bazilo.core.toggleMute
 import app.bazilo.core.validateSetup
 import app.bazilo.countLabel
 import app.bazilo.games.pantomime.Kind
@@ -79,10 +77,13 @@ import app.bazilo.party.rerollTeamName
 import app.bazilo.party.teamName
 import app.bazilo.ui.GameStats
 import app.bazilo.ui.art
+import app.bazilo.ui.audio.LocalAudio
+import app.bazilo.ui.audio.Sound
 import app.bazilo.ui.component.BaziloDestination
 import app.bazilo.ui.component.BaziloDialog
 import app.bazilo.ui.component.BaziloFilterChip
 import app.bazilo.ui.component.BaziloIcon
+import app.bazilo.ui.component.BaziloIconButton
 import app.bazilo.ui.component.BaziloPrimaryButton
 import app.bazilo.ui.component.BaziloSecondaryButton
 import app.bazilo.ui.game.GameEffects
@@ -497,7 +498,7 @@ internal fun GameplayScreen(app: AppContainer, nav: NavActions) {
         }
     }
     InterceptBack(pause)
-    val effects = rememberGameEffects(app.preferences, app.nowMs)
+    val effects = rememberGameEffects(app.nowMs)
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(BaziloSpacing.xs), horizontalArrangement = Arrangement.End) {
             BaziloSecondaryButton("Pause", onClick = pause)
@@ -524,6 +525,8 @@ internal fun PauseScreen(app: AppContainer, nav: NavActions) {
     val game by app.flow.active.collectAsState()
     val active = game ?: return RestoreScreen(app, nav)
     val m = active.definition.metadata
+    val preferences by app.preferences.data.collectAsState(initial = Preferences())
+    val muted = !preferences.sound && !preferences.music
     val scope = rememberCoroutineScope()
     var confirmRestart by remember { mutableStateOf(false) }
     var confirmExit by remember { mutableStateOf(false) }
@@ -568,6 +571,12 @@ internal fun PauseScreen(app: AppContainer, nav: NavActions) {
                 BaziloSecondaryButton("Exit game", onClick = { confirmExit = true }, modifier = Modifier.fillMaxWidth())
             }
         }
+        BaziloIconButton(
+            icon = if (muted) BaziloIcon.SpeakerOff else BaziloIcon.Speaker,
+            contentDescription = if (muted) "Unmute" else "Mute",
+            onClick = { scope.launch { app.preferences.update { it.toggleMute() } } },
+            modifier = Modifier.align(Alignment.TopEnd).padding(BaziloSpacing.sm),
+        )
     }
     if (confirmRestart) {
         BaziloDialog(
@@ -617,6 +626,13 @@ internal fun ResultsScreen(app: AppContainer, nav: NavActions) {
     }
     InterceptBack { leave(nav::back) }
     val podium = podiumOf(result, active.setup)
+    val audio = LocalAudio.current
+    LaunchedEffect(podium.isNotEmpty()) {
+        if (podium.isNotEmpty()) {
+            audio.play(Sound.CHEER)
+            audio.play(Sound.POP)
+        }
+    }
     val celebrate = podium.isEmpty() && (result as? GameResult.Cooperative)?.success != false && result != GameResult.NoScore
     Box(Modifier.fillMaxSize()) {
         Placeholder(
@@ -715,21 +731,25 @@ private fun RestoreScreen(
     }
 }
 
-/** Haptics honour the vibration preference. Sound is silent until assets ship. [nowMs] is the host clock. */
+/** Sounds and vibration follow the saved switches. [nowMs] is the host clock. */
 @Composable
-private fun rememberGameEffects(preferences: Store<Preferences>, nowMs: () -> Long): GameEffects {
-    val prefs by remember { preferences.data }.collectAsState(Preferences())
-    val haptics = LocalHapticFeedback.current
-    return remember(prefs, haptics, nowMs) {
+private fun rememberGameEffects(nowMs: () -> Long): GameEffects {
+    val audio = LocalAudio.current
+    return remember(audio, nowMs) {
         object : GameEffects {
-            override fun sound(cue: GameEffects.Cue) = Unit
-            override fun vibrate() {
-                if (prefs.vibration) haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-            }
-
+            override fun sound(cue: GameEffects.Cue) = audio.play(cue.asSound())
+            override fun play(sound: Sound) = audio.play(sound)
+            override fun vibrate() = audio.big()
             override fun nowMs() = nowMs()
         }
     }
+}
+
+/** Stand-in for games that still send the old three cues. Pantomime keeps these until its own pass. */
+private fun GameEffects.Cue.asSound(): Sound = when (this) {
+    GameEffects.Cue.TAP -> Sound.TAP
+    GameEffects.Cue.SUCCESS -> Sound.DING
+    GameEffects.Cue.ALERT -> Sound.BUZZER
 }
 
 /** "2–6 players · 1–5 min · Easy · Individual · Speed & reaction". */

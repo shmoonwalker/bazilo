@@ -22,6 +22,8 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import app.bazilo.ui.audio.LocalAudio
+import app.bazilo.ui.audio.Sound
 import app.bazilo.ui.theme.BaziloBorder
 import app.bazilo.ui.theme.BaziloComponents
 import app.bazilo.ui.theme.BaziloShapes
@@ -72,6 +74,7 @@ fun BaziloIconButton(
     enabled: Boolean = true,
 ) {
     val colors = BaziloTheme.colors
+    val audio = LocalAudio.current
     val interaction = remember { MutableInteractionSource() }
     val shape = BaziloShapes.pill
     Box(
@@ -91,7 +94,10 @@ fun BaziloIconButton(
                 indication = null,
                 enabled = enabled,
                 role = Role.Button,
-                onClick = onClick,
+                onClick = {
+                    audio.play(Sound.TAP)
+                    onClick()
+                },
             ),
         contentAlignment = Alignment.Center,
     ) {
@@ -114,6 +120,7 @@ private fun BaziloButton(
     border: Color?,
 ) {
     val colors = BaziloTheme.colors
+    val audio = LocalAudio.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val shape = BaziloShapes.pill
@@ -144,7 +151,10 @@ private fun BaziloButton(
                 indication = null,
                 enabled = enabled,
                 role = Role.Button,
-                onClick = onClick,
+                onClick = {
+                    audio.play(Sound.TAP)
+                    onClick()
+                },
             )
             .padding(PaddingValues(horizontal = BaziloComponents.buttonPaddingInline)),
         contentAlignment = Alignment.Center,

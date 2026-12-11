@@ -23,6 +23,7 @@ import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -45,10 +46,13 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import app.bazilo.AppContainer
+import app.bazilo.core.Preferences
 import app.bazilo.explore.ExploreFilterState
 import app.bazilo.finder.FinderDraft
 import app.bazilo.game.SecureWindow
 import app.bazilo.ui.LocalSharedArt
+import app.bazilo.ui.audio.LocalAudio
+import app.bazilo.ui.audio.Sound
 import app.bazilo.ui.component.BaziloBottomBar
 import app.bazilo.ui.component.BaziloDestination
 import app.bazilo.ui.table.reducedMotion
@@ -91,15 +95,38 @@ fun AppShell(app: AppContainer) {
     val secret = game?.session?.secretOnScreen() == true
     var covered by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val audio = LocalAudio.current
+    val preferences by app.preferences.data.collectAsState(initial = Preferences())
+    val route = nav.current
+    val gameId = game?.definition?.metadata?.id?.value
+    LaunchedEffect(route, gameId, preferences.music) {
+        val track = soundtrack(route, gameId)
+        if (track == null) {
+            audio.stop()
+        } else {
+            audio.play(track)
+        }
+    }
+    var heardRoute by remember { mutableStateOf(false) }
+    LaunchedEffect(route) {
+        if (heardRoute) {
+            audio.play(Sound.SWOOSH)
+        }
+        heardRoute = true
+    }
     // The app's lifecycle, read outside NavDisplay (entries have their own). ON_PAUSE is iOS
     // will-resign-active, before the app-switcher snapshot; on Android it precedes ON_STOP.
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
         covered = secret
+        audio.setForeground(false)
         scope.launch { app.flow.pause() }
         // Come back on the pause screen (S12), not on a frozen game.
         if (nav.current is Route.Gameplay) nav = nav.back() ?: nav
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { covered = false }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        covered = false
+        audio.setForeground(true)
+    }
     SecureWindow(secret)
     val actions = NavActions(
         state = { nav },

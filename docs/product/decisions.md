@@ -7,13 +7,13 @@
 - All fifteen selected features are release scope.
 - Build application shell first, then independent game modules.
 - Android and iOS using Kotlin Multiplatform / Compose as technical direction.
-- Private repository; GitHub as primary project workspace.
+- Public repository; GitHub as primary project workspace.
 - No AGENTS.md or CONTRIBUTING.md needed; Figma optional, not required.
 - Plan CI/CD now; activate build workflows when Gradle project exists; add store distribution when credentials and builds are ready.
 - Home, Explore, Party, Library navigation (issue #2).
 - Logo and app icon: Good Company (issue #6). Tagline: "The best stories happen between turns." (2026-12-08); the brand may also be used without it.
 - Catalogue shape: a few games in each category; the lineup can grow or shrink without app changes.
-- English only for V1. Free with ads (see 2026-12-08 entry).
+- English only for V1. V1 ships without ads (see 2026-12-11).
 - Android 8.0 (API 26) and iOS 16 minimums. Package and IDs `app.bazilo` (store signing IDs still to register).
 - Publisher: the owner's existing **individual** Google Play and Apple developer accounts; no company (2026-12-08). Stores show the owner's legal name as seller; the ad account is set up as an individual to match. Tax treatment of ad income to be confirmed with an adviser (#47).
 
@@ -61,7 +61,7 @@ Low risk to keep the name Bazilo for the store app. Evidence: [brand clearance](
 
 - Keep ads and declare individual-developer trader status in Google Play Console and App Store Connect. Trader contact details belong in the store listings; private address or phone details do not belong in this repository or website.
 - No trademark filing for Bazilo now; [brand clearance](brand-clearance.md) assesses the current risk as low.
-- GitHub Actions CI is manual-only until the minutes reset; verify the affected builds and checks locally meanwhile.
+- The repository is public, and the android and ios checks run on every pull request.
 - Bussen and every other game must never use drink-related words or pictures.
 - The Google Play and Apple developer accounts are held by Farhad Razaghi, the owner's partner. He is the publisher, controller and trader shown on the store listings; Shadi Abedinpour is named as the maker. No address in the repo or on the site.
 
@@ -74,3 +74,8 @@ Research: [ads](../research/ads.md).
 - Full-screen ad after results only: at most every 2nd finished game, at least 4 minutes apart, never in the first session or on cold start.
 - Rewarded ads postponed until there is bonus content worth unlocking (planned: a 24-hour unlock). V1 ships full-screen ads only.
 - A developer website on our own domain is required (privacy policy, `app-ads.txt`).
+
+## No ads for v1 — 2026-12-11
+
+- 2026-12-11: v1 ships without ads on both platforms; ads or a one-time unlock purchase may come later (#43, #45).
+- Android uses the same no-op ad service as iOS. The ad interface stays in the app so a later change can restore ads. The stores can declare no ads and no data collection.

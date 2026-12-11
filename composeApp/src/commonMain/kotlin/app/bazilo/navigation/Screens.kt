@@ -40,7 +40,6 @@ import app.bazilo.library.LibraryScreen
 import app.bazilo.party.PartyScreen
 import app.bazilo.party.PlayersScreen
 import app.bazilo.party.TeamsScreen
-import app.bazilo.settings.PrivacyPlaceholderScreen
 import app.bazilo.settings.SettingsScreen
 import app.bazilo.ui.component.BaziloPrimaryButton
 import app.bazilo.ui.component.BaziloSecondaryButton
@@ -87,11 +86,8 @@ internal fun RouteScreen(
 
         Route.Settings -> SettingsScreen(
             app = app,
-            onPrivacy = { nav.push(Route.Privacy) },
             onBack = back,
         )
-
-        Route.Privacy -> PrivacyPlaceholderScreen(onBack = back)
 
         is Route.Category -> CategoryScreen(
             app = app,

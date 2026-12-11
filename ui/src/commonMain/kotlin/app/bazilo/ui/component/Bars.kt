@@ -25,6 +25,8 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
+import app.bazilo.ui.audio.LocalAudio
+import app.bazilo.ui.audio.Sound
 import app.bazilo.ui.theme.BaziloAccessibility
 import app.bazilo.ui.theme.BaziloComponents
 import app.bazilo.ui.theme.BaziloElevation
@@ -128,6 +130,7 @@ private fun DestinationItem(
     modifier: Modifier = Modifier,
 ) {
     val colors = BaziloTheme.colors
+    val audio = LocalAudio.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val shape = BaziloShapes.navigationActive
@@ -147,7 +150,10 @@ private fun DestinationItem(
                 interactionSource = interaction,
                 indication = null,
                 role = Role.Tab,
-                onClick = { onSelect(destination) },
+                onClick = {
+                    audio.play(Sound.TAP)
+                    onSelect(destination)
+                },
             )
             .semantics { this.selected = selected }
             .padding(horizontal = BaziloSpacing.xxs),

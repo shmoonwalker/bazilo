@@ -179,6 +179,9 @@ fun ColumnScope.DesignSystemGallery(
     Section(title = "Party table") {
         PartyTableGallery()
     }
+    Section(title = "App shell") {
+        ShellGallery()
+    }
 
     if (showDialog) {
         BaziloDialog(

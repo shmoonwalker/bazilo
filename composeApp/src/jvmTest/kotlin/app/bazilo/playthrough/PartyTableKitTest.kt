@@ -17,6 +17,7 @@ import androidx.compose.ui.test.v2.runSkikoComposeUiTest
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import app.bazilo.ui.gallery.PartyTableGallery
+import app.bazilo.ui.gallery.ShellGallery
 import app.bazilo.ui.theme.BaziloTheme
 import app.bazilo.ui.theme.BaziloThemeMode
 import java.io.File
@@ -25,7 +26,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /**
- * The shared party-table kit (issue #116) on one tall screen, light and dark: every piece renders, speaks, and
+ * The shared party-table kit (issues #116, #117) on one tall screen, light and dark: every piece renders, speaks, and
  * reacts to a tap. With `:composeApp:recordPlaythroughs` it also writes `party-table-kit/keyframes/`.
  */
 @OptIn(ExperimentalTestApi::class)
@@ -36,12 +37,13 @@ class PartyTableKitTest {
 
     @Test fun dark() = show(BaziloThemeMode.Dark, "dark")
 
-    private fun show(mode: BaziloThemeMode, name: String) = runSkikoComposeUiTest(size = Size(412 * 2f, 2300 * 2f), density = Density(2f)) {
+    private fun show(mode: BaziloThemeMode, name: String) = runSkikoComposeUiTest(size = Size(412 * 2f, 3400 * 2f), density = Density(2f)) {
         mainClock.autoAdvance = false
         setContent {
             BaziloTheme(mode = mode, reducedMotion = false) {
                 Column(Modifier.fillMaxSize().background(BaziloTheme.colors.background).padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     PartyTableGallery()
+                    ShellGallery()
                 }
             }
         }
@@ -52,6 +54,9 @@ class PartyTableKitTest {
         }
         capture("table")
         for (spoken in listOf("Ace of hearts", "Face-down card", "Right", "Wrong", "Hearts", "Spades")) {
+            assertTrue(onAllNodes(hasContentDescription(spoken), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty(), spoken)
+        }
+        for (spoken in listOf("3 to 8 players", "Add player")) {
             assertTrue(onAllNodes(hasContentDescription(spoken), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty(), spoken)
         }
         for (chip in listOf("Ada", "Bea", "Cy", "Dan")) {

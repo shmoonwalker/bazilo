@@ -1,17 +1,24 @@
 package app.bazilo.game
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,16 +35,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.bazilo.AppContainer
 import app.bazilo.core.ActiveGame
 import app.bazilo.core.GameDefinition
 import app.bazilo.core.GameMetadata
+import app.bazilo.core.GameResult
+import app.bazilo.core.GameSetup
 import app.bazilo.core.GameStatus
 import app.bazilo.core.Preferences
 import app.bazilo.core.SessionLoad
@@ -54,16 +65,43 @@ import app.bazilo.navigation.InterceptBack
 import app.bazilo.navigation.NavActions
 import app.bazilo.navigation.Placeholder
 import app.bazilo.navigation.Route
+import app.bazilo.party.defaultPlayerName
+import app.bazilo.party.displayName
 import app.bazilo.party.funTeams
 import app.bazilo.party.renameTeam
 import app.bazilo.party.rerollTeamName
+import app.bazilo.party.teamName
+import app.bazilo.ui.GameStats
+import app.bazilo.ui.art
 import app.bazilo.ui.component.BaziloDestination
 import app.bazilo.ui.component.BaziloDialog
 import app.bazilo.ui.component.BaziloFilterChip
+import app.bazilo.ui.component.BaziloIcon
 import app.bazilo.ui.component.BaziloPrimaryButton
 import app.bazilo.ui.component.BaziloSecondaryButton
 import app.bazilo.ui.game.GameEffects
+import app.bazilo.ui.sharedArt
+import app.bazilo.ui.table.AddSeat
+import app.bazilo.ui.table.CardInk
+import app.bazilo.ui.table.Confetti
+import app.bazilo.ui.table.GameArtwork
+import app.bazilo.ui.table.OnFelt
+import app.bazilo.ui.table.OnFeltMuted
+import app.bazilo.ui.table.PictureButton
+import app.bazilo.ui.table.PictureSteps
+import app.bazilo.ui.table.PictureToggle
+import app.bazilo.ui.table.Podium
+import app.bazilo.ui.table.PodiumEntry
+import app.bazilo.ui.table.RoundHeader
 import app.bazilo.ui.table.SeatAvatar
+import app.bazilo.ui.table.SeatGroup
+import app.bazilo.ui.table.SeatTag
+import app.bazilo.ui.table.StatChip
+import app.bazilo.ui.table.TableGlyph
+import app.bazilo.ui.table.TableIcon
+import app.bazilo.ui.table.TableSheet
+import app.bazilo.ui.table.felt
+import app.bazilo.ui.table.seatColors
 import app.bazilo.ui.theme.BaziloComponents
 import app.bazilo.ui.theme.BaziloShapes
 import app.bazilo.ui.theme.BaziloSpacing
@@ -79,24 +117,35 @@ import kotlin.random.Random
 /** One saved game at a time, so session and result routes all use this ID. */
 const val CURRENT = "current"
 
-/** S06. */
+/** S06: hero art, player count and time as icons, how to play in three pictures, and a big Play. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun GameDetailsScreen(definition: GameDefinition, app: AppContainer, nav: NavActions) {
     val m = definition.metadata
     val favorites by remember { app.favorites.favorites }.collectAsState(emptyList())
     val favorite = m.id in favorites
     val scope = rememberCoroutineScope()
-    Placeholder(m.name, m.shortDescription, onBack = nav::back) {
-        app.ui(m.id)?.Cover(Modifier.fillMaxWidth().height(BaziloComponents.avatarLargeSize * 3).clip(BaziloShapes.card))
-        Body(m.facts().joinToString(" · "))
-        Body(m.fullDescription)
+    Placeholder(
+        m.name,
+        m.shortDescription,
+        onBack = nav::back,
+        topBar = {
+            GameArtwork(m.id.art, Modifier.sharedArt(m.id).fillMaxWidth().height(220.dp).clip(RoundedCornerShape(32.dp)))
+            Title(m.name)
+        },
+    ) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(BaziloSpacing.xs), verticalArrangement = Arrangement.spacedBy(BaziloSpacing.xs)) {
+            GameStats(m)
+            StatChip(TableIcon.LEVEL, m.difficulty.label(), "${m.difficulty.label()} to learn")
+        }
+        PictureSteps(listOf(TableIcon.PLAYERS to "Gather round", TableIcon.PHONE to "Pass the phone", TableIcon.STAR to "Take a bow"))
         BaziloFilterChip(
             label = if (favorite) "Favorite" else "Add to favorites",
             selected = favorite,
             onClick = { scope.launch { app.favorites.toggle(m.id) } },
         )
         BaziloSecondaryButton("Rules", onClick = { nav.push(Route.Instructions(m.id.value)) }, modifier = Modifier.fillMaxWidth())
-        BaziloPrimaryButton("Set up", onClick = { nav.push(Route.Setup(m.id.value)) }, modifier = Modifier.fillMaxWidth())
+        BaziloPrimaryButton("Play", onClick = { nav.push(Route.Setup(m.id.value)) }, modifier = Modifier.fillMaxWidth().heightIn(min = BigButton))
     }
 }
 
@@ -152,18 +201,40 @@ internal fun SetupScreen(definition: GameDefinition, replay: Boolean, app: AppCo
     @Composable
     fun Errors(section: SetupError.Section) = errors.filter { it.section == section }.forEach { ErrorText(it.message) }
 
-    Placeholder("Set up", m.name, onBack = nav::back) {
+    val add: () -> Unit = { scope.launch { app.party.addPlayer(defaultPlayerName(current.players)) } }
+    Placeholder(
+        "Set up",
+        onBack = nav::back,
+        topBar = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BaziloSpacing.md)) {
+                GameArtwork(m.id.art, Modifier.size(64.dp).clip(RoundedCornerShape(18.dp)))
+                Column {
+                    Title("Set up")
+                    Text(m.name, style = BaziloTheme.typography.body, color = BaziloTheme.colors.textMuted)
+                }
+            }
+        },
+    ) {
         if (m.players.teamsOnly) {
             Column(Modifier.bringIntoViewRequester(sections.getValue(SetupError.Section.TEAMS)), verticalArrangement = Arrangement.spacedBy(BaziloSpacing.sm)) {
                 NamedTeams(teams, m.players.teams.teamCount) { teams = it }
                 Errors(SetupError.Section.TEAMS)
             }
-        }
-        if (!m.players.teamsOnly) {
+        } else {
             Column(Modifier.bringIntoViewRequester(sections.getValue(SetupError.Section.PLAYERS)), verticalArrangement = Arrangement.spacedBy(BaziloSpacing.sm)) {
-                Section("Players (${m.players.min}–${m.players.max})")
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Section("Players", Modifier.weight(1f))
+                    StatChip(
+                        TableIcon.PLAYERS,
+                        "${current.players.size} · ${m.players.min}–${m.players.max}",
+                        "${current.players.size} players, ${m.players.min} to ${m.players.max} can play",
+                    )
+                }
                 if (current.players.isEmpty()) Body("Who's playing?")
-                current.players.forEach { Body(it.name.ifBlank { "Unnamed player" }) }
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(BaziloSpacing.xs), verticalArrangement = Arrangement.spacedBy(BaziloSpacing.sm)) {
+                    current.players.forEach { SeatTag(displayName(it), it.colorIndex) }
+                    AddSeat(add, enabled = current.players.size < m.players.max)
+                }
                 Errors(SetupError.Section.PLAYERS)
                 BaziloSecondaryButton("Edit players", onClick = { nav.push(Route.Players(m.id.value)) }, modifier = Modifier.fillMaxWidth())
             }
@@ -172,7 +243,11 @@ internal fun SetupScreen(definition: GameDefinition, replay: Boolean, app: AppCo
         if (teamRules.mode != TeamMode.NONE && !m.players.teamsOnly) {
             Column(Modifier.bringIntoViewRequester(sections.getValue(SetupError.Section.TEAMS)), verticalArrangement = Arrangement.spacedBy(BaziloSpacing.sm)) {
                 Section(if (teamRules.mode == TeamMode.REQUIRED) "Teams" else "Teams (optional)")
-                current.teams.forEach { Body("${it.name}: ${it.memberIds.size} players") }
+                current.teams.forEach { team ->
+                    SeatGroup(teamName(team, current.teams), team.colorIndex) {
+                        current.players.filter { it.id in team.memberIds }.forEach { SeatTag(displayName(it), it.colorIndex, size = 40.dp) }
+                    }
+                }
                 Errors(SetupError.Section.TEAMS)
                 BaziloSecondaryButton("Edit teams", onClick = { nav.push(Route.Teams(m.id.value)) }, modifier = Modifier.fillMaxWidth())
             }
@@ -188,7 +263,7 @@ internal fun SetupScreen(definition: GameDefinition, replay: Boolean, app: AppCo
             }
         }
         if (errors.isNotEmpty()) ErrorText("Fix the items above to start.")
-        BaziloPrimaryButton("Start", onClick = { start(replace = false) }, modifier = Modifier.fillMaxWidth())
+        BaziloPrimaryButton("Start", onClick = { start(replace = false) }, modifier = Modifier.fillMaxWidth().heightIn(min = BigButton))
     }
     if (askReplace) {
         BaziloDialog(
@@ -240,15 +315,22 @@ private fun NamedTeams(teams: List<Team>, range: IntRange, onChange: (List<Team>
     }
 }
 
-/** Shared controls rendered from the game's [SettingSpec]s (FR-06). */
-@OptIn(ExperimentalLayoutApi::class)
+/** Shared controls rendered from the game's [SettingSpec]s (FR-06): a big counter, or pictures to pick. */
 @Composable
 private fun SettingControl(spec: SettingSpec, value: SettingValue, onChange: (SettingValue) -> Unit) {
+    val colors = BaziloTheme.colors
     when (spec) {
         is SettingSpec.IntSetting -> {
             val n = (value as? SettingValue.IntValue)?.value ?: spec.defaultValue
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BaziloSpacing.sm)) {
-                Text("${spec.label}: $n", Modifier.weight(1f), style = BaziloTheme.typography.body, color = BaziloTheme.colors.text)
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(colors.surface).padding(BaziloSpacing.sm),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(BaziloSpacing.sm),
+            ) {
+                Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
+                    Text(spec.label, style = BaziloTheme.typography.label, color = colors.textMuted)
+                    Text("$n", style = BaziloTheme.typography.headline.copy(fontWeight = FontWeight.ExtraBold), color = colors.text)
+                }
                 BaziloSecondaryButton(
                     "−",
                     onClick = { onChange(SettingValue.IntValue(n - 1)) },
@@ -265,17 +347,27 @@ private fun SettingControl(spec: SettingSpec, value: SettingValue, onChange: (Se
         }
 
         is SettingSpec.ChoiceSetting -> {
-            Body(spec.label)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(BaziloSpacing.xs), verticalArrangement = Arrangement.spacedBy(BaziloSpacing.xs)) {
-                spec.options.forEach { option ->
-                    BaziloFilterChip(option.label, selected = value == SettingValue.Choice(option.value), onClick = { onChange(SettingValue.Choice(option.value)) })
+            Text(spec.label, style = BaziloTheme.typography.label, color = colors.textMuted)
+            spec.options.chunked(2).forEach { row ->
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(BaziloSpacing.sm)) {
+                    row.forEach { option ->
+                        val selected = value == SettingValue.Choice(option.value)
+                        // A radio dot, not stars: options are not always easy-to-hard.
+                        val tone = if (selected) colors.onPrimary else colors.primary
+                        PictureToggle(option.label, selected, onClick = { onChange(SettingValue.Choice(option.value)) }, modifier = Modifier.weight(1f)) {
+                            Box(Modifier.size(22.dp).border(2.5.dp, tone, CircleShape).padding(5.dp).clip(CircleShape).background(if (selected) tone else Color.Transparent))
+                        }
+                    }
+                    if (row.size == 1) Spacer(Modifier.weight(1f))
                 }
             }
         }
 
         is SettingSpec.ToggleSetting -> {
             val on = (value as? SettingValue.Toggle)?.value ?: spec.defaultValue
-            BaziloFilterChip(spec.label, selected = on, onClick = { onChange(SettingValue.Toggle(!on)) })
+            PictureToggle(spec.label, on, onClick = { onChange(SettingValue.Toggle(!on)) }, modifier = Modifier.fillMaxWidth(), radio = false) {
+                TableGlyph(TableIcon.STAR, if (on) colors.onPrimary else colors.primary, size = 24.dp)
+            }
         }
     }
 }
@@ -313,7 +405,8 @@ internal fun GameplayScreen(app: AppContainer, nav: NavActions) {
     }
 }
 
-/** S12. */
+/** S12: a sheet over the paused table, everyone still seated. Resume is the big one. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun PauseScreen(app: AppContainer, nav: NavActions) {
     val game by app.flow.active.collectAsState()
@@ -328,16 +421,40 @@ internal fun PauseScreen(app: AppContainer, nav: NavActions) {
             nav.leaveGame(BaziloDestination.Home)
         }
     }
-    Placeholder("Paused", m.name) {
-        BaziloPrimaryButton("Resume", onClick = nav::back, modifier = Modifier.fillMaxWidth())
-        BaziloSecondaryButton("Rules", onClick = { nav.push(Route.Instructions(m.id.value, fromPause = true)) }, modifier = Modifier.fillMaxWidth())
-        BaziloSecondaryButton("Restart", onClick = { confirmRestart = true }, modifier = Modifier.fillMaxWidth())
-        if (m.resumable) {
-            BaziloSecondaryButton("Save and exit", onClick = exit, modifier = Modifier.fillMaxWidth())
-            BaziloSecondaryButton("Exit without saving", onClick = { confirmExit = true }, modifier = Modifier.fillMaxWidth())
-        } else {
-            Body("This game can't be saved. Exiting ends it.")
-            BaziloSecondaryButton("Exit game", onClick = { confirmExit = true }, modifier = Modifier.fillMaxWidth())
+    val ink = BaziloTheme.colors.onPrimaryContainer
+    Box(Modifier.fillMaxSize().background(BaziloTheme.colors.background)) {
+        Column(
+            Modifier.fillMaxSize().padding(12.dp).felt().padding(top = 24.dp, bottom = SheetRoom),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(BaziloSpacing.md, Alignment.CenterVertically),
+        ) {
+            RoundHeader("Paused", "paused") { TableGlyph(TableIcon.PAUSE, CardInk, size = 28.dp) }
+            GameArtwork(m.id.art, Modifier.size(128.dp).clip(RoundedCornerShape(28.dp)))
+            Text(m.name, style = BaziloTheme.typography.title, color = OnFeltMuted)
+            // Everyone still at the table, waiting.
+            FlowRow(
+                Modifier.padding(horizontal = BaziloSpacing.md),
+                horizontalArrangement = Arrangement.spacedBy(BaziloSpacing.xs, Alignment.CenterHorizontally),
+                verticalArrangement = Arrangement.spacedBy(BaziloSpacing.sm),
+            ) {
+                active.setup.players.forEach { SeatTag(displayName(it), it.colorIndex, size = 44.dp, ink = OnFelt) }
+            }
+        }
+        TableSheet(Modifier.align(Alignment.BottomCenter)) {
+            BaziloPrimaryButton("Resume", onClick = nav::back, modifier = Modifier.fillMaxWidth().heightIn(min = BigButton))
+            Row(horizontalArrangement = Arrangement.spacedBy(BaziloSpacing.sm)) {
+                PictureButton("Rules", onClick = { nav.push(Route.Instructions(m.id.value, fromPause = true)) }, modifier = Modifier.weight(1f)) {
+                    TableGlyph(TableIcon.BOOK, ink, size = 32.dp)
+                }
+                PictureButton("Restart", onClick = { confirmRestart = true }, modifier = Modifier.weight(1f)) { TableGlyph(TableIcon.RESTART, ink, size = 32.dp) }
+                if (m.resumable) PictureButton("Save and exit", onClick = exit, modifier = Modifier.weight(1f)) { TableGlyph(TableIcon.SAVE, ink, size = 32.dp) }
+            }
+            if (m.resumable) {
+                BaziloSecondaryButton("Exit without saving", onClick = { confirmExit = true }, modifier = Modifier.fillMaxWidth())
+            } else {
+                Body("This game can't be saved. Exiting ends it.")
+                BaziloSecondaryButton("Exit game", onClick = { confirmExit = true }, modifier = Modifier.fillMaxWidth())
+            }
         }
     }
     if (confirmRestart) {
@@ -387,13 +504,63 @@ internal fun ResultsScreen(app: AppContainer, nav: NavActions) {
         scope.launch { app.leaveResults(then) }
     }
     InterceptBack { leave(nav::back) }
-    Placeholder("Results", m.name) {
-        Text(summary.headline, style = BaziloTheme.typography.titleLarge, color = BaziloTheme.colors.text)
-        summary.lines.forEach { Body(it) }
-        app.ui(m.id)?.Results(active.session)
-        BaziloPrimaryButton("Play again", onClick = { leave { nav.replaceTop(Route.Setup(m.id.value, replayResultId = CURRENT)) } }, modifier = Modifier.fillMaxWidth())
-        BaziloSecondaryButton("Another game", onClick = { leave { nav.leaveGame(BaziloDestination.Explore) } }, modifier = Modifier.fillMaxWidth())
-        BaziloSecondaryButton("Home", onClick = { leave { nav.leaveGame(BaziloDestination.Home) } }, modifier = Modifier.fillMaxWidth())
+    val podium = podiumOf(result, active.setup)
+    val celebrate = podium.isEmpty() && (result as? GameResult.Cooperative)?.success != false && result != GameResult.NoScore
+    Box(Modifier.fillMaxSize()) {
+        Placeholder(
+            "Results",
+            topBar = {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BaziloSpacing.md)) {
+                    GameArtwork(m.id.art, Modifier.size(64.dp).clip(RoundedCornerShape(18.dp)))
+                    Column(Modifier.semantics(mergeDescendants = true) { heading() }) {
+                        Text(m.name, style = BaziloTheme.typography.label, color = BaziloTheme.colors.textMuted)
+                        Text(summary.headline, style = BaziloTheme.typography.headline.copy(fontWeight = FontWeight.ExtraBold), color = BaziloTheme.colors.text)
+                    }
+                }
+            },
+        ) {
+            if (podium.isNotEmpty()) Podium(podium)
+            // The podium shows the best three; the rest stay as lines.
+            summary.lines.drop(if (podium.isEmpty()) 0 else 3).forEach { Body(it) }
+            BaziloPrimaryButton(
+                "Play again",
+                onClick = { leave { nav.replaceTop(Route.Setup(m.id.value, replayResultId = CURRENT)) } },
+                modifier = Modifier.fillMaxWidth().heightIn(min = BigButton),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(BaziloSpacing.sm)) {
+                val ink = BaziloTheme.colors.onPrimaryContainer
+                PictureButton("Another game", onClick = { leave { nav.leaveGame(BaziloDestination.Explore) } }, modifier = Modifier.weight(1f)) {
+                    TableGlyph(TableIcon.SHUFFLE, ink, size = 32.dp)
+                }
+                PictureButton("Home", onClick = { leave { nav.leaveGame(BaziloDestination.Home) } }, modifier = Modifier.weight(1f)) {
+                    BaziloIcon(BaziloIcon.Home, contentDescription = null, tint = ink, size = 32.dp)
+                }
+            }
+            app.ui(m.id)?.Results(active.session)
+        }
+        if (celebrate) Confetti("results", Modifier.matchParentSize())
+    }
+}
+
+/** Winners or the best scores as podium places, best first; empty for results without places. */
+private fun podiumOf(result: GameResult, setup: GameSetup): List<PodiumEntry> {
+    // The badge is drawn in the ink of its block's colour.
+    fun entry(id: String, badge: @Composable (Color) -> Unit): PodiumEntry? {
+        setup.players.firstOrNull { it.id == id }?.let { p -> return PodiumEntry(displayName(p), p.colorIndex) { badge(seatColors(p.colorIndex).second) } }
+        val team = setup.teams.firstOrNull { it.id == id } ?: return null
+        val members = setup.players.filter { it.id in team.memberIds }.joinToString { displayName(it) }
+        return PodiumEntry(teamName(team, setup.teams), team.colorIndex, caption = members) { badge(seatColors(team.colorIndex).second) }
+    }
+    return when (result) {
+        is GameResult.Winners -> result.playerOrTeamIds.mapNotNull { id ->
+            entry(id) { ink -> TableGlyph(TableIcon.STAR, ink, size = 30.dp) }
+        }
+
+        is GameResult.Ranking -> result.scores.sortedByDescending { it.second }.mapNotNull { (id, score) ->
+            entry(id) { ink -> Text("$score", style = BaziloTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), color = ink) }
+        }
+
+        else -> emptyList()
     }
 }
 
@@ -464,7 +631,16 @@ internal fun GameMetadata.facts(): List<String> = listOf(
 private fun Enum<*>.label() = name.split('_').joinToString(" & ") { it.lowercase() }.replaceFirstChar { it.uppercase() }
 
 @Composable
-private fun Section(text: String) = Text(text, Modifier.semantics { heading() }, style = BaziloTheme.typography.title, color = BaziloTheme.colors.text)
+private fun Section(text: String, modifier: Modifier = Modifier) = Text(text, modifier.semantics { heading() }, style = BaziloTheme.typography.title, color = BaziloTheme.colors.text)
+
+@Composable
+private fun Title(text: String) = Text(text, Modifier.semantics { heading() }, style = BaziloTheme.typography.headline, color = BaziloTheme.colors.text)
+
+/** Room the pause sheet takes at the bottom of the table. */
+private val SheetRoom = 300.dp
+
+/** The one big action on a screen. */
+private val BigButton = 64.dp
 
 @Composable
 private fun Body(text: String) = Text(text, style = BaziloTheme.typography.body, color = BaziloTheme.colors.text)

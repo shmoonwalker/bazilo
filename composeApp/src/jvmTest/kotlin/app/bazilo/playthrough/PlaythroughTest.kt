@@ -273,7 +273,7 @@ class PlaythroughTest {
         }
     }
 
-    /** Home → Explore → Party → details → setup → play → pause → resume → results → Settings. */
+    /** Home → Explore → Party → details → setup → play → pause → resume → save and continue → results → Settings. */
     @Test fun shellTour() = tour("shell-tour", ThemeMode.LIGHT)
 
     @Test fun shellTourDark() = tour("shell-tour-dark", ThemeMode.DARK)
@@ -293,14 +293,25 @@ class PlaythroughTest {
         tap("^Explore")
         tap("^Outsider")
         key("game-details")
-        tap("^Set up")
+        tap("^Play$")
         repeat(2) { tap("Decrease Rounds", then = 300) }
         key("setup")
         tap("^Start")
         playUntilResults(
             listOf("^Confirm vote for", "^I'm .*: (show my card|open my ballot)", "^Hide and pass", "^Clue done", "^Start the vote", "^(Ada|Bea|Cy)$")
                 .map(::Regex),
-            onMove = { n, _ -> if (n == 0) key("gameplay").also { pauseAndResume() } },
+            onMove = { n, _ ->
+                if (n == 0) {
+                    key("gameplay")
+                    pauseAndResume()
+                    // Save and exit, then pick the game up again from Home's Continue card.
+                    tap("^Pause")
+                    tap("^Save and exit")
+                    key("home-continue")
+                    tap("^Resume")
+                    key("continued")
+                }
+            },
         )
         results()
         tap("^Home")

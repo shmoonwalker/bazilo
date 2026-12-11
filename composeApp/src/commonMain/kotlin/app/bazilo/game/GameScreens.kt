@@ -514,6 +514,13 @@ internal fun ResultsScreen(app: AppContainer, nav: NavActions) {
     }
     InterceptBack { leave(nav::back) }
     val podium = podiumOf(result, active.setup)
+    val audio = LocalAudio.current
+    LaunchedEffect(podium.isNotEmpty()) {
+        if (podium.isNotEmpty()) {
+            audio.play(Sound.CHEER)
+            audio.play(Sound.POP)
+        }
+    }
     val celebrate = podium.isEmpty() && (result as? GameResult.Cooperative)?.success != false && result != GameResult.NoScore
     Box(Modifier.fillMaxSize()) {
         Placeholder(

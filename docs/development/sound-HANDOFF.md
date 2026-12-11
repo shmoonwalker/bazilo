@@ -2,7 +2,7 @@
 
 Draft PR: https://github.com/shmoonwalker/bazilo/pull/135
 Issue: https://github.com/shmoonwalker/bazilo/issues/133
-Branch: `feat/sound` at `8a009d2c`
+Branch: `feat/sound` at `030a15ac`
 
 ## Done
 
@@ -16,7 +16,7 @@ Branch: `feat/sound` at `8a009d2c`
   - `Playback.jvm.kt` — no-op.
 - `App` provides `LocalAudio`. `AppShell` calls `setForeground` on pause and resume, which pauses and resumes music.
 - `rememberGameEffects` maps `Cue.TAP` → `Sound.TAP`, `Cue.SUCCESS` → `Sound.DING`, `Cue.ALERT` → `Sound.BUZZER`, and `vibrate()` → `Haptics.big()`. `GameEffects.play(Sound)` is there for later call sites. `games/pantomime` is untouched.
-- Time Bomb's secret fuse no longer calls `effects.sound` on each visual beat (`TimeBombUi.kt`). LIGHT IT, PASS and BOOM still use the old cues.
+- Time Bomb: `Sound.FUSE` on LIGHT IT, `Sound.WHOOSH` on PASS, `Sound.BOOM` plus vibration when the fuse ends. The visual beat calls `BombMoment.BEAT`, which plays nothing. `TimeBombAudioTest` records a fake `Sfx` and asserts `Sound.TICK` is never requested. Resume does not light the fuse again.
 - `VIBRATE` is in `androidApp/src/main/AndroidManifest.xml`.
 - Tests: `AudioPreferencesTest`, `BaziloStoresTest.audioSwitchesDefaultAndSurviveRestart`, `AudioGateTest`, `AudioFilesTest`, `SettingsModelsTest`.
 - CC0 `.m4a` files are in `ui/src/commonMain/composeResources/files/sounds/` (20) and `files/music/` (5). Total 4,827,883 bytes. Inventory is `docs/legal/audio-sources.md`.
@@ -26,11 +26,10 @@ Branch: `feat/sound` at `8a009d2c`
 
 ## Next
 
-Wire the game moments. Do not edit `games/pantomime`.
+Wire the remaining games. Do not edit `games/pantomime`.
 
-1. Time Bomb: `Sound.FUSE` on LIGHT IT, `Sound.WHOOSH` on PASS, `Sound.BOOM` plus `Haptics.big()` on the explosion. No tick. Add a unit test through a fake `Sfx` that the secret beat never requests `Sound.TICK`. Keep the visual beat.
-2. Outsider, then Bussen, from their UI moments. Visible timers tick only in the last 10 seconds, then time-up plus vibration. Time Bomb never ticks.
-3. Pantomime last, only after PR #132 is merged. Merge `main` into `feat/sound` first.
+1. Outsider, then Bussen, from their UI moments. Visible timers tick only in the last 10 seconds, then time-up plus vibration. Time Bomb never ticks.
+2. Pantomime last, only after PR #132 is merged. Merge `main` into `feat/sound` first.
 
 ## Decisions
 
@@ -46,4 +45,4 @@ Wire the game moments. Do not edit `games/pantomime`.
 
 - This machine is macOS x86_64, so `Playback.ios.kt` is compiled only by the GitHub `ios` job. `numberOfLoops` is `-1L` because `NSInteger` is a `Long`. The job passed on `a252c037`.
 - The GitHub token cannot read Projects (`read:project` is missing), so the PR was not added to a project board.
-- Game moments still use the old three cues, except Time Bomb's visual beat, which is silent. FUSE, WHOOSH, BOOM, Outsider and Bussen are not wired.
+- Outsider and Bussen still use the old three cues.

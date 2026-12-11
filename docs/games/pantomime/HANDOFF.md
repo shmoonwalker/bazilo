@@ -14,11 +14,12 @@ Issue [#131](https://github.com/shmoonwalker/bazilo/issues/131) · draft [PR #13
 - The Shuffle us checkpoint passed ktlint, 27 Pantomime host tests and 69 app host tests on JDK 21. The app host build used `-Pkotlin.incremental=false`.
 - `nextPrompt` in `PromptFallback.kt` implements and tests the owner’s three fallback cases. It is ready to call from the v3 turn engine. ktlint and all 30 Pantomime host tests passed.
 
+- `WordBank.kt` contains 1,680 English prompts with 30 in each category and level. ktlint and 34 Pantomime host tests passed, including content count, uniqueness and vocabulary.
+
 ## Next
 
 1. Read the issue and draft PR, then run `./gradlew ktlintCheck :games:pantomime:testAndroidHostTest` with JDK 21 and Android SDK configured.
-2. Start the word bank in `games/pantomime`. Lay out 14 categories and four levels with at least 30 reviewed prompts per pair. Add the count, uniqueness and vocabulary checks alongside the current content tests.
-3. Wire `nextPrompt` into the v3 Classic and Speed draws in `Pantomime.kt`. Store the latest draw number per prompt ID in the checkpoint and update it after each draw, including after reuse. Pass a null category for Mix.
+2. Replace the v2 turn phases and wire `nextPrompt` into the v3 Classic and Speed draws in `Pantomime.kt`. Store the latest draw number per prompt ID in the checkpoint and update it after each draw, including after reuse. Pass a null category for Mix.
 
 ## Decisions
 

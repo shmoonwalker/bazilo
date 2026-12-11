@@ -29,27 +29,87 @@ class PlaythroughTest {
         results()
     }
 
+    /** Time Bomb v2: light the fuse, pass the ticking bomb round the table, BOOM, standings, podium. */
     @Test fun timeBomb() = playthrough("time-bomb") {
         openGame("Time Bomb")
-        setUp(listOf("Ada", "Bea", "Cy")) {
+        setUp(listOf("Ada", "Bea", "Cy", "Dan")) {
             repeat(3) { tap("Decrease Rounds", then = 300) }
         }
-        key("ready")
-        var pausedOnce = false
-        playUntilResults(
-            listOf("^I'm .*: start round", "^Continue", "^Pass to next player", "^Next round").map(::Regex),
-            // Passing every 1.2 s until the hidden fuse stops the round; long waits are recorded at 5 fps.
-            hold = { if (it.startsWith("Pass")) 1200 else 900 },
-            onMove = { n, label ->
-                if (n == 0) key("live-prompt")
-                if (label.startsWith("Pass") && !pausedOnce) {
-                    pausedOnce = true
-                    pauseAndResume()
-                }
-                if (has("received a mark") && !has("Play again")) key("round-stopped")
-            },
-        )
+        playTimeBomb()
         results()
+    }
+
+    /** Time Bomb in teams (team colours, team totals, team podium), dark theme. */
+    @Test fun timeBombTeams() = playthrough("time-bomb-teams", seed = 11, theme = ThemeMode.DARK) {
+        openGame("Time Bomb")
+        setUp(listOf("Ada", "Bea", "Cy", "Dan")) {
+            tap("^Edit teams")
+            tap("^2 teams", then = 400)
+            tap("^Balance teams", then = 400)
+            key("teams")
+            tap("^Done")
+            repeat(3) { tap("Decrease Rounds", then = 300) }
+        }
+        playTimeBomb()
+        results()
+    }
+
+    /**
+     * Plays Time Bomb like a nervous table: light the fuse, pass about once a second until the BOOM, then the next
+     * round. Key frames: the starter, the prompt card, a pass mid-slide, the bomb late in a round, BOOM, standings.
+     */
+    private fun Playthrough.playTimeBomb() {
+        val seen = mutableSetOf<String>()
+        fun once(step: String) {
+            if (seen.add(step)) key(step)
+        }
+        fun boom() = has("Next round") || descriptions("See results").isNotEmpty()
+        var passes = 0
+        repeat(400) {
+            if (has("Play again")) return
+            when {
+                boom() -> {
+                    tapFirst(listOf(Regex("^Next round"), Regex("^Results")), then = 900)
+                }
+
+                has("LIGHT IT") -> {
+                    once("ready")
+                    tap("^LIGHT IT", then = 700)
+                    once("prompt-card")
+                    passes = 0
+                }
+
+                tapFirst(listOf(Regex("^Continue")), then = 600) != null -> once("continued")
+
+                tapFirst(listOf(Regex("^PASS")), then = 0) != null -> {
+                    hold(200)
+                    once("pass-slide")
+                    passes++
+                    if (passes == 2 && "paused" !in seen) {
+                        hold(300)
+                        tap("^Pause")
+                        once("paused")
+                        tap("^Resume")
+                        once("resumed")
+                    }
+                    // Wait about a second, watching for the BOOM so it is caught mid-burst.
+                    repeat(9) {
+                        if (boom()) return@repeat
+                        hold(100)
+                    }
+                    if (passes == 8) once("bomb-mid-round")
+                    if (boom()) {
+                        hold(250)
+                        once("boom")
+                        hold(1600)
+                        once("standings")
+                    }
+                }
+
+                else -> hold(100)
+            }
+        }
+        error("Time Bomb did not finish")
     }
 
     @Test fun pantomime() = playthrough("pantomime") {

@@ -41,7 +41,7 @@ Reviewed on **2026-12-10** against all `docs/games/*/game-design.md` files, bund
 | **Bussen** (`bussen`) — *v1 & v2 (#101)* | Cards | Standard 52-card deck only (ranks & suits). Zero text prompts, zero drinking rules, zero betting/money/chips. In **Bussen v2** (#101), points are removed; pyramid matches display dots for verbal "asks" that players decide out loud at the table. | **Store copy & rules wording:** Never use the words *"drinking game"*, *"shots"*, *"sips"*, *"bet"*, or *"wager"* in the app UI or store listing, because prominent alcohol or gambling references can raise PEGI to 12/16/18 and Apple to 13+. |
 | **Outsider** (`outsider`) | Bluff & Deduction / Trivia & Words | 30 original English everyday/outdoors/making words (e.g. *Umbrella*, *Teapot*, *Acorn*, *Ribbon*); all tagged `FAMILY`. Pass-the-phone role reveal and private plurality vote. | None. Completely benign vocabulary and mechanics. |
 | **Pantomime** (`pantomime`) | Acting & Guessing | 36 original English scenes across everyday, wildlife, workshop, and fantasy themes (e.g. *Peeling a long banana*, *A rabbit washing its ears*, *Gathering stars in a jar*); all tagged `FAMILY`. | None. Clean mime prompts, zero mature/violent content. |
-| **Time Bomb** (`time-bomb`) | Speed & Reaction / Trivia & Words | 24 original English everyday/outdoors/make-believe prompts (e.g. *What could hide under a sofa cushion?*, *Name a snack for a tiny moon mouse.*); all tagged `FAMILY`. Artwork direction is a surprised companion with a popping bubble — no realistic explosive, weapon, or violence. | **Title clarity:** Ensure app icon, card artwork, and screenshots clearly show playful hot-potato / popping-bubble visuals rather than a realistic bomb or explosion, so automated/human reviewers do not mistake the title for violence or weapons. |
+| **Time Bomb** (`time-bomb`) | Speed & Reaction / Trivia & Words | 92 original English prompts: categories, letters, rhymes and "something…" (e.g. *Rhymes with CAT*, *Something sticky*); all tagged `FAMILY`, no drink words (tested). The bomb is a round cartoon character with a face; the BOOM is a cartoon burst with smoke puffs and confetti, and the holder only gets a sooty face. No realistic explosive, weapon, injury or violence. | **Title clarity:** Keep the icon, artwork and screenshots clearly cartoon (faced bomb, confetti, sooty face), never a realistic device or explosion. |
 
 ### 2.2 Prototype games in `game-lab/` (not yet in V1 `bundledGames`, reviewed proactively)
 
@@ -83,7 +83,7 @@ Reviewed on **2026-12-10** against all `docs/games/*/game-design.md` files, bund
 
 | IARC topic | Draft answer | Reasoning for Bazilo |
 |---|---|---|
-| **Violence** (realistic, cartoon/fantasy, gore, weapons) | **No** | No violent acts, fighting, weapons, or depictions of harm in any game or artwork. (`Time Bomb` uses a popping bubble.) |
+| **Violence** (realistic, cartoon/fantasy, gore, weapons) | **No** | No violent acts, fighting, weapons, or depictions of harm in any game or artwork. (`Time Bomb` uses a cartoon bomb character and a confetti BOOM; nobody is hurt.) |
 | **Fear / Horror** | **No** | No scary imagery, jump scares, or horror themes. |
 | **Sexuality / Nudity / Suggestive themes** | **No** | Zero sexual content, nudity, or suggestive prompts in V1. |
 | **Language** (profanity, swearing, crude humor, hate speech) | **No** | All bundled English strings and prompts are family-safe; no slurs, profanity, or crude humor. |

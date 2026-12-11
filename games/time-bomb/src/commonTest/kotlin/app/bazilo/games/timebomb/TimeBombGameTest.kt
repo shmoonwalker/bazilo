@@ -76,7 +76,7 @@ class TimeBombGameTest {
     fun aFullGameEndsCompletedWithTheEngineWinners() {
         val s = playOut(
             TimeBombGame.start(
-                setup(4, "rounds" to SettingValue.IntValue(2), "theme" to SettingValue.Choice("EVERYDAY")),
+                setup(4, "rounds" to SettingValue.IntValue(2), "prompts" to SettingValue.Choice("CATEGORY")),
                 seed = 42,
             ) as TimeBombSession,
         )
@@ -95,20 +95,19 @@ class TimeBombGameTest {
                 3,
                 "rounds" to SettingValue.IntValue(2),
                 "pace" to SettingValue.Choice("RELAXED"),
-                "words" to SettingValue.Choice("TRICKY"),
-                "theme" to SettingValue.Choice("OUTDOORS"),
+                "prompts" to SettingValue.Choice("RHYME"),
             ),
             seed = 1,
         ) as TimeBombSession
         val cfg = s.game.settings
         assertEquals(2, cfg.rounds)
         assertEquals(Pace.RELAXED, cfg.pace)
-        assertEquals(Difficulty.TRICKY, cfg.difficulty)
-        assertEquals(Theme.OUTDOORS, cfg.theme)
+        assertEquals(Kind.RHYME, cfg.prompts)
         val live = TimeBombSession(s.game.arm(1, 0))
         val prompt = requireNotNull(live.game.view().prompt)
-        assertEquals(Difficulty.TRICKY, prompt.difficulty)
-        assertEquals(Theme.OUTDOORS, prompt.theme)
+        assertEquals(Kind.RHYME, prompt.kind)
+        // Seat colours come from the party.
+        assertEquals(listOf(0, 1, 2), s.game.seats.map { it.colorIndex })
     }
 
     @Test
@@ -144,7 +143,7 @@ class TimeBombGameTest {
         val live = TimeBombSession(
             (
                 TimeBombGame.start(
-                    setup(2, "rounds" to SettingValue.IntValue(1), "theme" to SettingValue.Choice("EVERYDAY")),
+                    setup(2, "rounds" to SettingValue.IntValue(1), "prompts" to SettingValue.Choice("CATEGORY")),
                     seed = 42,
                 ) as TimeBombSession
                 ).game.arm(1, 0),
@@ -152,23 +151,26 @@ class TimeBombGameTest {
         val fuse = Json.parseToJsonElement(live.checkpoint(0)).jsonObject.getValue("remainingMs").jsonPrimitive.int
         // Expiry wins equality against pass.
         val atPass = TimeBombSession(live.game.pass(Turn(1, 0), fuse.toLong()))
-        assertEquals(Phase.FINISHED, atPass.game.view().phase)
+        assertEquals(Phase.RECAP, atPass.game.view().phase)
+        // The final BOOM is on screen before the host's results: still in progress.
+        assertEquals(GameStatus.InProgress, atPass.status())
         assertFalse(atPass.secretOnScreen())
         // Expiry also beats pause at the same sample.
         val atPause = TimeBombSession(live.game.pause(fuse.toLong()))
-        assertEquals(Phase.FINISHED, atPause.game.view().phase)
+        assertEquals(Phase.RECAP, atPause.game.view().phase)
         // Checkpoint at expiry persists the finished stop; the live receiver is unchanged.
         val saved = live.checkpoint(fuse.toLong())
         assertEquals(Phase.LIVE, live.game.view().phase)
         val fromSave = TimeBombGame.restore(saved) as TimeBombSession
-        assertEquals(Phase.FINISHED, fromSave.game.view().phase)
+        assertEquals(Phase.RECAP, fromSave.game.view().phase)
+        assertIs<GameStatus.Completed>(TimeBombSession(fromSave.game.next(1)).status())
         assertFalse(fromSave.secretOnScreen())
     }
 
     @Test
     fun everySafePointRoundTrips() {
         var s = TimeBombGame.start(
-            setup(3, "rounds" to SettingValue.IntValue(2), "theme" to SettingValue.Choice("EVERYDAY")),
+            setup(3, "rounds" to SettingValue.IntValue(2), "prompts" to SettingValue.Choice("CATEGORY")),
             seed = -9,
         ) as TimeBombSession
         var t = 0L
@@ -205,7 +207,7 @@ class TimeBombGameTest {
     fun sameSeedSameGame() {
         fun game(seed: Long) = playOut(
             TimeBombGame.start(
-                setup(4, "rounds" to SettingValue.IntValue(2), "theme" to SettingValue.Choice("EVERYDAY")),
+                setup(4, "rounds" to SettingValue.IntValue(2), "prompts" to SettingValue.Choice("CATEGORY")),
                 seed,
             ) as TimeBombSession,
         ).checkpoint(0)
@@ -244,7 +246,35 @@ class TimeBombGameTest {
         )
         assertEquals(listOf(SetupError.Section.SETTINGS), errors(setup(4, "rounds" to SettingValue.IntValue(13))))
         assertEquals(listOf(SetupError.Section.SETTINGS), errors(setup(4, "pace" to SettingValue.Choice("FAST"))))
-        assertEquals(listOf(SetupError.Section.SETTINGS), errors(setup(4, "theme" to SettingValue.Choice("SPACE"))))
+        assertEquals(listOf(SetupError.Section.SETTINGS), errors(setup(4, "prompts" to SettingValue.Choice("SPACE"))))
+    }
+
+    @Test
+    fun oldVersionOneSavesAreRefusedCleanly() = runTest {
+        val registry = GameRegistry(listOf(TimeBombGame))
+        val store = InMemoryStore<String?>(null)
+        val sessions = SessionService(store, registry, HistoryService(InMemoryStore(Library()), registry) { 0L }) { 0L }
+        val active = assertIs<StartResult.Started>(sessions.start(TimeBombGame, setup(3), seed = 7, nowMs = 0)).game
+        sessions.checkpoint(active, nowMs = 0)
+        // An envelope written by v1 of the game: the host offers discard instead of crashing.
+        store.update { it!!.replace("\"stateVersion\":${TimeBomb.VERSION}", "\"stateVersion\":1") }
+        assertIs<SessionLoad.Incompatible>(sessions.load())
+        // And the engine itself refuses a v1 payload.
+        val v1 = active.session.checkpoint(0).replace("\"version\":${TimeBomb.VERSION}", "\"version\":1")
+        assertTrue(runCatching { TimeBombGame.restore(v1) }.isFailure)
+    }
+
+    @Test
+    fun heatGrowsWithElapsedTimeOnlyAndTicksSpeedUp() {
+        val s = TimeBombGame.start(setup(2, "rounds" to SettingValue.IntValue(1)), seed = 3) as TimeBombSession
+        var g = s.game.arm(1, 0)
+        assertEquals(0f, g.view().heat)
+        g = g.tick(1, 10_000)
+        assertEquals(10_000f / Pace.STANDARD.highMs, g.view().heat)
+        assertTrue(tickGapMs(0f) > tickGapMs(0.5f) && tickGapMs(0.5f) > tickGapMs(1f) && tickGapMs(3f) == tickGapMs(1f))
+        // Paused, the bomb remembers how hot it was; no heat outside a round.
+        assertEquals(g.view().heat, g.pause(10_000).view().heat)
+        assertEquals(0f, s.game.view().heat)
     }
 
     @Test
@@ -259,8 +289,8 @@ class TimeBombGameTest {
         val defaults = Config(emptyList())
         assertEquals(defaults.rounds, s.game.settings.rounds)
         assertEquals(defaults.pace, s.game.settings.pace)
-        assertEquals(defaults.difficulty, s.game.settings.difficulty)
-        assertEquals(defaults.theme, s.game.settings.theme)
+        assertEquals(defaults.prompts, s.game.settings.prompts)
+        assertEquals(TimeBomb.VERSION, m.stateVersion)
         assertEquals(TimeBombUi.gameId, m.id)
     }
 }

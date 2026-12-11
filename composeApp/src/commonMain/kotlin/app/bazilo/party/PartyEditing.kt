@@ -75,3 +75,32 @@ fun teamIssues(players: List<Player>, teams: List<Team>): List<String> {
         teams.filter { it.name.isBlank() }.forEach { add("Give ${teamName(it, teams)} a name.") }
     }
 }
+
+/** Playful default names for games played by named teams only. */
+val FUN_TEAM_NAMES = listOf(
+    "Silent Owls", "Wiggly Noodles", "Mighty Mimes", "Sneaky Pandas", "Jolly Jellyfish", "Dancing Llamas",
+    "Cosmic Cats", "Busy Beavers", "Giggling Geckos", "Flying Pancakes", "Turbo Turtles", "Happy Hippos",
+)
+
+/**
+ * Teams for a teams-only game, never taken from the Party group: keeps the first [count] of [teams] and adds new
+ * empty teams with the lowest free colour and the first fun name not in use.
+ */
+fun funTeams(teams: List<Team>, count: Int, newId: () -> String): List<Team> {
+    val kept = teams.take(count)
+    val usedColors = kept.map { it.colorIndex }.toMutableSet()
+    val usedNames = kept.map { it.name.trim().lowercase() }.toMutableSet()
+    return kept + (kept.size until count).map {
+        val color = generateSequence(0) { it + 1 }.first { it !in usedColors }.also { usedColors += it }
+        val name = FUN_TEAM_NAMES.firstOrNull { it.lowercase() !in usedNames } ?: "Team ${it + 1}"
+        usedNames += name.lowercase()
+        Team(newId(), name, color, emptyList())
+    }
+}
+
+/** A different fun name for [teamId], one no other team uses. */
+fun rerollTeamName(teams: List<Team>, teamId: String, random: kotlin.random.Random): List<Team> {
+    val used = teams.map { it.name.trim().lowercase() }.toSet()
+    val name = FUN_TEAM_NAMES.filter { it.lowercase() !in used }.randomOrNull(random) ?: return teams
+    return renameTeam(teams, teamId, name)
+}

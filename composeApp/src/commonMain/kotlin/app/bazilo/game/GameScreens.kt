@@ -12,11 +12,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -31,6 +33,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
 import app.bazilo.AppContainer
 import app.bazilo.core.ActiveGame
 import app.bazilo.core.GameDefinition
@@ -44,27 +47,34 @@ import app.bazilo.core.Settings
 import app.bazilo.core.SetupError
 import app.bazilo.core.StartResult
 import app.bazilo.core.Store
+import app.bazilo.core.Team
 import app.bazilo.core.TeamMode
 import app.bazilo.core.validateSetup
 import app.bazilo.navigation.InterceptBack
 import app.bazilo.navigation.NavActions
 import app.bazilo.navigation.Placeholder
 import app.bazilo.navigation.Route
+import app.bazilo.party.funTeams
+import app.bazilo.party.renameTeam
+import app.bazilo.party.rerollTeamName
 import app.bazilo.ui.component.BaziloDestination
 import app.bazilo.ui.component.BaziloDialog
 import app.bazilo.ui.component.BaziloFilterChip
 import app.bazilo.ui.component.BaziloPrimaryButton
 import app.bazilo.ui.component.BaziloSecondaryButton
 import app.bazilo.ui.game.GameEffects
+import app.bazilo.ui.table.SeatAvatar
 import app.bazilo.ui.theme.BaziloComponents
 import app.bazilo.ui.theme.BaziloShapes
 import app.bazilo.ui.theme.BaziloSpacing
 import app.bazilo.ui.theme.BaziloTheme
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
+import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
 import kotlinx.serialization.json.Json
+import kotlin.random.Random
 
 /** One saved game at a time, so session and result routes all use this ID. */
 const val CURRENT = "current"
@@ -123,11 +133,12 @@ internal fun SetupScreen(definition: GameDefinition, replay: Boolean, app: AppCo
     var settings by rememberSaveable(stateSaver = settingsSaver) {
         mutableStateOf(definition.initialSettings(app.flow.lastPlayed?.takeIf { replay && it.first == m.id }?.second?.settings))
     }
+    var teams by rememberSaveable(stateSaver = teamsSaver) { mutableStateOf(definition.initialTeams(app.flow.lastPlayed) { Random.nextLong().toULong().toString(36) }) }
     var askReplace by remember { mutableStateOf(false) }
     val sections = remember { SetupError.Section.entries.associateWith { BringIntoViewRequester() } }
     val scope = rememberCoroutineScope()
     val current = party ?: return
-    val setup = definition.setupFrom(current, settings)
+    val setup = definition.setupFrom(current, settings, teams)
     val errors = definition.validateSetup(setup)
 
     fun start(replace: Boolean) = scope.launch {
@@ -142,17 +153,25 @@ internal fun SetupScreen(definition: GameDefinition, replay: Boolean, app: AppCo
     fun Errors(section: SetupError.Section) = errors.filter { it.section == section }.forEach { ErrorText(it.message) }
 
     Placeholder("Set up", m.name, onBack = nav::back) {
-        Column(Modifier.bringIntoViewRequester(sections.getValue(SetupError.Section.PLAYERS)), verticalArrangement = Arrangement.spacedBy(BaziloSpacing.sm)) {
-            Section("Players (${m.players.min}–${m.players.max})")
-            if (current.players.isEmpty()) Body("Who's playing?")
-            current.players.forEach { Body(it.name.ifBlank { "Unnamed player" }) }
-            Errors(SetupError.Section.PLAYERS)
-            BaziloSecondaryButton("Edit players", onClick = { nav.push(Route.Players(m.id.value)) }, modifier = Modifier.fillMaxWidth())
-        }
-        val teams = m.players.teams
-        if (teams.mode != TeamMode.NONE) {
+        if (m.players.teamsOnly) {
             Column(Modifier.bringIntoViewRequester(sections.getValue(SetupError.Section.TEAMS)), verticalArrangement = Arrangement.spacedBy(BaziloSpacing.sm)) {
-                Section(if (teams.mode == TeamMode.REQUIRED) "Teams" else "Teams (optional)")
+                NamedTeams(teams, m.players.teams.teamCount) { teams = it }
+                Errors(SetupError.Section.TEAMS)
+            }
+        }
+        if (!m.players.teamsOnly) {
+            Column(Modifier.bringIntoViewRequester(sections.getValue(SetupError.Section.PLAYERS)), verticalArrangement = Arrangement.spacedBy(BaziloSpacing.sm)) {
+                Section("Players (${m.players.min}–${m.players.max})")
+                if (current.players.isEmpty()) Body("Who's playing?")
+                current.players.forEach { Body(it.name.ifBlank { "Unnamed player" }) }
+                Errors(SetupError.Section.PLAYERS)
+                BaziloSecondaryButton("Edit players", onClick = { nav.push(Route.Players(m.id.value)) }, modifier = Modifier.fillMaxWidth())
+            }
+        }
+        val teamRules = m.players.teams
+        if (teamRules.mode != TeamMode.NONE && !m.players.teamsOnly) {
+            Column(Modifier.bringIntoViewRequester(sections.getValue(SetupError.Section.TEAMS)), verticalArrangement = Arrangement.spacedBy(BaziloSpacing.sm)) {
+                Section(if (teamRules.mode == TeamMode.REQUIRED) "Teams" else "Teams (optional)")
                 current.teams.forEach { Body("${it.name}: ${it.memberIds.size} players") }
                 Errors(SetupError.Section.TEAMS)
                 BaziloSecondaryButton("Edit teams", onClick = { nav.push(Route.Teams(m.id.value)) }, modifier = Modifier.fillMaxWidth())
@@ -183,6 +202,41 @@ internal fun SetupScreen(definition: GameDefinition, replay: Boolean, app: AppCo
             },
             onDismiss = { askReplace = false },
         )
+    }
+}
+
+private val teamsSaver = ListSerializer(Team.serializer()).let { serializer ->
+    Saver<List<Team>, String>(save = { Json.encodeToString(serializer, it) }, restore = { Json.decodeFromString(serializer, it) })
+}
+
+/** Teams-only games (PlayerRules.teamsOnly): how many teams, and their editable fun names. No players. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun NamedTeams(teams: List<Team>, range: IntRange, onChange: (List<Team>) -> Unit) {
+    Section("Teams")
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(BaziloSpacing.xs), verticalArrangement = Arrangement.spacedBy(BaziloSpacing.xs)) {
+        range.forEach { n ->
+            BaziloFilterChip("$n teams", selected = teams.size == n, onClick = { onChange(funTeams(teams, n) { Random.nextLong().toULong().toString(36) }) })
+        }
+    }
+    teams.forEach { team ->
+        key(team.id) {
+            var text by remember(team.name) { mutableStateOf(team.name) }
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BaziloSpacing.xs)) {
+                SeatAvatar(team.name.ifBlank { "?" }, team.colorIndex, 40.dp)
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = {
+                        text = it
+                        onChange(renameTeam(teams, team.id, it))
+                    },
+                    modifier = Modifier.weight(1f),
+                    label = { Text("Team name") },
+                    singleLine = true,
+                )
+                BaziloSecondaryButton("New name", onClick = { onChange(rerollTeamName(teams, team.id, Random)) })
+            }
+        }
     }
 }
 

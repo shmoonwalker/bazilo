@@ -12,6 +12,7 @@ import app.bazilo.core.SessionLoad
 import app.bazilo.core.SessionService
 import app.bazilo.core.Settings
 import app.bazilo.core.StartResult
+import app.bazilo.core.Team
 import app.bazilo.core.TeamMode
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -93,9 +94,22 @@ val GameSession.isCompleted: Boolean get() = status() is GameStatus.Completed
 fun GameDefinition.initialSettings(previous: Settings? = null): Settings =
     settings.associate { spec -> spec.key to (previous?.get(spec.key)?.takeIf(spec::accepts) ?: spec.default) }
 
-/** The setup snapshot from the current group. Teams are left out for games played without them. */
-fun GameDefinition.setupFrom(party: Party, settings: Settings): GameSetup =
-    GameSetup(party.players, if (metadata.players.teams.mode == TeamMode.NONE) emptyList() else party.teams, settings)
+/**
+ * The setup snapshot from the current group. Teams are left out for games played without them, and a teams-only
+ * game never takes the shared group at all: its own named [teams] come from its setup screen (issue #118: Bussen's
+ * players used to show up in Pantomime because every game read this one shared group).
+ */
+fun GameDefinition.setupFrom(party: Party, settings: Settings, teams: List<Team> = emptyList()): GameSetup = when {
+    metadata.players.teamsOnly -> GameSetup(emptyList(), teams, settings)
+    else -> GameSetup(party.players, if (metadata.players.teams.mode == TeamMode.NONE) emptyList() else party.teams, settings)
+}
+
+/** The teams a teams-only game's setup starts with: this game's own last teams, else fresh fun names. */
+fun GameDefinition.initialTeams(lastPlayed: Pair<GameId, GameSetup>?, newId: () -> String): List<Team> {
+    if (!metadata.players.teamsOnly) return emptyList()
+    val own = lastPlayed?.takeIf { it.first == metadata.id }?.second?.teams.orEmpty().takeIf { it.size in metadata.players.teams.teamCount }
+    return own ?: app.bazilo.party.funTeams(emptyList(), metadata.players.teams.teamCount.first, newId)
+}
 
 /** What the resume screen says for a save that cannot be played; null when it can. */
 data class ResumeProblem(val title: String, val message: String, val canDiscard: Boolean)

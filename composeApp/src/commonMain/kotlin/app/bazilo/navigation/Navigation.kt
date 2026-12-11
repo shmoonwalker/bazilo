@@ -25,9 +25,6 @@ sealed interface Route {
 
     @Serializable data object Settings : Route
 
-    /** Privacy and ad choices placeholder from Settings (S18); ads/consent land in #43/#45. */
-    @Serializable data object Privacy : Route
-
     @Serializable data class Category(val categoryId: String) : Route
 
     @Serializable data class Search(val query: String = "") : Route

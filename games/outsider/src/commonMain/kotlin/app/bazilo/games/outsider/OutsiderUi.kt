@@ -67,8 +67,6 @@ import app.bazilo.ui.table.FlipCard
 import app.bazilo.ui.table.OnFelt
 import app.bazilo.ui.table.OnFeltMuted
 import app.bazilo.ui.table.PictureButton
-import app.bazilo.ui.table.Podium
-import app.bazilo.ui.table.PodiumEntry
 import app.bazilo.ui.table.RoundHeader
 import app.bazilo.ui.table.SeatAvatar
 import app.bazilo.ui.table.SeatRing
@@ -144,28 +142,6 @@ object OutsiderUi : GameUi {
                     onJudge = { guessed -> move { OutsiderSession(judgeGuess(guessed)) } },
                     onNext = { move { OutsiderSession(nextRound()) } },
                 )
-            }
-        }
-    }
-
-    /** The podium by total points; everyone else below. Never an individual ballot. */
-    @Composable
-    override fun Results(session: GameSession) {
-        val v = (session as OutsiderSession).game.publicView()
-        val ranked = v.players.withIndex().sortedByDescending { v.scores.getValue(it.value.id) }
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Podium(ranked.map { (i, p) -> PodiumEntry(p.name, i) { ScorePill(v.scores.getValue(p.id)) } })
-            ranked.drop(3).forEach { (i, p) ->
-                Row(
-                    Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(BaziloTheme.colors.surface).padding(12.dp)
-                        .semantics(mergeDescendants = true) {},
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    SeatAvatar(p.name, i, 40.dp)
-                    Text(p.name, Modifier.weight(1f), style = BaziloTheme.typography.title, color = BaziloTheme.colors.text)
-                    ScorePill(v.scores.getValue(p.id))
-                }
             }
         }
     }
@@ -722,14 +698,6 @@ private fun PlusChip(n: Int) {
         color = BaziloIllustration.eyeInk,
     )
 }
-
-@Composable
-private fun ScorePill(score: Int) = Text(
-    "$score ${if (score == 1) "pt" else "pts"}",
-    Modifier.clip(RoundedCornerShape(12.dp)).background(CardPaper).padding(horizontal = 10.dp, vertical = 4.dp),
-    style = BaziloTheme.typography.label.copy(fontWeight = FontWeight.ExtraBold),
-    color = CardInk,
-)
 
 /** Outlined buttons vanish on the felt; a paper pill behind keeps them readable. */
 private val OnPaper = Modifier.clip(RoundedCornerShape(50)).background(CardPaper)

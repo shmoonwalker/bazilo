@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.semantics.Role
@@ -33,6 +34,7 @@ fun BaziloFilterChip(
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    enabled: Boolean = true,
 ) {
     val colors = BaziloTheme.colors
     val interaction = remember { MutableInteractionSource() }
@@ -42,6 +44,7 @@ fun BaziloFilterChip(
     val content = if (selected) colors.onPrimary else colors.text
     Row(
         modifier = modifier
+            .alpha(if (enabled) 1f else 0.4f)
             .baziloPressScale(interaction)
             .baziloFocusRing(interaction, shape)
             .widthIn(min = BaziloComponents.minimumTouchTarget)
@@ -63,6 +66,7 @@ fun BaziloFilterChip(
                 interactionSource = interaction,
                 indication = null,
                 role = Role.Checkbox,
+                enabled = enabled,
                 onClick = onClick,
             )
             .semantics { this.selected = selected }

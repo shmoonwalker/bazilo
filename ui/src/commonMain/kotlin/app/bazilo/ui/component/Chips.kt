@@ -21,6 +21,8 @@ import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import app.bazilo.ui.audio.LocalAudio
+import app.bazilo.ui.audio.Sound
 import app.bazilo.ui.theme.BaziloBorder
 import app.bazilo.ui.theme.BaziloComponents
 import app.bazilo.ui.theme.BaziloShapes
@@ -35,6 +37,7 @@ fun BaziloFilterChip(
     modifier: Modifier = Modifier,
 ) {
     val colors = BaziloTheme.colors
+    val audio = LocalAudio.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val shape = BaziloShapes.pill
@@ -63,7 +66,10 @@ fun BaziloFilterChip(
                 interactionSource = interaction,
                 indication = null,
                 role = Role.Checkbox,
-                onClick = onClick,
+                onClick = {
+                    audio.play(Sound.TAP)
+                    onClick()
+                },
             )
             .semantics { this.selected = selected }
             .padding(horizontal = BaziloSpacing.md),

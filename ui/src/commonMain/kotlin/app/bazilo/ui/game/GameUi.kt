@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import app.bazilo.core.GameId
 import app.bazilo.core.GameSession
+import app.bazilo.ui.audio.Sound
 
 /**
  * A game's Compose side (architecture doc §3). The shell owns setup, pause, results and saving;
@@ -35,6 +36,10 @@ interface GameUi {
  */
 interface GameEffects {
     fun sound(cue: Cue)
+
+    /** A named effect. The host drops it when Sounds is off. Default keeps older games compiling. */
+    fun play(sound: Sound) = Unit
+
     fun vibrate()
 
     /** Host monotonic milliseconds; default 0 for previews and games that ignore time. */

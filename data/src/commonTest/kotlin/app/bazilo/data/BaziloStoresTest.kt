@@ -65,6 +65,20 @@ class BaziloStoresTest {
     }
 
     @Test
+    fun audioSwitchesDefaultAndSurviveRestart() = runTest {
+        val stores = open()
+        val defaults = stores.preferences.data.first()
+        assertEquals(true, defaults.sound)
+        assertEquals(false, defaults.music)
+        assertEquals(true, defaults.vibration)
+        stores.preferences.update { it.copy(sound = false, music = true, vibration = false) }
+        val saved = reopen().preferences.data.first()
+        assertEquals(false, saved.sound)
+        assertEquals(true, saved.music)
+        assertEquals(false, saved.vibration)
+    }
+
+    @Test
     fun valuesRoundTripAndSurviveRestart() = runTest {
         val stores = open()
         stores.preferences.update { prefs }

@@ -14,6 +14,9 @@ kotlin {
             }
         }
         minSdk = libs.versions.android.minSdk.get().toInt()
+        // Compose files (fonts and audio) are read from AssetManager. They are packed only
+        // when this library publishes Android assets.
+        androidResources.enable = true
         withHostTest {}
     }
     iosArm64()

@@ -13,9 +13,10 @@ import kotlin.test.assertTrue
 class SettingsModelsTest {
     @Test
     fun preferencesMapToViewStateWithAppConfig() {
-        val view = Preferences(theme = ThemeMode.DARK, sound = false, vibration = true).toSettingsViewState()
+        val view = Preferences(theme = ThemeMode.DARK, sound = false, music = true, vibration = true).toSettingsViewState()
         assertEquals(ThemeMode.DARK, view.theme)
         assertEquals(false, view.sound)
+        assertEquals(true, view.music)
         assertEquals(true, view.vibration)
         assertEquals(AppConfig.NAME, view.appName)
         assertEquals(AppConfig.VERSION, view.appVersion)

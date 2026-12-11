@@ -152,20 +152,16 @@ object BussenUi : GameUi {
         val v = s.game.view()
         fun act(move: Move, target: String?) {
             val next = s.game.act(v.revision, move, target)
-            val guess = next.view().lastGuess?.takeIf { it.at == v.revision }
-            when {
-                guess == null -> effects.sound(GameEffects.Cue.TAP)
-
-                guess.correct -> {
-                    effects.sound(GameEffects.Cue.SUCCESS)
-                    effects.vibrate()
-                }
-
-                else -> {
-                    effects.sound(GameEffects.Cue.ALERT)
-                    effects.vibrate()
-                }
-            }
+            val after = next.view()
+            val guess = after.lastGuess?.takeIf { it.at == v.revision }
+            effects.play(
+                bussenSounds(
+                    stage = v.stage,
+                    move = move,
+                    correct = guess?.correct,
+                    justArrived = v.stage == Stage.BUS && after.arrived && !v.arrived,
+                ),
+            )
             onChange(BussenSession(next))
         }
         Table(v, s.game.roster, s.game.rules, ::act)

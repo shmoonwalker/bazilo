@@ -27,14 +27,14 @@ object PantomimeGame : GameDefinition {
         id = GameId(Pantomime.ID),
         name = "Pantomime",
         shortDescription = "Team charades: pick a card for the other team, then act without a word before the sand runs out.",
-        fullDescription = "Two to six teams take turns. The team holding the phone picks a challenge for the other " +
+        fullDescription = "Two or more teams take turns. The team holding the phone picks a challenge for the other " +
             "team's actor, who mimes it while their own team guesses against a sand timer. Harder cards score more " +
             "and give more time. Helpers cost a point, a foul costs the card. Most points after the last round wins.",
         categories = setOf(GameCategory.ACTING_GUESSING, GameCategory.SOCIAL_CREATIVE),
         tags = setOf("mime", "charades", "teams", "family", "timed"),
         players = PlayerRules(
             min = 4,
-            max = 20,
+            max = Int.MAX_VALUE,
             recommended = 4..12,
             namesRequired = false,
             teams = TeamRules(TeamMode.REQUIRED, teamCount = PantomimeTeamCount),
@@ -47,7 +47,7 @@ object PantomimeGame : GameDefinition {
         instructions = Instructions(
             objective = "Get your team to guess what you act out, with no words and no sounds, before the sand runs out.",
             steps = listOf(
-                "Make 2–6 teams and give them names. A round is one turn for every team.",
+                "Make at least two teams and give them names. A round is one turn for every team.",
                 "The team holding the phone flips three cards and picks one for the other team. Easy = 3 points and 60 s, medium = 5 points and 70 s, hard = 10 points and 90 s.",
                 "Hand the phone to one actor from that team. Hold the card to peek, then tap Let's go.",
                 "Act it out. No talking, no sounds, no mouthing, no pointing at the real thing. Your own team shouts guesses.",

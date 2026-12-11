@@ -9,9 +9,9 @@ import kotlin.test.assertTrue
 class TeamShuffleTest {
     @Test
     fun balancedShuffleIncludesEveryPlayerForAllNonemptyTeamSizes() {
-        for (size in 4..30) {
+        for (size in 4..60) {
             val names = List(size) { "Player ${it + 1}" }
-            for (count in 2..minOf(6, size / 2)) {
+            for (count in 2..(size / 2)) {
                 val teams = shufflePantomimePlayers(names, count, Random(42))
                 assertEquals(count, teams.size)
                 assertEquals(names.sorted(), teams.flatten().sorted())
@@ -24,8 +24,8 @@ class TeamShuffleTest {
     }
 
     @Test
-    fun teamLimitLeavesTwoPlayersPerTeamAndCapsAtSix() {
-        for ((players, limit) in listOf(3 to 1, 4 to 2, 5 to 2, 6 to 3, 12 to 6, 30 to 6)) {
+    fun teamLimitLeavesTwoPlayersPerTeamWithoutAnUpperCap() {
+        for ((players, limit) in listOf(3 to 1, 4 to 2, 5 to 2, 6 to 3, 12 to 6, 30 to 15, 40 to 20)) {
             assertEquals(limit, pantomimeShuffleTeamLimit(players))
         }
         assertFailsWith<IllegalArgumentException> { shufflePantomimePlayers(List(5) { "Player ${it + 1}" }, 3, Random(42)) }

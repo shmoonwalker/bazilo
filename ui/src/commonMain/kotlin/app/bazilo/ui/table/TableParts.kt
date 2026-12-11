@@ -134,7 +134,7 @@ class PodiumEntry(val name: String, val colorIndex: Int, val caption: String? = 
  * confetti. No winner text: the [PodiumEntry.badge] says what was counted.
  */
 @Composable
-fun Podium(ranked: List<PodiumEntry>, modifier: Modifier = Modifier) {
+fun Podium(ranked: List<PodiumEntry>, modifier: Modifier = Modifier, wrapNames: Boolean = false) {
     val top = ranked.take(3)
     if (top.isEmpty()) return
     // Visual order 2nd, 1st, 3rd; block heights by place.
@@ -149,7 +149,13 @@ fun Podium(ranked: List<PodiumEntry>, modifier: Modifier = Modifier) {
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     SeatAvatar(entry.name, entry.colorIndex, 52.dp)
-                    Text(entry.name, style = BaziloTheme.typography.title, color = OnFelt, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        entry.name,
+                        style = BaziloTheme.typography.title,
+                        color = OnFelt,
+                        maxLines = if (wrapNames) Int.MAX_VALUE else 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
                     entry.caption?.let { Text(it, style = BaziloTheme.typography.caption, color = OnFeltMuted, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                     Box(
                         Modifier.fillMaxWidth().height(heights[place]).clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp))

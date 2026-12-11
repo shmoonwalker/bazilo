@@ -22,7 +22,7 @@ private fun validLabels(labels: List<String>) = labels.all { it.isNotBlank() && 
     labels.map { it.lowercase() }.distinct().size == labels.size
 
 fun Config.validate() {
-    require(teams.size in PantomimeTeamCount) { "Choose 2–6 teams." }
+    require(teams.size in PantomimeTeamCount) { "Make at least two teams." }
     require(validLabels(teams.map { it.id }) && validLabels(teams.map { it.name })) { "Give every team a distinct name." }
     require(rounds in 1..12) { "Choose 1–12 rounds." }
     require(speedMinutes in 1..3) { "Choose 1–3 minutes for Speed." }
@@ -297,7 +297,6 @@ class Pantomime private constructor(
 
         /** Rejects anything but a well-formed v2 save; v1 saves (players, cycles) fail here and in the shell's version check. */
         fun restore(json: String): Pantomime {
-            require(json.length <= 65_536) { "Checkpoint is too large." }
             val save = runCatching { wire.decodeFromString(Save.serializer(), json) }.getOrElse { throw IllegalArgumentException("Unreadable Pantomime checkpoint.", it) }
             require(save.game == ID && save.version == VERSION) { "Unsupported Pantomime checkpoint." }
             val game = start(save.config, save.seed)

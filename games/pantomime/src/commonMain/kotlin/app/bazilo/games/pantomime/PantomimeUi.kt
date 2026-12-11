@@ -25,6 +25,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -189,7 +192,7 @@ object PantomimeUi : GameUi {
         val v = game.view()
         val teams = game.config.teams
         // The shell already draws the podium; the race track shows how close it was.
-        RaceTrack(lanes(teams, v.scores, v.scores, v.winners), goal(v.scores), key = "final")
+        RaceTrack(lanes(teams, v.scores, v.scores, v.winners), goal(v.scores), key = "final", wrapNames = true)
     }
 }
 
@@ -199,17 +202,22 @@ object PantomimeUi : GameUi {
 @Composable
 private fun ScoreStrip(teams: List<TeamSpec>, v: View, chips: MutableMap<Int, Offset>) {
     val pulse = breathing()
-    Row(
+    val scroll = rememberLazyListState()
+    LaunchedEffect(v.actor) {
+        if (scroll.layoutInfo.visibleItemsInfo.none { it.index == v.actor }) scroll.scrollToItem(v.actor)
+    }
+    LazyRow(
         Modifier.fillMaxWidth().padding(horizontal = Pad, vertical = 8.dp),
+        state = scroll,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        teams.forEachIndexed { i, t ->
+        itemsIndexed(teams, key = { _, team -> team.id }) { i, t ->
             val turn = i == v.actor && v.phase != Phase.FINISHED
             val (seat, _) = seatColors(t.colorIndex)
             val shape = RoundedCornerShape(20.dp)
             Row(
-                Modifier.weight(1f).graphicsLayer {
+                Modifier.width(144.dp).graphicsLayer {
                     val sc = if (turn) 1f + 0.03f * pulse else 1f
                     scaleX = sc
                     scaleY = sc
@@ -226,7 +234,7 @@ private fun ScoreStrip(teams: List<TeamSpec>, v: View, chips: MutableMap<Int, Of
             ) {
                 SeatAvatar(t.name, t.colorIndex, 28.dp)
                 Column(Modifier.weight(1f)) {
-                    Text(t.name, style = BaziloTheme.typography.caption, color = BaziloTheme.colors.text, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(t.name, style = BaziloTheme.typography.caption, color = BaziloTheme.colors.text)
                     Text("${v.scores[i]}", style = BaziloTheme.typography.title.copy(fontWeight = FontWeight.ExtraBold), color = BaziloTheme.colors.text)
                 }
             }
@@ -521,7 +529,7 @@ private fun Result(v: View, teams: List<TeamSpec>, next: () -> Unit) {
     val reduced = reducedMotion()
     val pop = remember(v.turn) { Animatable(if (reduced) 1f else 0.3f) }
     LaunchedEffect(v.turn) { if (!reduced) pop.animateTo(1f, spring(dampingRatio = 0.4f, stiffness = 260f)) }
-    Panel(reserve = (130 + teams.size * 56).dp) {
+    Panel(reserve = (130 + minOf(teams.size, 3) * 56).dp) {
         Text(
             title,
             Modifier.fillMaxWidth().graphicsLayer { scaleX = pop.value; scaleY = pop.value }.semantics { heading(); liveRegion = LiveRegionMode.Polite },
@@ -539,12 +547,12 @@ private fun Result(v: View, teams: List<TeamSpec>, next: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             SeatAvatar(team.name, team.colorIndex, 36.dp)
-            Text(team.name, style = BaziloTheme.typography.title, color = OnFelt)
+            Text(team.name, Modifier.weight(1f, fill = false), style = BaziloTheme.typography.title, color = OnFelt)
             PointsPill(last.points, signed = true)
             if (last.penalty > 0) Text("helpers −${last.penalty}", style = BaziloTheme.typography.caption, color = OnFeltMuted)
         }
     }
-    RaceTrack(lanes(teams, v.before, v.scores, emptyList()), goal(v.scores), key = v.turn)
+    RaceTrack(lanes(teams, v.before, v.scores, emptyList()), goal(v.scores), key = v.turn, wrapNames = true)
     val label = if (v.phase == Phase.FINISHED || v.turn == v.turns) {
         "See the podium"
     } else if (v.kind == Kind.CHOOSE) {
@@ -643,7 +651,7 @@ private fun TeamTag(team: TeamSpec) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(team.name, style = BaziloTheme.typography.title.copy(fontWeight = FontWeight.ExtraBold), color = ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(team.name, style = BaziloTheme.typography.title.copy(fontWeight = FontWeight.ExtraBold), color = ink)
     }
 }
 

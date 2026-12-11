@@ -162,6 +162,22 @@ class PantomimeRulesTest {
         assertEquals(listOf(0), v.winners)
     }
 
+    @Test fun tenTeamsEachPlayOncePerRoundAndAllAppearInFinalScores() {
+        val teams = List(10) { i -> TeamSpec("team-$i", "Team ${i + 1}", i) }
+        var game = start(rounds = 2, teams = teams)
+        repeat(20) { i ->
+            assertEquals(i % 10, game.view().actor)
+            assertEquals(i / 10 + 1, game.view().round)
+            game = game.toActing(Level.EASY).let { it.got(it.turn) }
+            game = game.next(game.turn)
+        }
+        assertEquals(Phase.FINISHED, game.view().phase)
+        assertEquals(List(10) { 6 }, game.view().scores)
+        val restored = Pantomime.restore(game.checkpoint())
+        assertEquals(game.view(), restored.view())
+        assertEquals(List(10) { 2 }, shufflePantomimePlayers(List(20) { "Player ${it + 1}" }, 10, kotlin.random.Random(1)).map { it.size })
+    }
+
     @Test fun theSameSeedDealsTheSameCardsAndNoCardRepeatsSoon() {
         assertEquals(start(seed = 3).view().offers, start(seed = 3).view().offers)
         assertNotEquals(start(seed = 3).view().offers, start(seed = 4).view().offers)

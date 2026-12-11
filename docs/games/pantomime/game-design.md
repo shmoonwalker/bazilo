@@ -2,7 +2,7 @@
 
 **Card copy:** Team charades: pick a card for the other team, then act without a word before the sand runs out.
 
-`pantomime` · Acting & Guessing / Social & Creative · offline, one shared phone · 2–4 named teams (no player names) · 4–20 people · original PEGI 3 English content · resumable, state v2.
+`pantomime` · Acting & Guessing / Social & Creative · offline, one shared phone · 2 or more named teams · 4 or more people · original PEGI 3 English content · resumable, state v2.
 
 ## Reference experience: Ada Bazi
 Pantomime v2 plays like the Persian party game **ادا بازی (Ada Bazi)** and its web version pantomin.ir. We took its logic and feel, not its words, cards or art:
@@ -21,7 +21,9 @@ What we changed for Bazilo, from the owner's own decisions:
 - No game code or second-phone scoreboard (out of scope).
 
 ## Set up
-Choose 2–4 teams. Each team gets a fun, editable name ("Silent Owls", "Wiggly Noodles", …) and its own colour; "New name" rolls another. Choose the game type and the number of rounds. The setup never shows the shared Party group's players: Pantomime declares `PlayerRules.teamsOnly`, so the shell asks only for teams.
+Choose **Make teams** to add and name any number of teams starting at two. Use the plus and minus buttons to change the number and **New name** to roll another team name. Choose **Shuffle us** to enter a roster for this setup. Each team gets at least two people, so the team count cannot exceed half the roster rounded down. Team sizes differ by at most one. Team names are editable. A round gives each team one turn.
+
+The scoreboard scrolls horizontally to show all teams, with the acting team brought into view. Race lanes scroll vertically. The final results show the top three on the podium and list the rest below.
 
 ## A turn
 Team order follows setup. In turn *n* team *n mod T* acts and the team before it (the one that just acted, holding the phone) picks.

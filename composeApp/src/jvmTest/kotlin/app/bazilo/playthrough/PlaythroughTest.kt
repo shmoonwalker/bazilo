@@ -177,7 +177,7 @@ class PlaythroughTest {
     @Test fun pantomime() = playthrough("pantomime") {
         openGame("Pantomime")
         key("setup")
-        tap("^3 teams", then = 400)
+        tap("Increase team count", then = 400)
         tap("Increase Rounds", then = 300)
         key("setup-teams")
         assertTrue(!has("Edit players"), "no players for a teams-only game")

@@ -42,6 +42,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.bazilo.AppContainer
 import app.bazilo.core.ActiveGame
@@ -61,9 +62,9 @@ import app.bazilo.core.Store
 import app.bazilo.core.Team
 import app.bazilo.core.TeamMode
 import app.bazilo.core.validateSetup
+import app.bazilo.countLabel
 import app.bazilo.games.pantomime.Kind
 import app.bazilo.games.pantomime.PantomimeGame
-import app.bazilo.games.pantomime.PantomimeShufflePlayerCount
 import app.bazilo.games.pantomime.pantomimeShuffleTeamLimit
 import app.bazilo.games.pantomime.shufflePantomimePlayers
 import app.bazilo.navigation.InterceptBack
@@ -194,18 +195,10 @@ internal fun SetupScreen(definition: GameDefinition, replay: Boolean, app: AppCo
     var rosterText by rememberSaveable { mutableStateOf("") }
     var shuffleCount by rememberSaveable { mutableStateOf(2) }
     var shuffleSeed by rememberSaveable { mutableStateOf(Random.nextLong()) }
-    var shuffledTeamNames by rememberSaveable(stateSaver = teamsSaver) {
-        mutableStateOf(
-            if (isPantomime) {
-                List(m.players.teams.teamCount.last) { i -> Team("shuffle-$i", "Team ${'A' + i}", i, emptyList()) }
-            } else {
-                emptyList()
-            },
-        )
-    }
+    var shuffledTeamNames by rememberSaveable(stateSaver = teamsSaver) { mutableStateOf(emptyList()) }
     val roster = remember(rosterText) { rosterText.lineSequence().map(String::trim).filter(String::isNotEmpty).toList() }
     val teamLimit = pantomimeShuffleTeamLimit(roster.size)
-    val canShuffle = roster.size in PantomimeShufflePlayerCount && shuffleCount <= teamLimit
+    val canShuffle = shuffleCount <= teamLimit
     val groups = remember(roster, shuffleCount, shuffleSeed) {
         if (canShuffle) shufflePantomimePlayers(roster, shuffleCount, Random(shuffleSeed)) else emptyList()
     }
@@ -213,7 +206,10 @@ internal fun SetupScreen(definition: GameDefinition, replay: Boolean, app: AppCo
     val sections = remember { SetupError.Section.entries.associateWith { BringIntoViewRequester() } }
     val scope = rememberCoroutineScope()
     val current = party ?: return
-    val setupTeams = if (shuffleTeams) shuffledTeamNames.take(groups.size) else teams
+    val shuffledTeams = List(groups.size) { i ->
+        shuffledTeamNames.getOrNull(i) ?: Team("shuffle-$i", if (i < 26) "Team ${'A' + i}" else "Team ${i + 1}", i, emptyList())
+    }
+    val setupTeams = if (shuffleTeams) shuffledTeams else teams
     val setup = definition.setupFrom(current, settings, setupTeams)
     val errors = definition.validateSetup(setup)
 
@@ -262,35 +258,32 @@ internal fun SetupScreen(definition: GameDefinition, replay: Boolean, app: AppCo
                         },
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text("Player names") },
-                        supportingText = { Text("One name per line · ${roster.size} players · 4–30 names") },
+                        supportingText = { Text("One name per line · ${roster.size} players") },
                         minLines = 4,
                         maxLines = 8,
                     )
-                    Section("Teams")
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(BaziloSpacing.xs)) {
-                        m.players.teams.teamCount.forEach { n ->
-                            BaziloFilterChip(
-                                "$n teams",
-                                selected = n == shuffleCount && n <= teamLimit,
-                                onClick = {
-                                    shuffleCount = n
-                                    shuffleSeed = Random.nextLong()
-                                },
-                                enabled = n <= teamLimit && roster.size <= PantomimeShufflePlayerCount.last,
-                            )
-                        }
+                    TeamCountStepper(shuffleCount, canIncrease = shuffleCount < teamLimit) {
+                        shuffleCount = it
+                        shuffleSeed = Random.nextLong()
                     }
                     if (groups.isEmpty()) {
                         Body("Each team needs at least two players.")
                     } else {
-                        shuffledTeamNames.take(groups.size).forEachIndexed { index, team ->
-                            EditableTeam(team, onRename = { shuffledTeamNames = renameTeam(shuffledTeamNames, team.id, it) })
+                        shuffledTeams.forEachIndexed { index, team ->
+                            EditableTeam(
+                                team,
+                                onRename = {
+                                    val existing = shuffledTeamNames
+                                    val all = shuffledTeams + existing.drop(shuffledTeams.size)
+                                    shuffledTeamNames = renameTeam(all, team.id, it)
+                                },
+                            )
                             Body(groups[index].joinToString(", "))
                         }
                         BaziloSecondaryButton("Shuffle again", onClick = { shuffleSeed = Random.nextLong() })
                     }
                 } else {
-                    NamedTeams(teams, m.players.teams.teamCount) { teams = it }
+                    NamedTeams(teams, m.players.teams.teamCount, useStepper = isPantomime) { teams = it }
                 }
                 if (!shuffleTeams || groups.isNotEmpty()) Errors(SetupError.Section.TEAMS)
             }
@@ -372,11 +365,16 @@ private val teamsSaver = ListSerializer(Team.serializer()).let { serializer ->
 /** Teams-only games (PlayerRules.teamsOnly): how many teams, and their editable fun names. No players. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun NamedTeams(teams: List<Team>, range: IntRange, onChange: (List<Team>) -> Unit) {
-    Section("Teams")
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(BaziloSpacing.xs), verticalArrangement = Arrangement.spacedBy(BaziloSpacing.xs)) {
-        range.forEach { n ->
-            BaziloFilterChip("$n teams", selected = teams.size == n, onClick = { onChange(funTeams(teams, n) { Random.nextLong().toULong().toString(36) }) })
+private fun NamedTeams(teams: List<Team>, range: IntRange, useStepper: Boolean, onChange: (List<Team>) -> Unit) {
+    fun resize(n: Int) = onChange(funTeams(teams, n) { Random.nextLong().toULong().toString(36) })
+    if (useStepper) {
+        TeamCountStepper(teams.size, canIncrease = true, onChange = ::resize)
+    } else {
+        Section("Teams")
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(BaziloSpacing.xs), verticalArrangement = Arrangement.spacedBy(BaziloSpacing.xs)) {
+            range.forEach { n ->
+                BaziloFilterChip("$n teams", selected = teams.size == n, onClick = { resize(n) })
+            }
         }
     }
     teams.forEach { team ->
@@ -384,6 +382,26 @@ private fun NamedTeams(teams: List<Team>, range: IntRange, onChange: (List<Team>
             team,
             onRename = { onChange(renameTeam(teams, team.id, it)) },
             onReroll = { onChange(rerollTeamName(teams, team.id, Random)) },
+        )
+    }
+}
+
+@Composable
+private fun TeamCountStepper(count: Int, canIncrease: Boolean, onChange: (Int) -> Unit) {
+    Section("Teams")
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BaziloSpacing.sm)) {
+        BaziloSecondaryButton(
+            "−",
+            onClick = { onChange(count - 1) },
+            modifier = Modifier.semantics { contentDescription = "Decrease team count" },
+            enabled = count > 2,
+        )
+        Text("$count teams", Modifier.weight(1f), textAlign = TextAlign.Center)
+        BaziloSecondaryButton(
+            "+",
+            onClick = { onChange(count + 1) },
+            modifier = Modifier.semantics { contentDescription = "Increase team count" },
+            enabled = canIncrease,
         )
     }
 }
@@ -613,7 +631,7 @@ internal fun ResultsScreen(app: AppContainer, nav: NavActions) {
                 }
             },
         ) {
-            if (podium.isNotEmpty()) Podium(podium)
+            if (podium.isNotEmpty()) Podium(podium, wrapNames = active.definition == PantomimeGame)
             // The podium shows the best three; the rest stay as lines.
             summary.lines.drop(if (podium.isEmpty()) 0 else 3).forEach { Body(it) }
             BaziloPrimaryButton(
@@ -716,7 +734,7 @@ private fun rememberGameEffects(preferences: Store<Preferences>, nowMs: () -> Lo
 
 /** "2–6 players · 1–5 min · Easy · Individual · Speed & reaction". */
 internal fun GameMetadata.facts(): List<String> = listOf(
-    "${players.min}–${players.max} players",
+    "${players.countLabel()} players",
     "${durationMinutes.first}–${durationMinutes.last} min",
     difficulty.label(),
     format.label(),

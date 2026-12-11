@@ -60,6 +60,7 @@ private class FakeMusic : Music {
     }
 
     override fun duck() = Unit
+    override fun setForeground(foreground: Boolean) = Unit
 }
 
 private class FakeHaptics : Haptics {

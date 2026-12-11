@@ -49,6 +49,7 @@ import app.bazilo.explore.ExploreFilterState
 import app.bazilo.finder.FinderDraft
 import app.bazilo.game.SecureWindow
 import app.bazilo.ui.LocalSharedArt
+import app.bazilo.ui.audio.LocalAudio
 import app.bazilo.ui.component.BaziloBottomBar
 import app.bazilo.ui.component.BaziloDestination
 import app.bazilo.ui.table.reducedMotion
@@ -91,15 +92,20 @@ fun AppShell(app: AppContainer) {
     val secret = game?.session?.secretOnScreen() == true
     var covered by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val audio = LocalAudio.current
     // The app's lifecycle, read outside NavDisplay (entries have their own). ON_PAUSE is iOS
     // will-resign-active, before the app-switcher snapshot; on Android it precedes ON_STOP.
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
         covered = secret
+        audio.setForeground(false)
         scope.launch { app.flow.pause() }
         // Come back on the pause screen (S12), not on a frozen game.
         if (nav.current is Route.Gameplay) nav = nav.back() ?: nav
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { covered = false }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        covered = false
+        audio.setForeground(true)
+    }
     SecureWindow(secret)
     val actions = NavActions(
         state = { nav },

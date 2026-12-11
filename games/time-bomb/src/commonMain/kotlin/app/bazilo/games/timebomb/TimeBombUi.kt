@@ -175,11 +175,11 @@ object TimeBombUi : GameUi {
             Phase.LIVE -> Screen {
                 var beat by remember(v.turn.round) { mutableIntStateOf(0) }
                 val heat by rememberUpdatedState(v.heat)
+                // The beat is only a picture. The fuse is secret, so this loop must not play a tick.
                 LaunchedEffect(v.turn.round) {
                     while (isActive) {
                         delay(tickGapMs(heat))
                         beat++
-                        effects.sound(GameEffects.Cue.TAP)
                     }
                 }
                 PromptCard(v.prompt, v.turn.round, g.settings.rounds)

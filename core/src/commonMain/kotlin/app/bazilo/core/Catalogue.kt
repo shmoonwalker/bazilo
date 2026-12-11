@@ -2,9 +2,6 @@ package app.bazilo.core
 
 import kotlin.random.Random
 
-/** Categories with at least one game, in catalogue order (FR-03: empty categories are hidden). */
-fun List<GameMetadata>.categoriesInUse(): List<Category> = Category.entries.filter { c -> any { c in it.categories } }
-
 /** Explore filters (FR-04). Empty sets and nulls mean "any". */
 data class GameFilter(
     val query: String = "",

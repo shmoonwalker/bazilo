@@ -20,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.semantics
 import app.bazilo.ui.component.BaziloBottomBar
-import app.bazilo.ui.component.BaziloCategoryCard
 import app.bazilo.ui.component.BaziloDestination
 import app.bazilo.ui.component.BaziloDialog
 import app.bazilo.ui.component.BaziloEmptyState
@@ -104,10 +103,6 @@ fun ColumnScope.DesignSystemGallery(
             onClick = {},
             modifier = Modifier.fillMaxWidth(),
         )
-    }
-    Section(title = "Categories") {
-        BaziloCategoryCard(name = "Party games", count = 4, onClick = {})
-        BaziloCategoryCard(name = "Icebreakers", count = 3, onClick = {})
     }
     Section(title = "Filters") {
         FlowRow(

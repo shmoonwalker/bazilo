@@ -1,12 +1,10 @@
 package app.bazilo.home
 
-import app.bazilo.core.Category
 import app.bazilo.core.GameId
 import app.bazilo.core.GameMetadata
 import app.bazilo.core.GameRegistry
 import app.bazilo.core.HistoryEntry
 import app.bazilo.core.SessionLoad
-import app.bazilo.core.categoriesInUse
 import app.bazilo.game.GameFlow
 import app.bazilo.game.problem
 
@@ -22,11 +20,8 @@ sealed interface ResumeBanner {
     data class Unreadable(val title: String, val message: String) : ResumeBanner
 }
 
-data class HomeCategory(val category: Category, val count: Int)
-
 data class HomeContent(
     val featured: List<GameMetadata>,
-    val categories: List<HomeCategory>,
     val recent: List<GameMetadata>,
 )
 
@@ -42,18 +37,15 @@ fun resolveResumeBanner(load: SessionLoad): ResumeBanner = when (load) {
     }
 }
 
-/** Featured (editorial order), categories in use, and recent history — empty lists stay hidden in UI. */
+/** Featured (editorial order) and recent history — empty lists stay hidden in UI. */
 fun buildHomeContent(
     registry: GameRegistry,
     featuredIds: List<GameId>,
     history: List<HistoryEntry>,
 ): HomeContent {
     val featured = featuredIds.mapNotNull { registry.find(it)?.metadata }
-    val categories = registry.games.categoriesInUse().map { category ->
-        HomeCategory(category, registry.games.count { category in it.categories })
-    }
     val recent = history.mapNotNull { registry.find(it.gameId)?.metadata }
-    return HomeContent(featured = featured, categories = categories, recent = recent)
+    return HomeContent(featured = featured, recent = recent)
 }
 
 /** Loads resume once through [GameFlow]; call again after discard or when Home becomes visible. */

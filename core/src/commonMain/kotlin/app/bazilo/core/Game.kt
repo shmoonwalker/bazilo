@@ -3,7 +3,7 @@ package app.bazilo.core
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-/** Catalogue categories (docs/research/game-catalogue.md). Empty ones are hidden by [categoriesInUse]. */
+/** Catalogue categories (docs/research/game-catalogue.md). */
 enum class Category { CARDS, ACTING_GUESSING, BLUFF_DEDUCTION, SPEED_REACTION, DICE_LUCK, STRATEGY_LOGIC, SOCIAL_CREATIVE, TRIVIA_WORDS }
 enum class Difficulty { EASY, MEDIUM, HARD }
 enum class GameFormat { INDIVIDUAL, TEAMS, COOPERATIVE, MIXED }

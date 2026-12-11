@@ -34,12 +34,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import app.bazilo.AppContainer
 import app.bazilo.core.GameId
-import app.bazilo.label
-import app.bazilo.toRouteId
 import app.bazilo.ui.GameTileGrid
 import app.bazilo.ui.SectionHeading
 import app.bazilo.ui.art
-import app.bazilo.ui.component.BaziloCategoryCard
 import app.bazilo.ui.component.BaziloPrimaryButton
 import app.bazilo.ui.component.BaziloSecondaryButton
 import app.bazilo.ui.component.BaziloTopBar
@@ -61,7 +58,6 @@ fun HomeScreen(
     onSettings: () -> Unit,
     onFinder: () -> Unit,
     onOpenGame: (GameId) -> Unit,
-    onOpenCategory: (String) -> Unit,
     onResume: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -121,30 +117,6 @@ fun HomeScreen(
                 .fillMaxWidth()
                 .semantics { contentDescription = "Find a game" },
         )
-
-        if (content.categories.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(BaziloSpacing.md)) {
-                SectionHeading("Categories")
-                content.categories.chunked(2).forEach { row ->
-                    Row(
-                        Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(BaziloSpacing.sm),
-                    ) {
-                        row.forEach { item ->
-                            BaziloCategoryCard(
-                                name = item.category.label(),
-                                count = item.count,
-                                onClick = { onOpenCategory(item.category.toRouteId()) },
-                                modifier = Modifier.weight(1f),
-                            )
-                        }
-                        if (row.size == 1) {
-                            androidx.compose.foundation.layout.Spacer(Modifier.weight(1f))
-                        }
-                    }
-                }
-            }
-        }
 
         if (content.recent.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(BaziloSpacing.md)) {

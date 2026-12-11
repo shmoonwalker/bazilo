@@ -25,10 +25,6 @@ class CatalogueTest {
     private val games = listOf(quick, party).map { it.metadata }
 
     @Test
-    fun emptyCategoriesAreHiddenInCatalogueOrder() =
-        assertEquals(listOf(Category.CARDS, Category.ACTING_GUESSING, Category.SOCIAL_CREATIVE), games.categoriesInUse())
-
-    @Test
     fun searchIsCaseInsensitiveOverNameTagsAndDescription() {
         assertEquals(listOf(quick.metadata), games.search(GameFilter(query = "QUICK")))
         assertEquals(listOf(quick.metadata), games.search(GameFilter(query = "luck")))

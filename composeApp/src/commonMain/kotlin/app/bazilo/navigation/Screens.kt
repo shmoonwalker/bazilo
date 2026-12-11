@@ -18,12 +18,7 @@ import androidx.compose.ui.semantics.semantics
 import app.bazilo.AppContainer
 import app.bazilo.core.GameDefinition
 import app.bazilo.core.GameRegistry
-import app.bazilo.explore.CategoryScreen
-import app.bazilo.explore.ExploreFilterState
 import app.bazilo.explore.ExploreScreen
-import app.bazilo.explore.FiltersScreen
-import app.bazilo.explore.SearchScreen
-import app.bazilo.explore.filterCategories
 import app.bazilo.finder.FinderDraft
 import app.bazilo.finder.FinderScreen
 import app.bazilo.finder.RecommendationsScreen
@@ -55,8 +50,6 @@ internal fun RouteScreen(
     nav: NavActions,
     finderDraft: FinderDraft,
     onFinderDraftChange: (FinderDraft) -> Unit,
-    exploreFilters: ExploreFilterState,
-    onExploreFiltersChange: (ExploreFilterState) -> Unit,
 ) {
     val back = nav::back
     val registry = app.registry
@@ -68,15 +61,11 @@ internal fun RouteScreen(
             onSettings = { nav.push(Route.Settings) },
             onFinder = { nav.push(Route.Finder) },
             onOpenGame = { nav.push(Route.GameDetails(it.value)) },
-            onOpenCategory = { nav.push(Route.Category(it)) },
             onResume = { nav.push(Route.Resume(CURRENT)) },
         )
 
         Route.Explore -> ExploreScreen(
             app = app,
-            filters = exploreFilters,
-            onFiltersChange = onExploreFiltersChange,
-            onOpenFilters = { nav.push(Route.Filters) },
             onOpenGame = { nav.push(Route.GameDetails(it.value)) },
         )
 
@@ -86,40 +75,6 @@ internal fun RouteScreen(
 
         Route.Settings -> SettingsScreen(
             app = app,
-            onBack = back,
-        )
-
-        is Route.Category -> CategoryScreen(
-            app = app,
-            categoryId = route.categoryId,
-            filters = exploreFilters,
-            onFiltersChange = onExploreFiltersChange,
-            onOpenFilters = { nav.push(Route.Filters) },
-            onOpenGame = { nav.push(Route.GameDetails(it.value)) },
-            onBack = back,
-        )
-
-        is Route.Search -> {
-            LaunchedEffect(route.query) {
-                if (route.query.isNotEmpty() && exploreFilters.query != route.query) {
-                    onExploreFiltersChange(exploreFilters.withQuery(route.query))
-                }
-            }
-            SearchScreen(
-                app = app,
-                filters = exploreFilters,
-                onFiltersChange = onExploreFiltersChange,
-                onOpenFilters = { nav.push(Route.Filters) },
-                onOpenGame = { nav.push(Route.GameDetails(it.value)) },
-                onBack = back,
-            )
-        }
-
-        Route.Filters -> FiltersScreen(
-            filters = exploreFilters,
-            categoriesInUse = app.filterCategories(),
-            onFiltersChange = onExploreFiltersChange,
-            onApply = back,
             onBack = back,
         )
 

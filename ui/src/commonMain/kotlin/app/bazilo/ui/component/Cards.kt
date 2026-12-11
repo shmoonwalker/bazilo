@@ -75,44 +75,6 @@ fun BaziloGameCard(
 }
 
 @Composable
-fun BaziloCategoryCard(
-    name: String,
-    count: Int,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = BaziloTheme.colors
-    val interaction = remember { MutableInteractionSource() }
-    val pressed by interaction.collectIsPressedAsState()
-    val shape = BaziloShapes.card
-    Column(
-        modifier = modifier
-            .baziloPressScale(interaction)
-            .baziloFocusRing(interaction, shape)
-            .fillMaxWidth()
-            .heightIn(min = BaziloComponents.categoryMinHeight)
-            .clip(shape)
-            .background(colors.surfaceVariant)
-            .drawWithContent {
-                drawContent()
-                if (pressed) drawRect(colors.pressedOverlay)
-            }
-            .clickable(
-                interactionSource = interaction,
-                indication = null,
-                role = Role.Button,
-                onClick = onClick,
-            )
-            .padding(BaziloComponents.categoryPadding),
-        verticalArrangement = Arrangement.spacedBy(BaziloTheme.spacing.xxs),
-        horizontalAlignment = Alignment.Start,
-    ) {
-        Text(name, style = BaziloTheme.typography.caption, color = colors.text)
-        Text(if (count == 1) "1 game" else "$count games", style = BaziloTheme.typography.caption, color = colors.textMuted)
-    }
-}
-
-@Composable
 private fun PlaceholderArtwork(modifier: Modifier = Modifier) {
     androidx.compose.foundation.Canvas(
         modifier.clearAndSetSemantics {},

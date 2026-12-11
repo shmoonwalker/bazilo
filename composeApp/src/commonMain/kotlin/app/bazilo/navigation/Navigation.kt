@@ -26,12 +26,6 @@ sealed interface Route {
 
     @Serializable data object Settings : Route
 
-    @Serializable data class Category(val categoryId: String) : Route
-
-    @Serializable data class Search(val query: String = "") : Route
-
-    @Serializable data object Filters : Route
-
     @Serializable data object Finder : Route
 
     @Serializable data object Recommendations : Route
@@ -83,10 +77,9 @@ fun soundtrack(route: Route, gameId: String?): Track? = when (route) {
     else -> null
 }
 
-/** Tabs show on the four roots and the catalogue browsing views; every other route is focused. */
+/** Tabs show on the four roots; every other route is focused. */
 val Route.showsTabs: Boolean
-    get() = this is Route.Home || this is Route.Explore || this is Route.Party || this is Route.Library ||
-        this is Route.Category || this is Route.Search
+    get() = this is Route.Home || this is Route.Explore || this is Route.Party || this is Route.Library
 
 /** Null for malformed or unregistered IDs: the screen shows "This game isn't available". */
 fun GameRegistry.findOrNull(gameId: String): GameDefinition? =

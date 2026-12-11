@@ -60,6 +60,7 @@ import app.bazilo.core.StartResult
 import app.bazilo.core.Store
 import app.bazilo.core.Team
 import app.bazilo.core.TeamMode
+import app.bazilo.core.toggleMute
 import app.bazilo.core.validateSetup
 import app.bazilo.navigation.InterceptBack
 import app.bazilo.navigation.NavActions
@@ -77,6 +78,7 @@ import app.bazilo.ui.component.BaziloDestination
 import app.bazilo.ui.component.BaziloDialog
 import app.bazilo.ui.component.BaziloFilterChip
 import app.bazilo.ui.component.BaziloIcon
+import app.bazilo.ui.component.BaziloIconButton
 import app.bazilo.ui.component.BaziloPrimaryButton
 import app.bazilo.ui.component.BaziloSecondaryButton
 import app.bazilo.ui.game.GameEffects
@@ -412,6 +414,8 @@ internal fun PauseScreen(app: AppContainer, nav: NavActions) {
     val game by app.flow.active.collectAsState()
     val active = game ?: return RestoreScreen(app, nav)
     val m = active.definition.metadata
+    val preferences by app.preferences.data.collectAsState(initial = Preferences())
+    val muted = !preferences.sound && !preferences.music
     val scope = rememberCoroutineScope()
     var confirmRestart by remember { mutableStateOf(false) }
     var confirmExit by remember { mutableStateOf(false) }
@@ -456,6 +460,12 @@ internal fun PauseScreen(app: AppContainer, nav: NavActions) {
                 BaziloSecondaryButton("Exit game", onClick = { confirmExit = true }, modifier = Modifier.fillMaxWidth())
             }
         }
+        BaziloIconButton(
+            icon = if (muted) BaziloIcon.SpeakerOff else BaziloIcon.Speaker,
+            contentDescription = if (muted) "Unmute" else "Mute",
+            onClick = { scope.launch { app.preferences.update { it.toggleMute() } } },
+            modifier = Modifier.align(Alignment.TopEnd).padding(BaziloSpacing.sm),
+        )
     }
     if (confirmRestart) {
         BaziloDialog(

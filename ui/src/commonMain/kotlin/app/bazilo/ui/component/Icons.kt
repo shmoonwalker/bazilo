@@ -24,6 +24,8 @@ enum class BaziloIcon {
     Party,
     Library,
     Settings,
+    Speaker,
+    SpeakerOff,
     Check,
     Close,
     Warning,
@@ -112,6 +114,42 @@ private fun DrawScope.drawBaziloIcon(icon: BaziloIcon, color: Color, strokeUnits
                 drawCircle(color, radius = 2.2f, center = Offset(9f, 8f), style = stroke)
                 drawPath(path { moveTo(4f, 16f); lineTo(20f, 16f) }, color, style = stroke)
                 drawCircle(color, radius = 2.2f, center = Offset(15f, 16f), style = stroke)
+            }
+
+            BaziloIcon.Speaker -> {
+                drawPath(
+                    path {
+                        moveTo(4f, 9f)
+                        lineTo(8f, 9f)
+                        lineTo(14f, 4.5f)
+                        lineTo(14f, 19.5f)
+                        lineTo(8f, 15f)
+                        lineTo(4f, 15f)
+                        close()
+                    },
+                    color,
+                    style = stroke,
+                )
+                drawPath(path { moveTo(17f, 9.5f); cubicTo(19f, 10.8f, 19f, 13.2f, 17f, 14.5f) }, color, style = stroke)
+                drawPath(path { moveTo(18.5f, 7f); cubicTo(22f, 9.2f, 22f, 14.8f, 18.5f, 17f) }, color, style = stroke)
+            }
+
+            BaziloIcon.SpeakerOff -> {
+                drawPath(
+                    path {
+                        moveTo(4f, 9f)
+                        lineTo(8f, 9f)
+                        lineTo(14f, 4.5f)
+                        lineTo(14f, 19.5f)
+                        lineTo(8f, 15f)
+                        lineTo(4f, 15f)
+                        close()
+                    },
+                    color,
+                    style = stroke,
+                )
+                drawPath(path { moveTo(17f, 8f); lineTo(22f, 16f) }, color, style = stroke)
+                drawPath(path { moveTo(22f, 8f); lineTo(17f, 16f) }, color, style = stroke)
             }
 
             BaziloIcon.Check -> {

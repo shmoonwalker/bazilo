@@ -86,13 +86,22 @@ fun SettingsScreen(
             }
         }
 
-        SettingsSection("Sound and vibration") {
+        SettingsSection("Sound, music and vibration") {
             PreferenceToggle(
-                label = "Sound",
+                label = "Sounds",
                 enabled = view.sound,
                 onToggle = {
                     scope.launch {
                         app.preferences.update { it.copy(sound = !it.sound) }
+                    }
+                },
+            )
+            PreferenceToggle(
+                label = "Music",
+                enabled = view.music,
+                onToggle = {
+                    scope.launch {
+                        app.preferences.update { it.copy(music = !it.music) }
                     }
                 },
             )

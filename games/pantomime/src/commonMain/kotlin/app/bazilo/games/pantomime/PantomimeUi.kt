@@ -80,7 +80,6 @@ import app.bazilo.ui.table.FlipCard
 import app.bazilo.ui.table.GuessBurst
 import app.bazilo.ui.table.OnFelt
 import app.bazilo.ui.table.OnFeltMuted
-import app.bazilo.ui.table.PodiumEntry
 import app.bazilo.ui.table.RaceLane
 import app.bazilo.ui.table.RaceTrack
 import app.bazilo.ui.table.SandTimer
@@ -189,11 +188,8 @@ object PantomimeUi : GameUi {
         val game = (session as PantomimeSession).game
         val v = game.view()
         val teams = game.config.teams
-        val order = teams.indices.sortedByDescending { v.scores[it] }
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            app.bazilo.ui.table.Podium(order.map { i -> PodiumEntry(teams[i].name, teams[i].colorIndex) { PointsPill(v.scores[i]) } })
-            RaceTrack(lanes(teams, v.scores, v.scores, v.winners), goal(v.scores), key = "final")
-        }
+        // The shell already draws the podium; the race track shows how close it was.
+        RaceTrack(lanes(teams, v.scores, v.scores, v.winners), goal(v.scores), key = "final")
     }
 }
 

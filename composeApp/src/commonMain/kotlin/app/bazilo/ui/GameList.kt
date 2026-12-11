@@ -1,38 +1,11 @@
 package app.bazilo.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import app.bazilo.cardMetadata
-import app.bazilo.core.GameMetadata
-import app.bazilo.ui.component.BaziloGameCard
 import app.bazilo.ui.theme.BaziloSpacing
 import app.bazilo.ui.theme.BaziloTheme
-
-@Composable
-internal fun GameCardColumn(
-    games: List<GameMetadata>,
-    onOpen: (GameMetadata) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    Column(
-        modifier = modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(BaziloSpacing.md),
-    ) {
-        games.forEach { game ->
-            BaziloGameCard(
-                name = game.name,
-                metadata = game.cardMetadata(),
-                onClick = { onOpen(game) },
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    }
-}
 
 @Composable
 internal fun ResultsCount(count: Int, modifier: Modifier = Modifier) {

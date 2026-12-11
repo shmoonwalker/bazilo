@@ -20,7 +20,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import app.bazilo.AppContainer
@@ -45,6 +44,7 @@ import app.bazilo.ui.component.BaziloIconButton
 import app.bazilo.ui.component.BaziloPlayerAvatar
 import app.bazilo.ui.component.BaziloPrimaryButton
 import app.bazilo.ui.component.BaziloSecondaryButton
+import app.bazilo.ui.table.seatColors
 import app.bazilo.ui.theme.BaziloSpacing
 import app.bazilo.ui.theme.BaziloTheme
 import kotlinx.coroutines.launch
@@ -262,23 +262,11 @@ private fun TeamField(team: Team, teams: List<Team>, onRename: (String) -> Unit)
 
 private fun newTeamId() = Random.nextLong().toULong().toString(36)
 
-/** Colour plus initial, and the name beside it: identity never relies on colour alone. */
+/** Colour plus initial, and the name beside it: identity never relies on colour alone. Same colours as at the table. */
 @Composable
 private fun Avatar(name: String, colorIndex: Int) {
-    val (background, content) = identityColors(colorIndex)
+    val (background, content) = seatColors(colorIndex)
     BaziloPlayerAvatar(name, background, content, contentDescription = null)
-}
-
-@Composable
-private fun identityColors(colorIndex: Int): Pair<Color, Color> {
-    val c = BaziloTheme.colors
-    val pairs = listOf(
-        c.primary to c.onPrimary,
-        c.accent to c.onAccent,
-        c.secondary to c.onSecondary,
-        c.primaryContainer to c.onPrimaryContainer,
-    )
-    return pairs[colorIndex.mod(pairs.size)]
 }
 
 @Composable

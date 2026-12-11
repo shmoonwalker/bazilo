@@ -1,5 +1,18 @@
 package app.bazilo.navigation
 
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
@@ -9,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -20,6 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.unit.IntOffset
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.navigation3.runtime.NavEntry
@@ -33,8 +48,10 @@ import app.bazilo.AppContainer
 import app.bazilo.explore.ExploreFilterState
 import app.bazilo.finder.FinderDraft
 import app.bazilo.game.SecureWindow
+import app.bazilo.ui.LocalSharedArt
 import app.bazilo.ui.component.BaziloBottomBar
 import app.bazilo.ui.component.BaziloDestination
+import app.bazilo.ui.table.reducedMotion
 import app.bazilo.ui.theme.BaziloScreen
 import app.bazilo.ui.theme.BaziloSpacing
 import app.bazilo.ui.theme.BaziloTheme
@@ -62,6 +79,7 @@ private val exploreFilterSaver = Saver<ExploreFilterState, String>(
  * saved UI state); NavDisplay shows Home's stack plus the selected tab's, so back from another tab's
  * root lands on Home, as in the Navigation 3 multiple-back-stacks pattern.
  */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun AppShell(app: AppContainer) {
     var nav by rememberSaveable(stateSaver = navStateSaver) { mutableStateOf(NavState()) }
@@ -118,11 +136,18 @@ fun AppShell(app: AppContainer) {
                 .background(BaziloTheme.colors.background)
                 .safeDrawingPadding(),
         ) {
-            NavDisplay(
-                entries = entries,
-                modifier = Modifier.weight(1f),
-                onBack = { actions.back() },
-            )
+            val reduced = reducedMotion()
+            SharedTransitionLayout(Modifier.weight(1f)) {
+                CompositionLocalProvider(LocalSharedArt provides this) {
+                    NavDisplay(
+                        entries = entries,
+                        onBack = { actions.back() },
+                        transitionSpec = { screenTransition(reduced, forward = true) },
+                        popTransitionSpec = { screenTransition(reduced, forward = false) },
+                        predictivePopTransitionSpec = { screenTransition(reduced, forward = false) },
+                    )
+                }
+            }
             if (nav.current.showsTabs) {
                 BaziloBottomBar(
                     selected = nav.tab,
@@ -134,6 +159,18 @@ fun AppShell(app: AppContainer) {
         if (covered) SecretCover()
     }
 }
+
+/** Screens slide in a little and scale up as they come; back plays it in reverse. Reduced motion: a plain cut. */
+private fun screenTransition(reduced: Boolean, forward: Boolean): ContentTransform {
+    if (reduced) return EnterTransition.None togetherWith ExitTransition.None
+    val move = tween<IntOffset>(SCREEN_MS)
+    val scale = tween<Float>(SCREEN_MS)
+    val sign = if (forward) 1 else -1
+    return (slideInHorizontally(move) { sign * it / 4 } + scaleIn(scale, if (forward) 0.92f else 1.04f) + fadeIn(tween(SCREEN_MS / 2))) togetherWith
+        (slideOutHorizontally(move) { -sign * it / 6 } + scaleOut(scale, if (forward) 1.04f else 0.92f) + fadeOut(tween(SCREEN_MS / 2)))
+}
+
+private const val SCREEN_MS = 320
 
 /** Covers private information while the app is in the background (FR-13). */
 @Composable

@@ -108,7 +108,7 @@ fun BaziloCategoryCard(
         horizontalAlignment = Alignment.Start,
     ) {
         Text(name, style = BaziloTheme.typography.caption, color = colors.text)
-        Text("$count games", style = BaziloTheme.typography.caption, color = colors.textMuted)
+        Text(if (count == 1) "1 game" else "$count games", style = BaziloTheme.typography.caption, color = colors.textMuted)
     }
 }
 

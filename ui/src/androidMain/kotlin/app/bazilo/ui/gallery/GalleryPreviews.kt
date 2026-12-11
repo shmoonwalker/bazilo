@@ -16,13 +16,13 @@ import app.bazilo.ui.theme.BaziloSpacing
 import app.bazilo.ui.theme.BaziloTheme
 import app.bazilo.ui.theme.BaziloThemeMode
 
-@Preview(name = "Light", showBackground = true, widthDp = 390, heightDp = 4400)
+@Preview(name = "Light", showBackground = true, widthDp = 390, heightDp = 5600)
 @Composable
 private fun GalleryLightPreview() {
     GalleryPreview(BaziloThemeMode.Light)
 }
 
-@Preview(name = "Dark", showBackground = true, widthDp = 390, heightDp = 4400)
+@Preview(name = "Dark", showBackground = true, widthDp = 390, heightDp = 5600)
 @Composable
 private fun GalleryDarkPreview() {
     GalleryPreview(BaziloThemeMode.Dark)

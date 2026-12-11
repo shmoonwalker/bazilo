@@ -17,7 +17,7 @@ Issue #13. Versions live in [`gradle/libs.versions.toml`](../../gradle/libs.vers
 
 OS minimums were decided on 2026-12-08 (see [decisions](../product/decisions.md)); change them in `libs.versions.toml` (Android) and `iosApp/Configuration/Config.xcconfig` (iOS).
 
-App version: `MARKETING_VERSION` (0.1.0) and `CURRENT_PROJECT_VERSION` (1) in `iosApp/Configuration/Config.xcconfig` are the single source; Android `versionName`/`versionCode` are read from that file.
+App version: `MARKETING_VERSION` (0.1.0) and `CURRENT_PROJECT_VERSION` (2) in `iosApp/Configuration/Config.xcconfig` are the single source; Android `versionName`/`versionCode` are read from that file.
 
 ## Layout
 | Path | What |

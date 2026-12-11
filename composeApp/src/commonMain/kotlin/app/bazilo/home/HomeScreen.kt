@@ -43,9 +43,9 @@ import app.bazilo.ui.component.BaziloCategoryCard
 import app.bazilo.ui.component.BaziloPrimaryButton
 import app.bazilo.ui.component.BaziloSecondaryButton
 import app.bazilo.ui.component.BaziloTopBar
+import app.bazilo.ui.table.CardPaper
 import app.bazilo.ui.table.GameArt
 import app.bazilo.ui.table.GameArtwork
-import app.bazilo.ui.table.CardPaper
 import app.bazilo.ui.table.OnFelt
 import app.bazilo.ui.table.felt
 import app.bazilo.ui.theme.BaziloBorder

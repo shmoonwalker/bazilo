@@ -1,6 +1,7 @@
 package app.bazilo.game
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -16,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -294,13 +296,14 @@ private fun SettingControl(spec: SettingSpec, value: SettingValue, onChange: (Se
 
         is SettingSpec.ChoiceSetting -> {
             Text(spec.label, style = BaziloTheme.typography.label, color = colors.textMuted)
-            spec.options.withIndex().chunked(2).forEach { row ->
+            spec.options.chunked(2).forEach { row ->
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(BaziloSpacing.sm)) {
-                    row.forEach { (i, option) ->
+                    row.forEach { option ->
                         val selected = value == SettingValue.Choice(option.value)
-                        // One star per step: options are listed from lightest to heaviest.
+                        // A radio dot, not stars: options are not always easy-to-hard.
+                        val tone = if (selected) colors.onPrimary else colors.primary
                         PictureToggle(option.label, selected, onClick = { onChange(SettingValue.Choice(option.value)) }, modifier = Modifier.weight(1f)) {
-                            Row { repeat(i + 1) { TableGlyph(TableIcon.STAR, if (selected) colors.onPrimary else colors.primary, size = 20.dp) } }
+                            Box(Modifier.size(22.dp).border(2.5.dp, tone, CircleShape).padding(5.dp).clip(CircleShape).background(if (selected) tone else Color.Transparent))
                         }
                     }
                     if (row.size == 1) Spacer(Modifier.weight(1f))
@@ -369,9 +372,9 @@ internal fun PauseScreen(app: AppContainer, nav: NavActions) {
     val ink = BaziloTheme.colors.onPrimaryContainer
     Box(Modifier.fillMaxSize().background(BaziloTheme.colors.background)) {
         Column(
-            Modifier.fillMaxSize().padding(12.dp).felt().padding(top = 32.dp),
+            Modifier.fillMaxSize().padding(12.dp).felt().padding(top = 24.dp, bottom = SheetRoom),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(BaziloSpacing.md),
+            verticalArrangement = Arrangement.spacedBy(BaziloSpacing.md, Alignment.CenterVertically),
         ) {
             RoundHeader("Paused", "paused") { TableGlyph(TableIcon.PAUSE, CardInk, size = 28.dp) }
             GameArtwork(m.id.art, Modifier.size(128.dp).clip(RoundedCornerShape(28.dp)))
@@ -467,7 +470,6 @@ internal fun ResultsScreen(app: AppContainer, nav: NavActions) {
             if (podium.isNotEmpty()) Podium(podium)
             // The podium shows the best three; the rest stay as lines.
             summary.lines.drop(if (podium.isEmpty()) 0 else 3).forEach { Body(it) }
-            app.ui(m.id)?.Results(active.session)
             BaziloPrimaryButton(
                 "Play again",
                 onClick = { leave { nav.replaceTop(Route.Setup(m.id.value, replayResultId = CURRENT)) } },
@@ -482,6 +484,7 @@ internal fun ResultsScreen(app: AppContainer, nav: NavActions) {
                     BaziloIcon(BaziloIcon.Home, contentDescription = null, tint = ink, size = 32.dp)
                 }
             }
+            app.ui(m.id)?.Results(active.session)
         }
         if (celebrate) Confetti("results", Modifier.matchParentSize())
     }
@@ -580,6 +583,9 @@ private fun Section(text: String, modifier: Modifier = Modifier) = Text(text, mo
 
 @Composable
 private fun Title(text: String) = Text(text, Modifier.semantics { heading() }, style = BaziloTheme.typography.headline, color = BaziloTheme.colors.text)
+
+/** Room the pause sheet takes at the bottom of the table. */
+private val SheetRoom = 300.dp
 
 /** The one big action on a screen. */
 private val BigButton = 64.dp

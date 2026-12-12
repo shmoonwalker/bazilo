@@ -116,9 +116,14 @@ object PantomimeUi : GameUi {
         val s = session as PantomimeSession
         val v = s.game.view()
         val current by rememberUpdatedState(s)
-        fun move(cue: GameEffects.Cue = GameEffects.Cue.TAP, block: Pantomime.(Int) -> Pantomime) {
-            effects.sound(cue)
-            onChange(current.move(effects.nowMs(), block))
+        fun move(moment: MimeMoment = MimeMoment.TAP, block: Pantomime.(Int) -> Pantomime) {
+            val before = current.game.view().phase
+            val next = current.move(effects.nowMs(), block)
+            onChange(next)
+            val after = next.game.view()
+            // A tap after the deadline does not score: the bell already owns that moment.
+            val timedOut = before == Phase.ACTING && after.phase == Phase.RESULT && after.last?.end == End.TIME
+            effects.play(if (timedOut) MimeMoment.TIME_UP else moment)
         }
 
         // A paused game only ever rests on a gate (no secret on screen), so coming back simply resumes it.
@@ -132,21 +137,19 @@ object PantomimeUi : GameUi {
                 val latest = current
                 if (latest.game.view().phase != Phase.ACTING) break
                 val next = latest.flush(effects.nowMs())
-                if (next.game !== latest.game) onChange(next)
+                if (next.game !== latest.game) {
+                    onChange(next)
+                    if (next.game.view().phase == Phase.RESULT && next.game.view().last?.end == End.TIME) {
+                        effects.play(MimeMoment.TIME_UP)
+                    }
+                }
             }
         }
 
         val seconds = (v.remainingMs + 999) / 1000
-        LaunchedEffect(seconds, v.phase) {
-            if (v.phase == Phase.ACTING && seconds in 1..10) {
-                effects.vibrate()
-                effects.sound(GameEffects.Cue.ALERT)
-            }
-        }
-        LaunchedEffect(v.phase, v.turn) {
-            if (v.phase == Phase.RESULT) {
-                effects.vibrate()
-                effects.sound(if (v.last?.end == End.GOT) GameEffects.Cue.SUCCESS else GameEffects.Cue.ALERT)
+        LaunchedEffect(seconds, v.phase, v.paused) {
+            if (v.phase == Phase.ACTING && !v.paused && actingTick(seconds) == MimeMoment.TICK) {
+                effects.play(MimeMoment.TICK)
             }
         }
 
@@ -172,7 +175,7 @@ object PantomimeUi : GameUi {
                                     move { pickLevel(it, level) }
                                 }
 
-                                Phase.HANDOFF -> Gate(v, teams[v.actor]) { move { ready(it) } }
+                                Phase.HANDOFF -> Gate(v, teams[v.actor]) { move(MimeMoment.FLIP) { ready(it) } }
 
                                 Phase.PEEK -> Peek(v, teams[v.actor], ::move)
 
@@ -365,7 +368,7 @@ private fun HandPhone(modifier: Modifier, ink: Color) = Canvas(modifier.clearAnd
 // ---------------------------------------------------------------- Peek
 
 @Composable
-private fun Peek(v: View, actor: TeamSpec, move: (GameEffects.Cue, Pantomime.(Int) -> Pantomime) -> Unit) {
+private fun Peek(v: View, actor: TeamSpec, move: (MimeMoment, Pantomime.(Int) -> Pantomime) -> Unit) {
     val card = v.card ?: return
     Panel(reserve = 90.dp) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { TeamTag(actor) }
@@ -373,13 +376,13 @@ private fun Peek(v: View, actor: TeamSpec, move: (GameEffects.Cue, Pantomime.(In
         Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) { ChallengeFace(card, 250.dp) }
         if (v.kind == Kind.CLASSIC) ChangeWord(v, move)
     }
-    GameButton("Start", Go, Modifier.fillMaxWidth(), height = 76.dp) { move(GameEffects.Cue.TAP) { go(it) } }
+    GameButton("Start", Go, Modifier.fillMaxWidth(), height = 76.dp) { move(MimeMoment.START) { go(it) } }
 }
 
 // ---------------------------------------------------------------- Acting
 
 @Composable
-private fun Acting(v: View, move: (GameEffects.Cue, Pantomime.(Int) -> Pantomime) -> Unit) {
+private fun Acting(v: View, move: (MimeMoment, Pantomime.(Int) -> Pantomime) -> Unit) {
     val card = v.card ?: return
     val reduced = reducedMotion()
     val urgent = v.remainingMs <= 10_000
@@ -425,20 +428,20 @@ private fun Acting(v: View, move: (GameEffects.Cue, Pantomime.(Int) -> Pantomime
         if (v.kind == Kind.CLASSIC) ChangeWord(v, move)
     }
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        FoulBuzzer { move(GameEffects.Cue.ALERT) { foul(it) } }
+        FoulBuzzer { move(MimeMoment.FOUL) { foul(it) } }
         if (v.kind == Kind.SPEED) {
             GameButton("Skip", Buzz.copy(alpha = 0.85f), Modifier.weight(1f), height = 84.dp, mark = false, description = "Skip: next word, no points") {
-                move(GameEffects.Cue.TAP) { miss(it) }
+                move(MimeMoment.SKIP) { miss(it) }
             }
         }
-        GameButton("Got it!", Go, Modifier.weight(1.4f), height = 84.dp, mark = true) { move(GameEffects.Cue.SUCCESS) { got(it) } }
+        GameButton("Got it!", Go, Modifier.weight(1.4f), height = 84.dp, mark = true) { move(gotIt(v.kind == Kind.SPEED)) { got(it) } }
     }
 }
 
 @Composable
-private fun ChangeWord(v: View, move: (GameEffects.Cue, Pantomime.(Int) -> Pantomime) -> Unit) {
+private fun ChangeWord(v: View, move: (MimeMoment, Pantomime.(Int) -> Pantomime) -> Unit) {
     Helper(if (v.canChange) "Change word" else "Word changed", "−2 points", Modifier.fillMaxWidth(), enabled = v.canChange) {
-        move(GameEffects.Cue.TAP) { change(it) }
+        move(MimeMoment.CHANGE) { change(it) }
     }
 }
 

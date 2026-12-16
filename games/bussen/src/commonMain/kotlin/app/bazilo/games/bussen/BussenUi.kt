@@ -390,7 +390,7 @@ private fun EmptySlot(question: Int, active: Boolean, cardW: Dp) {
             .drawBehind {
                 val r = CornerRadius(corner.toPx())
                 if (active) {
-                    drawRoundRect(CardPaper, cornerRadius = r)
+                    // An empty lime frame, not a white card face: a filled card read as "already dealt" (owner feedback).
                     drawRoundRect(BaziloIllustration.lime, cornerRadius = r, style = Stroke(3.dp.toPx()))
                 } else {
                     drawRoundRect(
@@ -403,7 +403,11 @@ private fun EmptySlot(question: Int, active: Boolean, cardW: Dp) {
             .clearAndSetSemantics { contentDescription = if (active) "Card $question: being asked" else "Card $question: still to come" },
         contentAlignment = Alignment.Center,
     ) {
-        QuestionPicture(question, Modifier.size(cardW * 0.62f, cardW * 0.44f), tint = if (active) null else OnFeltMuted)
+        if (active) {
+            Text("?", style = BaziloTheme.typography.display, color = BaziloIllustration.lime)
+        } else {
+            QuestionPicture(question, Modifier.size(cardW * 0.62f, cardW * 0.44f), tint = OnFeltMuted)
+        }
     }
 }
 

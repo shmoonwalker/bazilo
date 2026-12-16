@@ -198,4 +198,13 @@ class GameFlowTest {
         assertEquals("You did it together!", GameResult.Cooperative(true).summary(s).headline)
         assertEquals("Game over", GameResult.NoScore.summary(s).headline)
     }
+
+    @Test
+    fun tiedScoresShareAPlaceAndTheNextPlaceSkips() {
+        assertEquals(listOf(1, 1, 3), competitionRanks(listOf(9, 9, 4)))
+        assertEquals(listOf(1, 2, 2, 4, 4), competitionRanks(listOf(9, 5, 5, 2, 2)))
+        assertEquals(emptyList(), competitionRanks(emptyList()))
+        val tie = GameResult.Ranking(listOf("a" to 7, "b" to 7)).summary(setup())
+        assertEquals(ResultSummary("It's a tie!", listOf("1. Ann — 7", "1. Bo — 7")), tie)
+    }
 }

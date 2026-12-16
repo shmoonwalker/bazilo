@@ -132,8 +132,11 @@ fun FannedHand(
     }
 }
 
-/** One place on a [Podium]: a player or a team, with an optional [caption] (a team's members) and a [badge] on the block. */
-class PodiumEntry(val name: String, val colorIndex: Int, val caption: String? = null, val badge: @Composable () -> Unit = {})
+/**
+ * One place on a [Podium]: a player or a team, with an optional [caption] (a team's members) and a [badge] on the block.
+ * [place] (0 = first) sets the block height, so tied entries stand equally high; null means its position in the list.
+ */
+class PodiumEntry(val name: String, val colorIndex: Int, val caption: String? = null, val place: Int? = null, val badge: @Composable () -> Unit = {})
 
 /**
  * The best three of [ranked] (best first) on a podium on the felt, the best in the middle and highest, with
@@ -164,7 +167,7 @@ fun Podium(ranked: List<PodiumEntry>, modifier: Modifier = Modifier, wrapNames: 
                     )
                     entry.caption?.let { Text(it, style = BaziloTheme.typography.caption, color = OnFeltMuted, maxLines = 2, overflow = TextOverflow.Ellipsis) }
                     Box(
-                        Modifier.fillMaxWidth().height(heights[place]).clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp))
+                        Modifier.fillMaxWidth().height(heights[(entry.place ?: place).coerceIn(0, 2)]).clip(RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp))
                             .background(seatColors(entry.colorIndex).first),
                         contentAlignment = Alignment.TopCenter,
                     ) { Box(Modifier.padding(top = 10.dp)) { entry.badge() } }

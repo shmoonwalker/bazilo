@@ -25,6 +25,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertIs
 import kotlin.test.assertNull
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 import app.bazilo.core.Player as PartyPlayer
 
@@ -136,6 +137,18 @@ class TimeBombGameTest {
         val resumed = TimeBombSession(restored.game.resume(1, 0))
         assertTrue(resumed.secretOnScreen())
         assertEquals(Phase.LIVE, resumed.game.view().phase)
+    }
+
+    @Test
+    fun resumeFromThePauseScreenGoesLiveWithTheSameFuse() {
+        val start = TimeBombGame.start(setup(3), seed = 7) as TimeBombSession
+        val paused = TimeBombSession(start.game.arm(1, 1_000)).pause(nowMs = 2_000)
+        val heat = paused.game.view().heat
+        val resumed = paused.resume(nowMs = 60_000)
+        assertEquals(Phase.LIVE, resumed.game.view().phase)
+        assertEquals(heat, resumed.game.view().heat, "time on the pause screen does not burn the fuse")
+        assertEquals(heat, resumed.game.tick(1, 60_000).view().heat)
+        assertSame(start, start.resume(0), "outside a paused round Resume changes nothing")
     }
 
     @Test

@@ -66,8 +66,6 @@ import app.bazilo.ui.table.CardPaper
 import app.bazilo.ui.table.Flash
 import app.bazilo.ui.table.OnFelt
 import app.bazilo.ui.table.OnFeltMuted
-import app.bazilo.ui.table.Podium
-import app.bazilo.ui.table.PodiumEntry
 import app.bazilo.ui.table.SootyAvatar
 import app.bazilo.ui.table.breathing
 import app.bazilo.ui.table.felt
@@ -212,28 +210,21 @@ object TimeBombUi : GameUi {
         }
     }
 
-    /** The podium: fewest marks in the middle and highest; everyone else below. */
+    /** Everyone's marks, fewest first. The host's podium above already shows the winners, so no second podium. */
     @Composable
     override fun Results(session: GameSession) {
         val g = (session as TimeBombSession).game
-        val v = g.view()
         val teams = g.settings.teams
-        val entries = v.standings.sortedBy { it.marks }.map { st ->
-            val team = teams.firstOrNull { it.id == st.id }
-            val player = g.seats.firstOrNull { it.id == st.id }
-            val members = team?.members?.mapNotNull { id -> g.seats.firstOrNull { it.id == id }?.name }?.joinToString(", ")
-            Triple(st, PodiumEntry(st.label, team?.colorIndex ?: player?.colorIndex ?: 0, members) { Marks(st.marks, CardInk) }, members)
-        }
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Podium(entries.map { it.second })
-            entries.drop(3).forEach { (st, entry, _) ->
+            g.view().standings.sortedBy { it.marks }.forEach { st ->
+                val color = teams.firstOrNull { it.id == st.id }?.colorIndex ?: g.seats.firstOrNull { it.id == st.id }?.colorIndex ?: 0
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(BaziloTheme.colors.surface).padding(12.dp)
                         .semantics(mergeDescendants = true) {},
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    SootyAvatar(st.label, entry.colorIndex, 40.dp, st.marks)
+                    SootyAvatar(st.label, color, 40.dp, st.marks)
                     Text(st.label, Modifier.weight(1f), style = BaziloTheme.typography.title, color = BaziloTheme.colors.text)
                     Marks(st.marks, BaziloTheme.colors.text)
                 }
@@ -359,7 +350,7 @@ private fun Table(
 }
 
 /**
- * The bomb in the middle of the table, slid toward the holder and looking at them. Lit, it ticks on each [beat]
+ * The bomb in the middle of the table, slid toward the holder (never over them) and looking at them. Lit, it ticks on each [beat]
  * (a squash), wobbles and trembles harder as [heat] rises. Reduced motion: it only slides, without any spring.
  */
 @Composable
@@ -383,13 +374,14 @@ private fun BombOnTable(holder: Int, count: Int, lit: Boolean, heat: Float = 0f,
         }
     }
     BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        val side = minOf(maxWidth * 1.25f, maxHeight)
+        // It stays inside the ring of seats so the holder's face and name stay readable.
+        val side = minOf(maxWidth, maxHeight) * 0.8f
         val h = heat.coerceIn(0f, 1f)
         if (lit) HeatGlow(h, Modifier.size(side * 1.2f))
         Bomb(
             Modifier.size(side).graphicsLayer {
-                translationX = dx * maxWidth.toPx() * 0.3f + sin(wobble * 2 * PI.toFloat() * 3) * h * 6.dp.toPx()
-                translationY = dy * maxHeight.toPx() * 0.22f
+                translationX = dx * (maxWidth - side).toPx() / 2 + sin(wobble * 2 * PI.toFloat() * 3) * h * 6.dp.toPx()
+                translationY = dy * (maxHeight - side).toPx() / 2
                 rotationZ = sin(wobble * 2 * PI.toFloat()) * (2f + 9f * h)
                 scaleX = bump.value
                 scaleY = bump.value

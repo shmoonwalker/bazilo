@@ -145,6 +145,9 @@ interface GameSession {
     /** 5. Freeze timers and hide secrets. Time comes from the host's monotonic clock. */
     fun pause(nowMs: Long): GameSession
 
+    /** 5b. The player tapped Resume on the pause screen, phone in hand: a game may go straight back to play. */
+    fun resume(nowMs: Long): GameSession = this
+
     /** 6. Save as versioned private JSON. Restoring never lands on a visible secret. */
     fun checkpoint(nowMs: Long): String
 }

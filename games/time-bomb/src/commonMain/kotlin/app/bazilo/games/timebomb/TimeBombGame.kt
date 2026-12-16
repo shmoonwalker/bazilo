@@ -130,6 +130,9 @@ class TimeBombSession internal constructor(internal val game: TimeBomb) : GameSe
 
     override fun pause(nowMs: Long) = TimeBombSession(game.pause(nowMs))
 
+    /** Back to the live round with the fuse it had; a restore or background still lands on the Continue gate. */
+    override fun resume(nowMs: Long) = if (game.view().phase == Phase.PAUSED) TimeBombSession(game.resume(game.view().turn.round, nowMs)) else this
+
     override fun checkpoint(nowMs: Long) = game.checkpoint(nowMs)
 }
 

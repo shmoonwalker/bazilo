@@ -1,7 +1,9 @@
 package app.bazilo.playthrough
 
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.semantics.getOrNull
@@ -34,7 +36,7 @@ import kotlin.test.fail
 
 /** Phone-sized: 412 x 915 dp at 2x. */
 private const val DENSITY = 2f
-private val PHONE = Size(412 * DENSITY, 915 * DENSITY)
+val PHONE = Size(412 * DENSITY, 915 * DENSITY)
 
 /** One video frame per 50 ms of the test clock (20 fps). */
 private const val FRAME_MS = 50L
@@ -47,27 +49,38 @@ private val recordingsRoot: File? = System.getProperty("bazilo.recordings")?.let
  * host clock, so every run is identical. Frames go to `<recordings>/<flow>/`, key steps to `keyframes/`.
  */
 @OptIn(ExperimentalTestApi::class)
-fun playthrough(flow: String, seed: Long = 7, theme: ThemeMode = ThemeMode.LIGHT, script: Playthrough.() -> Unit) =
-    runSkikoComposeUiTest(size = PHONE, density = Density(DENSITY)) {
-        mainClock.autoAdvance = false
-        val app = AppContainer(
-            preferences = InMemoryStore(Preferences(theme = theme)),
-            library = InMemoryStore(Library()),
-            party = InMemoryStore(Party()),
-            session = InMemoryStore(null),
-            nowMs = { mainClock.currentTime },
-            newSeed = { seed },
-        )
-        setContent { App(app) }
-        Playthrough(flow, this).apply {
-            hold(600)
-            script()
-            encode()
-        }
+fun playthrough(
+    flow: String,
+    seed: Long = 7,
+    theme: ThemeMode = ThemeMode.LIGHT,
+    size: Size = PHONE,
+    density: Float = DENSITY,
+    party: Party = Party(),
+    script: Playthrough.() -> Unit,
+) = runSkikoComposeUiTest(size = size, density = Density(density)) {
+    mainClock.autoAdvance = false
+    val app = AppContainer(
+        preferences = InMemoryStore(Preferences(theme = theme)),
+        library = InMemoryStore(Library()),
+        party = InMemoryStore(party),
+        session = InMemoryStore(null),
+        nowMs = { mainClock.currentTime },
+        newSeed = { seed },
+    )
+    var focus: FocusManager? = null
+    setContent {
+        focus = LocalFocusManager.current
+        App(app)
     }
+    Playthrough(flow, this, clearFocus = { focus?.clearFocus() }).apply {
+        hold(600)
+        script()
+        encode()
+    }
+}
 
 @OptIn(ExperimentalTestApi::class)
-class Playthrough(private val flow: String, private val ui: SkikoComposeUiTest) {
+class Playthrough(private val flow: String, private val ui: SkikoComposeUiTest, private val clearFocus: () -> Unit = {}) {
     private val dir = recordingsRoot?.resolve(flow)?.apply {
         deleteRecursively()
         resolve("keyframes").mkdirs()
@@ -87,6 +100,14 @@ class Playthrough(private val flow: String, private val ui: SkikoComposeUiTest) 
     fun key(step: String) {
         val file = frame() ?: return
         file.copyTo(dir!!.resolve("keyframes/%02d-%s.png".format(++keys, step)), overwrite = true)
+    }
+
+    /** Saves the current screen to [file], recording or not, without the focus ring of the last tap (store screenshots). */
+    fun save(file: File) {
+        ui.runOnIdle(clearFocus)
+        hold(300)
+        file.parentFile.mkdirs()
+        ImageIO.write(ui.captureToImage().toAwtImage(), "png", file)
     }
 
     private fun frame(): File? {

@@ -74,3 +74,15 @@ tasks.register<Test>("recordPlaythroughs") {
     outputs.dir(recordings)
     outputs.upToDateWhen { false }
 }
+
+// Raw app screens for the store listings (StoreShotsTest), framed by scripts/store-screenshots.py.
+tasks.register<Test>("storeShots") {
+    group = "verification"
+    description = "Captures the store screenshot screens to docs/store/screenshots/raw."
+    testClassesDirs = jvmTest.get().testClassesDirs
+    classpath = jvmTest.get().classpath
+    useJUnit()
+    filter { includeTestsMatching("app.bazilo.playthrough.StoreShotsTest") }
+    systemProperty("bazilo.storeShots", rootProject.file("docs/store/screenshots/raw").absolutePath)
+    outputs.upToDateWhen { false }
+}

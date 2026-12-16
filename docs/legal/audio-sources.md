@@ -1,6 +1,8 @@
 # Audio sources
 
-Every clip in `ui/src/commonMain/composeResources/files` is CC0 1.0 (public domain). Attribution is not required. The app ships AAC in `.m4a` so Android and iOS can both play it. Effects are mono, 96 kbps. Music is stereo, 96 kbps. The whole set is 4.60 MB.
+Every clip in `ui/src/commonMain/composeResources/files` is CC0 1.0 (public domain). Attribution is not required. The app ships AAC in `.m4a` so Android and iOS can both play it. Effects are mono, 96 kbps. Music is stereo, 96 kbps. The whole set is 4.61 MB.
+
+The UI clicks (`tap`, `tap_soft`, `back`) are not recordings. `scripts/ui-clicks.py` generates them in this repository (a sine pop with a falling pitch, 5 ms fades, peak -18 to -22 dBFS so they sit well under game sounds). They are dedicated to the public domain under CC0 1.0.
 
 Where a row says the file was edited, the edit is a trim, a loop crossfade, a pitch change, or a new arrangement of that CC0 recording. The licence of the result stays CC0.
 
@@ -8,8 +10,10 @@ Where a row says the file was edited, the edit is a trim, a loop crossfade, a pi
 
 | File | Source | Author | Licence |
 | --- | --- | --- | --- |
-| `sounds/tap.m4a` | [Kenney Interface Sounds](https://kenney.nl/assets/interface-sounds), `click_001.ogg` | Kenney (www.kenney.nl) | CC0 |
-| `sounds/swoosh.m4a` | [Kenney Interface Sounds](https://kenney.nl/assets/interface-sounds), first 0.4 s of `scroll_001.ogg`, played quieter | Kenney (www.kenney.nl) | CC0 |
+| `sounds/tap.m4a` | Generated in-repo by `scripts/ui-clicks.py` (40 ms pop, 1500 to 820 Hz, peak -18 dBFS) | Bazilo | CC0 |
+| `sounds/tap_soft.m4a` | Generated in-repo by `scripts/ui-clicks.py` (28 ms pop, 1700 to 1150 Hz, peak -22 dBFS) | Bazilo | CC0 |
+| `sounds/back.m4a` | Generated in-repo by `scripts/ui-clicks.py` (50 ms pop, 1050 to 560 Hz, peak -19 dBFS) | Bazilo | CC0 |
+| `sounds/swoosh.m4a` | [Kenney Interface Sounds](https://kenney.nl/assets/interface-sounds), first 0.4 s of `scroll_001.ogg`, played quieter. Pantomime word change only; screen changes are silent | Kenney (www.kenney.nl) | CC0 |
 | `sounds/slide.m4a` | [Kenney Interface Sounds](https://kenney.nl/assets/interface-sounds), first 0.32 s of `scroll_003.ogg` | Kenney (www.kenney.nl) | CC0 |
 | `sounds/pop.m4a` | [Kenney Interface Sounds](https://kenney.nl/assets/interface-sounds), `pluck_001.ogg` | Kenney (www.kenney.nl) | CC0 |
 | `sounds/tick.m4a` | [Kenney Interface Sounds](https://kenney.nl/assets/interface-sounds), `tick_004.ogg` | Kenney (www.kenney.nl) | CC0 |

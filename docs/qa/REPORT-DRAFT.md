@@ -1,6 +1,6 @@
 # Bazilo QA draft
 
-Status: logic pass is done for all four games. UI keyframes are still being recorded. This file is the hand-off if the run is interrupted. Do not treat it as the final `docs/qa/REPORT.md`.
+Status: superseded by `docs/qa/REPORT.md`. Kept so the earlier hand-off is still in the branch history.
 
 Host: macOS x86_64, JDK 21 (`/usr/local/Cellar/openjdk@21/21.0.11`), Android SDK `~/Library/Android/sdk` in `local.properties` (gitignored). `timeout` is not on this Mac; every Gradle command used `perl -e 'alarm shift; exec @ARGV' SECONDS`. Kotlin/Native cannot compile `iosArm64` or `iosSimulatorArm64` on this host, so there is no iOS binary.
 

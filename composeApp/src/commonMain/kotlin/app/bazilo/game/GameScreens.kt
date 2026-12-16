@@ -212,7 +212,11 @@ internal fun SetupScreen(definition: GameDefinition, replay: Boolean, app: AppCo
     }
     val setupTeams = if (shuffleTeams) shuffledTeams else teams
     val setup = definition.setupFrom(current, settings, setupTeams)
-    val errors = definition.validateSetup(setup)
+    // Too few names to shuffle into two teams: ask for names, not for a team count.
+    val errors = definition.validateSetup(setup).let { all ->
+        if (!shuffleTeams || groups.isNotEmpty()) all
+        else listOf(SetupError(SetupError.Section.TEAMS, "Add at least four names, one per line.")) + all.filter { it.section != SetupError.Section.TEAMS }
+    }
 
     fun start(replace: Boolean) = scope.launch {
         when (val result = app.flow.start(definition, setup, replace)) {
@@ -277,9 +281,7 @@ internal fun SetupScreen(definition: GameDefinition, replay: Boolean, app: AppCo
                         shuffleCount = it
                         shuffleSeed = Random.nextLong()
                     }
-                    if (groups.isEmpty()) {
-                        Body("Each team needs at least two players.")
-                    } else {
+                    if (groups.isNotEmpty()) {
                         shuffledTeams.forEachIndexed { index, team ->
                             EditableTeam(
                                 team,
@@ -296,7 +298,7 @@ internal fun SetupScreen(definition: GameDefinition, replay: Boolean, app: AppCo
                 } else {
                     NamedTeams(teams, m.players.teams.teamCount, useStepper = isPantomime) { teams = it }
                 }
-                if (!shuffleTeams || groups.isNotEmpty()) Errors(SetupError.Section.TEAMS)
+                Errors(SetupError.Section.TEAMS)
             }
         } else {
             Column(Modifier.bringIntoViewRequester(sections.getValue(SetupError.Section.PLAYERS)), verticalArrangement = Arrangement.spacedBy(BaziloSpacing.sm)) {

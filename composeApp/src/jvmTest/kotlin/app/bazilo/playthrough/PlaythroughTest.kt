@@ -235,6 +235,14 @@ class PlaythroughTest {
         key("ten-teams-race")
     }
 
+    /** Shuffle mode with no names yet asks for names, never for an impossible team count. */
+    @Test fun pantomimeShuffleEmptyRoster() = playthrough("pantomime-shuffle-empty", seed = 3) {
+        openGame("Pantomime")
+        tap("Shuffle us")
+        assertTrue(has("Add at least four names, one per line."))
+        assertTrue(!has("2147483647"))
+    }
+
     /** Speed with shuffled teams, a skip, all three time bands and a foul that keeps the turn going. */
     @Test fun pantomimeRush() = playthrough("pantomime-rush", seed = 11) {
         openGame("Pantomime")

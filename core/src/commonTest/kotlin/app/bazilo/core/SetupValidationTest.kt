@@ -71,4 +71,11 @@ class SetupValidationTest {
         }
         assertEquals("Needs an odd number", errors(game.validSetup(), strict).single().message)
     }
+
+    @Test
+    fun openTeamCountNeverShowsIntMax() {
+        val g = CountingGame(players = PlayerRules(4, 20, 4..12, namesRequired = false, teams = TeamRules(TeamMode.REQUIRED, 2..Int.MAX_VALUE), teamsOnly = true))
+        assertEquals("Make at least 2 teams.", errors(GameSetup(emptyList(), settings = g.settings.defaults()), g).first().message)
+        assertEquals("Make 2–4 teams.", teamCountMessage(2..4))
+    }
 }

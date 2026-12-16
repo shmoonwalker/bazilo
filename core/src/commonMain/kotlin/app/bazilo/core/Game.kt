@@ -179,12 +179,19 @@ private fun GameDefinition.settingErrors(setup: GameSetup) = settings.mapNotNull
     if (value == null || !spec.accepts(value)) SetupError(SetupError.Section.SETTINGS, "Check “${spec.label}”.") else null
 }
 
+/** An open upper bound (Int.MAX_VALUE) is not a number to show. */
+internal fun teamCountMessage(count: IntRange) = when {
+    count.last == Int.MAX_VALUE -> "Make at least ${count.first} teams."
+    count.first == count.last -> "Make ${count.first} teams."
+    else -> "Make ${count.first}–${count.last} teams."
+}
+
 private fun teamsOnlyErrors(rules: TeamRules, setup: GameSetup): List<SetupError> {
     fun error(message: String) = listOf(SetupError(SetupError.Section.TEAMS, message))
     val names = setup.teams.map { it.name.trim().lowercase() }
     return when {
         setup.players.isNotEmpty() || setup.teams.any { it.memberIds.isNotEmpty() } -> error("This game is played by teams, without players.")
-        setup.teams.size !in rules.teamCount -> error("Make ${rules.teamCount.first}–${rules.teamCount.last} teams.")
+        setup.teams.size !in rules.teamCount -> error(teamCountMessage(rules.teamCount))
         names.any { it.isEmpty() } -> error("Give every team a name.")
         names.toSet().size != names.size -> error("Give each team a different name.")
         setup.teams.map { it.id }.toSet().size != setup.teams.size -> error("Each team must be unique.")
@@ -196,8 +203,8 @@ private fun teamErrors(rules: TeamRules, setup: GameSetup, playerIds: Set<String
     fun error(message: String) = listOf(SetupError(SetupError.Section.TEAMS, message))
     val teams = setup.teams
     if (rules.mode == TeamMode.NONE) return if (teams.isEmpty()) emptyList() else error("This game is played without teams.")
-    if (teams.isEmpty()) return if (rules.mode == TeamMode.REQUIRED) error("Make ${rules.teamCount.first}–${rules.teamCount.last} teams.") else emptyList()
-    if (teams.size !in rules.teamCount) return error("Make ${rules.teamCount.first}–${rules.teamCount.last} teams.")
+    if (teams.isEmpty()) return if (rules.mode == TeamMode.REQUIRED) error(teamCountMessage(rules.teamCount)) else emptyList()
+    if (teams.size !in rules.teamCount) return error(teamCountMessage(rules.teamCount))
     val members = teams.flatMap { it.memberIds }
     if (members.toSet().size != members.size) return error("A player can only be in one team.")
     if (members.toSet() != playerIds) return error("Put every player in a team.")

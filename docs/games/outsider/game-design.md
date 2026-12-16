@@ -60,4 +60,4 @@ Playtest both count limits, first-seat bluffing, handoff privacy, whether the tw
 - **Votes revealed one by one, leaders last**, so the count builds to the unmasking; individual ballots are never shown.
 - **Kept:** one outsider, plurality with tie escape, no runoff, 1–5 rounds, 1–2 clue laps, the word packs and the deal order.
 - **Not done (play brief ideas):** a Mix theme, bigger word packs, Redo round and Remove player from Pause. Each needs content or shell work outside this change.
-- **Saves.** The checkpoint is now version 2 and the game's `stateVersion` is 2. v1 saves are rejected cleanly: the host reports them as incompatible and offers to discard.
+- **Saves.** The checkpoint is version 3 and the game's `stateVersion` is 3 (v3 also saves the discussion clock, so pause and save-and-exit continue the countdown). v1 and v2 saves are rejected cleanly: the host reports them as incompatible and offers to discard.

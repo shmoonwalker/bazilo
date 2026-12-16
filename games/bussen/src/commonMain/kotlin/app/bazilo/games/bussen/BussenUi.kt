@@ -108,7 +108,6 @@ import app.bazilo.ui.table.GuessBurst
 import app.bazilo.ui.table.OnFelt
 import app.bazilo.ui.table.OnFeltMuted
 import app.bazilo.ui.table.PlayerChip
-import app.bazilo.ui.table.PodiumEntry
 import app.bazilo.ui.table.RoundHeader
 import app.bazilo.ui.table.SeatAvatar
 import app.bazilo.ui.table.VerdictBadge
@@ -167,7 +166,7 @@ object BussenUi : GameUi {
         Table(v, s.game.roster, s.game.rules, ::act)
     }
 
-    /** Who rode the bus and how many tries; no scores, no winner. */
+    /** Who rode the bus and how many tries, as a plain list: no scores, no winner, so no podium. */
     @Composable
     override fun Results(session: GameSession) {
         val s = session as BussenSession
@@ -177,10 +176,8 @@ object BussenUi : GameUi {
             Text("The bus", Modifier.semantics { heading() }, style = BaziloTheme.typography.title, color = BaziloTheme.colors.text)
             if (v.rides.isEmpty()) {
                 Text("Nobody rode the bus: every hand was empty.", style = BaziloTheme.typography.body, color = BaziloTheme.colors.text)
-            } else {
-                Podium(v.rides, roster)
             }
-            v.rides.drop(3).forEach { ride ->
+            v.rides.forEach { ride ->
                 val p = roster.getValue(ride.player)
                 Row(
                     Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(BaziloTheme.colors.surface).padding(12.dp)
@@ -280,15 +277,6 @@ private fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScop
     modifier.fillMaxWidth().felt().padding(Pad),
     verticalArrangement = Arrangement.spacedBy(12.dp),
     content = content,
-)
-
-/** The riders on the kit's podium, fewest tries in the middle; tries on every block, no winner text. */
-@Composable
-private fun Podium(rides: List<Ride>, roster: Map<String, Player>) = app.bazilo.ui.table.Podium(
-    rides.sortedBy { it.tries }.map { ride ->
-        val p = roster.getValue(ride.player)
-        PodiumEntry(p.name, p.colorIndex) { TriesPill(ride.tries, total = true) }
-    },
 )
 
 // ---------------------------------------------------------------- Deal
@@ -829,10 +817,13 @@ private fun Chevron(modifier: Modifier) {
     }
 }
 
-/** Every hand, face-up, in seat order; two columns for big tables. Scrolls to [highlight]. */
+/**
+ * Every hand, face-up, in seat order; two columns for big tables, and from three players under the pyramid
+ * (it leaves too little room for a column of full hands). Scrolls to [highlight].
+ */
 @Composable
 private fun Hands(v: View, roster: List<Player>, highlight: String?, positions: MutableMap<String, Rect>, modifier: Modifier) {
-    val two = roster.size > 6
+    val two = roster.size > 6 || (v.stage == Stage.PYRAMID && roster.size > 2)
     val state = rememberLazyGridState()
     val reduced = reducedMotion()
     LaunchedEffect(highlight) {
@@ -844,7 +835,8 @@ private fun Hands(v: View, roster: List<Player>, highlight: String?, positions: 
     val showGuess = v.lastGuess?.takeIf { v.stage != Stage.BUS }
     val glow = breathing()
     val cardW = when {
-        two -> 27.dp
+        roster.size > 6 -> 27.dp
+        two -> 30.dp
         roster.size <= 4 -> 40.dp
         else -> 34.dp
     }

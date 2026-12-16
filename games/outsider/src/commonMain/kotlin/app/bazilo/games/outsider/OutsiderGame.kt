@@ -54,8 +54,9 @@ object OutsiderGame : GameDefinition {
             winning = "After the last round, the highest total score wins. Joint leaders share the win.",
         ),
         contentRating = ContentRating.EVERYONE,
-        // 2: last-chance guess, timer and the final reveal before finishing. v1 saves are reported as incompatible.
-        stateVersion = 2,
+        // 2: last-chance guess, timer and the final reveal before finishing. 3: the discussion clock is saved.
+        // Older saves are reported as incompatible.
+        stateVersion = 3,
     )
 
     override val settings = listOf(

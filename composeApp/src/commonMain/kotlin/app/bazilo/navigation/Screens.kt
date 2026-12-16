@@ -137,7 +137,7 @@ private fun GameScreen(registry: GameRegistry, gameId: String, onBack: () -> Uni
     }
 }
 
-/** Simple scrolling screen: optional back, heading, details, links, then [content]. */
+/** Simple scrolling screen: optional back, heading, details, links, then [content]; [bottomBar] stays pinned below it. */
 @Composable
 internal fun Placeholder(
     title: String,
@@ -145,12 +145,13 @@ internal fun Placeholder(
     onBack: (() -> Unit)? = null,
     links: List<Pair<String, () -> Unit>> = emptyList(),
     topBar: (@Composable () -> Unit)? = null,
+    bottomBar: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit = {},
-) {
+) = Column(Modifier.fillMaxSize().background(BaziloTheme.colors.background)) {
     Column(
         Modifier
-            .fillMaxSize()
-            .background(BaziloTheme.colors.background)
+            .weight(1f)
+            .fillMaxWidth()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = BaziloScreen.paddingInline, vertical = BaziloSpacing.lg),
         verticalArrangement = Arrangement.spacedBy(BaziloSpacing.md),
@@ -169,5 +170,12 @@ internal fun Placeholder(
         if (details != null) Text(details, style = BaziloTheme.typography.body, color = BaziloTheme.colors.textMuted)
         links.forEach { (label, onClick) -> BaziloPrimaryButton(label, onClick = onClick, modifier = Modifier.fillMaxWidth()) }
         content()
+    }
+    if (bottomBar != null) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = BaziloScreen.paddingInline, vertical = BaziloSpacing.sm),
+            verticalArrangement = Arrangement.spacedBy(BaziloSpacing.xs),
+            content = bottomBar,
+        )
     }
 }

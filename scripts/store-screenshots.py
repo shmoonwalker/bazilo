@@ -29,7 +29,7 @@ CAPTIONS = {
     "03-pantomime-setup": "Make teams\nor shuffle us",
     "04-time-bomb-setup": "Pass the bomb\nbefore it goes BOOM",
     "05-outsider-setup": "Who is the\noutsider?",
-    "06-bussen-setup": "Flip cards.\nRide the bus.",
+    "06-bussen-setup": "Flip cards.\nClimb the pyramid.",
     "07-settings": "Sound, music and\nvibration: your call",
 }
 

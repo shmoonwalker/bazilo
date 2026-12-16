@@ -79,8 +79,9 @@ class GameFlow(
     /** Leaving results clears the saved outcome (session lifecycle: Completed -> None). */
     suspend fun finish() {
         state.value?.let { lastPlayed = it.definition.metadata.id to it.setup }
-        state.value = null
+        // Discard first, as in quit(): clearing the game shows RestoreScreen, which would reload the finished save.
         sessions.discard()
+        state.value = null
     }
 
     suspend fun load(): SessionLoad = sessions.load().also { if (it is SessionLoad.Ready) state.value = it.game }

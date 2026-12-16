@@ -29,6 +29,7 @@ import app.bazilo.core.Party
 import app.bazilo.core.Recommendation
 import app.bazilo.label
 import app.bazilo.ui.SectionHeading
+import app.bazilo.ui.audio.Sound
 import app.bazilo.ui.component.BaziloEmptyState
 import app.bazilo.ui.component.BaziloFilterChip
 import app.bazilo.ui.component.BaziloGameCard
@@ -63,7 +64,7 @@ fun FinderScreen(
             .padding(horizontal = BaziloScreen.paddingInline, vertical = BaziloSpacing.lg),
         verticalArrangement = Arrangement.spacedBy(BaziloSpacing.md),
     ) {
-        BaziloSecondaryButton(label = "Back", onClick = onBack)
+        BaziloSecondaryButton(label = "Back", onClick = onBack, sound = Sound.BACK)
         SectionHeading("Find a game")
         Text(
             text = "Choose how many are playing. Time, format and difficulty are optional — player count is never relaxed.",
@@ -179,7 +180,7 @@ fun RecommendationsScreen(
             .padding(horizontal = BaziloScreen.paddingInline, vertical = BaziloSpacing.lg),
         verticalArrangement = Arrangement.spacedBy(BaziloSpacing.md),
     ) {
-        BaziloSecondaryButton(label = "Back", onClick = onBack)
+        BaziloSecondaryButton(label = "Back", onClick = onBack, sound = Sound.BACK)
         SectionHeading("Recommendations")
 
         when (val state = results) {

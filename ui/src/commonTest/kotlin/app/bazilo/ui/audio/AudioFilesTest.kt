@@ -11,6 +11,7 @@ class AudioFilesTest {
         assertTrue(Sound.entries.all { it.asset.endsWith(".m4a") && it.asset.startsWith("files/sounds/") })
         assertTrue(Track.entries.all { it.asset.endsWith(".m4a") && it.asset.startsWith("files/music/") })
         assertEquals("files/sounds/drum_roll.m4a", Sound.DRUM_ROLL.asset)
+        assertEquals("files/sounds/tap_soft.m4a", Sound.TAP_SOFT.asset)
         assertEquals("files/music/time_bomb.m4a", Track.TIME_BOMB.asset)
     }
 

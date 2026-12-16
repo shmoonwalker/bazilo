@@ -97,13 +97,6 @@ fun AppShell(app: AppContainer) {
             audio.play(track)
         }
     }
-    var heardRoute by remember { mutableStateOf(false) }
-    LaunchedEffect(route) {
-        if (heardRoute) {
-            audio.play(Sound.SWOOSH)
-        }
-        heardRoute = true
-    }
     // The app's lifecycle, read outside NavDisplay (entries have their own). ON_PAUSE is iOS
     // will-resign-active, before the app-switcher snapshot; on Android it precedes ON_STOP.
     LifecycleEventEffect(Lifecycle.Event.ON_PAUSE) {
@@ -156,7 +149,10 @@ fun AppShell(app: AppContainer) {
                 CompositionLocalProvider(LocalSharedArt provides this) {
                     NavDisplay(
                         entries = entries,
-                        onBack = { actions.back() },
+                        onBack = {
+                            audio.play(Sound.BACK)
+                            actions.back()
+                        },
                         transitionSpec = { screenTransition(reduced, forward = true) },
                         popTransitionSpec = { screenTransition(reduced, forward = false) },
                         predictivePopTransitionSpec = { screenTransition(reduced, forward = false) },
@@ -212,8 +208,12 @@ class NavActions(private val state: () -> NavState, private val update: (NavStat
 /** Gameplay intercepts back before NavDisplay does, so back opens pause instead of previewing a pop. */
 @Composable
 internal fun InterceptBack(onBack: () -> Unit) {
+    val audio = LocalAudio.current
     NavigationBackHandler(
         state = rememberNavigationEventState(NavigationEventInfo.None),
-        onBackCompleted = onBack,
+        onBackCompleted = {
+            audio.play(Sound.BACK)
+            onBack()
+        },
     )
 }

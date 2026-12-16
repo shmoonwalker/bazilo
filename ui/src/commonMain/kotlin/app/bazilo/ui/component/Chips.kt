@@ -71,7 +71,7 @@ fun BaziloFilterChip(
                 role = Role.Checkbox,
                 enabled = enabled,
                 onClick = {
-                    audio.play(Sound.TAP)
+                    audio.play(Sound.TAP_SOFT)
                     onClick()
                 },
             )

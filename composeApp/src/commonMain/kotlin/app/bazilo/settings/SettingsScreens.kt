@@ -28,6 +28,7 @@ import app.bazilo.core.Preferences
 import app.bazilo.core.ThemeMode
 import app.bazilo.label
 import app.bazilo.ui.SectionHeading
+import app.bazilo.ui.audio.Sound
 import app.bazilo.ui.component.BaziloDialog
 import app.bazilo.ui.component.BaziloFilterChip
 import app.bazilo.ui.component.BaziloSecondaryButton
@@ -56,7 +57,7 @@ fun SettingsScreen(
             .padding(horizontal = BaziloScreen.paddingInline, vertical = BaziloSpacing.lg),
         verticalArrangement = Arrangement.spacedBy(BaziloSpacing.md),
     ) {
-        BaziloSecondaryButton(label = "Back", onClick = onBack)
+        BaziloSecondaryButton(label = "Back", onClick = onBack, sound = Sound.BACK)
         SectionHeading("Settings")
 
         SettingsSection("Theme") {

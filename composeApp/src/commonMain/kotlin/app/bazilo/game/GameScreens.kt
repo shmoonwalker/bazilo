@@ -575,6 +575,7 @@ internal fun PauseScreen(app: AppContainer, nav: NavActions) {
             icon = if (muted) BaziloIcon.SpeakerOff else BaziloIcon.Speaker,
             contentDescription = if (muted) "Unmute" else "Mute",
             onClick = { scope.launch { app.preferences.update { it.toggleMute() } } },
+            sound = Sound.TAP_SOFT,
             modifier = Modifier.align(Alignment.TopEnd).padding(BaziloSpacing.sm),
         )
     }

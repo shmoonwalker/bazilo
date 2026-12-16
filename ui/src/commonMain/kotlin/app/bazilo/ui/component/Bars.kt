@@ -151,7 +151,7 @@ private fun DestinationItem(
                 indication = null,
                 role = Role.Tab,
                 onClick = {
-                    audio.play(Sound.TAP)
+                    audio.play(Sound.TAP_SOFT)
                     onSelect(destination)
                 },
             )

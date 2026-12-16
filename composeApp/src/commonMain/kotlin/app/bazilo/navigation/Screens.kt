@@ -36,6 +36,7 @@ import app.bazilo.party.PartyScreen
 import app.bazilo.party.PlayersScreen
 import app.bazilo.party.TeamsScreen
 import app.bazilo.settings.SettingsScreen
+import app.bazilo.ui.audio.Sound
 import app.bazilo.ui.component.BaziloPrimaryButton
 import app.bazilo.ui.component.BaziloSecondaryButton
 import app.bazilo.ui.theme.BaziloScreen
@@ -154,7 +155,7 @@ internal fun Placeholder(
             .padding(horizontal = BaziloScreen.paddingInline, vertical = BaziloSpacing.lg),
         verticalArrangement = Arrangement.spacedBy(BaziloSpacing.md),
     ) {
-        if (onBack != null) BaziloSecondaryButton("Back", onClick = onBack)
+        if (onBack != null) BaziloSecondaryButton("Back", onClick = onBack, sound = Sound.BACK)
         if (topBar != null) {
             topBar()
         } else {

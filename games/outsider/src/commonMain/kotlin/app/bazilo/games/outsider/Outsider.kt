@@ -32,7 +32,10 @@ import kotlinx.serialization.json.Json
 }
 
 val TIMER_CHOICES = listOf(0, 60, 120, 180)
-internal const val SAVE_VERSION = 2
+
+/** +30s can be tapped often, but a saved clock beyond a day is not a real table. */
+private const val MAX_DISCUSS_SECONDS = 86_400
+internal const val SAVE_VERSION = 3
 
 enum class Phase { ROLE_PASS, CLUES, DISCUSS, VOTE_PASS, GUESS, ROUND_RESULT, FINISHED }
 
@@ -61,6 +64,9 @@ data class PublicView(
     val scores: Map<String, Int>,
     val result: Result?,
     val winners: List<String>,
+    /** Discussion countdown: seconds left and the ring's full length (grows with +30s). */
+    val discussLeft: Int,
+    val discussFull: Int,
 )
 sealed class PrivateView {
     data class Role(val actor: String, val word: String?) : PrivateView() // null: outsider
@@ -78,6 +84,8 @@ private enum class Kind { HIDE_ROLE, CLUE_DONE, START_VOTE, VOTE, JUDGE, NEXT }
     val seed: Int,
     val moves: List<Move>,
     val paused: Boolean,
+    val discussLeft: Int? = null,
+    val discussFull: Int? = null,
 )
 private val wire = Json { encodeDefaults = true }
 
@@ -107,6 +115,8 @@ private data class State(
     val paused: Boolean = false,
     val votes: List<String> = emptyList(),
     val last: Result? = null,
+    val discussLeft: Int? = null,
+    val discussFull: Int? = null,
 )
 
 /** Successful reveal has two distinct outputs. Neither changes the covered source. */
@@ -143,6 +153,7 @@ class Outsider private constructor(private val config: Config, private val seed:
                 }
                 game = game.apply(move)
             }
+            if (saved.discussLeft != null && saved.discussFull != null) game = game.discussClock(saved.discussLeft, saved.discussFull)
             return if (saved.paused) game.pause() else game
         }
     }
@@ -171,6 +182,8 @@ class Outsider private constructor(private val config: Config, private val seed:
         config.theme, config.difficulty, s.paused, s.scores.toMap(),
         s.last?.let { it.copy(tally = it.tally.toMap(), points = it.points.toMap()) },
         if (s.phase == Phase.FINISHED) ids.filter { s.scores.getValue(it) == s.scores.values.maxOrNull() } else emptyList(),
+        s.discussLeft ?: config.timerSeconds,
+        s.discussFull ?: config.timerSeconds,
     )
 
     fun openPrivate(player: String): Opened {
@@ -186,10 +199,18 @@ class Outsider private constructor(private val config: Config, private val seed:
     fun cover() = withState(s.copy(open = false))
     fun pause() = withState(s.copy(open = false, paused = true))
     fun resume() = withState(s.copy(open = false, paused = false))
-    fun checkpoint(): String = wire.encodeToString(Save("outsider", SAVE_VERSION, config, seed, s.history, s.paused))
+    fun checkpoint(): String = wire.encodeToString(Save("outsider", SAVE_VERSION, config, seed, s.history, s.paused, s.discussLeft, s.discussFull))
     fun hideAndPass(player: String) = apply(Move(Kind.HIDE_ROLE, s.round, player, null))
     fun finishClue(player: String) = apply(Move(Kind.CLUE_DONE, s.round, player, null))
     fun startVote() = apply(Move(Kind.START_VOTE, s.round, null, null))
+
+    /** The table's countdown, kept so pause and save-and-exit resume it. Ignored outside a running discussion. */
+    fun discussClock(left: Int, full: Int): Outsider {
+        if (s.phase != Phase.DISCUSS || s.paused || config.timerSeconds == 0) return this
+        // Clamped, not trusted: the values also come back from a saved file.
+        val f = full.coerceIn(config.timerSeconds, MAX_DISCUSS_SECONDS)
+        return withState(s.copy(discussLeft = left.coerceIn(0, f), discussFull = f))
+    }
     fun castVote(player: String, target: String) = apply(Move(Kind.VOTE, s.round, player, target))
 
     /** The table's call on a caught outsider's spoken guess. */
@@ -223,7 +244,7 @@ class Outsider private constructor(private val config: Config, private val seed:
 
             Kind.START_VOTE -> {
                 require(s.phase == Phase.DISCUSS)
-                s.copy(phase = Phase.VOTE_PASS)
+                s.copy(phase = Phase.VOTE_PASS, discussLeft = null, discussFull = null)
             }
 
             Kind.VOTE -> {

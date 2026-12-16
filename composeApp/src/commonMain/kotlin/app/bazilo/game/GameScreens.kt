@@ -229,6 +229,16 @@ internal fun SetupScreen(definition: GameDefinition, replay: Boolean, app: AppCo
     Placeholder(
         "Set up",
         onBack = nav::back,
+        // Always on screen, and visibly off (with the first reason) until the setup is valid.
+        bottomBar = {
+            errors.firstOrNull()?.let { ErrorText(it.message) }
+            BaziloPrimaryButton(
+                "Start",
+                onClick = { start(replace = false) },
+                modifier = Modifier.fillMaxWidth().heightIn(min = BigButton),
+                enabled = errors.isEmpty(),
+            )
+        },
         topBar = {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(BaziloSpacing.md)) {
                 GameArtwork(m.id.art, Modifier.size(64.dp).clip(RoundedCornerShape(18.dp)))
@@ -336,13 +346,6 @@ internal fun SetupScreen(definition: GameDefinition, replay: Boolean, app: AppCo
                 BaziloSecondaryButton("Reset to defaults", onClick = { settings = definition.initialSettings() }, modifier = Modifier.fillMaxWidth())
             }
         }
-        if (errors.isNotEmpty()) ErrorText("Fix the items above to start.")
-        BaziloPrimaryButton(
-            "Start",
-            onClick = { start(replace = false) },
-            modifier = Modifier.fillMaxWidth().heightIn(min = BigButton),
-            enabled = !isPantomime || errors.isEmpty(),
-        )
     }
     if (askReplace) {
         BaziloDialog(

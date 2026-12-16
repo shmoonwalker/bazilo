@@ -36,6 +36,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -136,7 +137,11 @@ object OutsiderUi : GameUi {
 
                 Phase.CLUES -> Clues(v, seat) { move { OutsiderSession(finishClue(actor!!)) } }
 
-                Phase.DISCUSS -> Discuss(v, effects) { move { OutsiderSession(startVote()) } }
+                Phase.DISCUSS -> Discuss(
+                    v,
+                    effects,
+                    onClock = { left, full -> move { OutsiderSession(discussClock(left, full)) } },
+                ) { move { OutsiderSession(startVote()) } }
 
                 Phase.GUESS, Phase.ROUND_RESULT, Phase.FINISHED -> Reveal(
                     v,
@@ -350,20 +355,22 @@ private fun Laps(lap: Int, of: Int) = Row(
 
 /**
  * Talk it over: the big countdown (or the mask, timer off) in the ring, "+30s" and "Vote now". The timer only
- * nudges: at 0:00 it chimes once and the button breathes; it never moves the game on.
- * shortcut: the countdown restarts after a pause (it lives in this screen only); keep its start in the session if players mind.
+ * nudges: at 0:00 it chimes once and the button breathes; it never moves the game on. Every second goes back to
+ * the session ([onClock]), so pause and save-and-exit resume where it was.
  */
 @Composable
-private fun Discuss(v: PublicView, effects: GameEffects, onVote: () -> Unit) {
+private fun Discuss(v: PublicView, effects: GameEffects, onClock: (left: Int, full: Int) -> Unit, onVote: () -> Unit) {
     val total = v.timerSeconds
-    var left by remember(v.round) { mutableIntStateOf(total) }
-    var full by remember(v.round) { mutableIntStateOf(total) }
+    var left by remember(v.round) { mutableIntStateOf(v.discussLeft) }
+    var full by remember(v.round) { mutableIntStateOf(v.discussFull) }
     var extra by remember(v.round) { mutableIntStateOf(0) }
+    val clock by rememberUpdatedState(onClock)
     LaunchedEffect(v.round, extra) {
         if (total == 0) return@LaunchedEffect
         while (left > 0) {
             delay(1000)
             left--
+            clock(left, full)
             when (discussTick(left)) {
                 OutsiderMoment.TICK -> effects.play(OutsiderMoment.TICK)
 
@@ -385,6 +392,7 @@ private fun Discuss(v: PublicView, effects: GameEffects, onVote: () -> Unit) {
                 BaziloSecondaryButton("+30s", modifier = OnPaper, onClick = {
                     left += 30
                     full = maxOf(full, left)
+                    onClock(left, full)
                     extra++ // restarts the ticker if it had run out
                 })
             }
@@ -592,7 +600,8 @@ private fun Reveal(v: PublicView, effects: GameEffects, onJudge: (Boolean) -> Un
                         .semantics(mergeDescendants = true) { contentDescription = "${v.players[i].name}: $votes ${if (votes == 1) "vote" else "votes"}" },
                 ) {
                     if (votes > 0) VoteCount(votes, Modifier.align(Alignment.TopEnd).offset(6.dp, (-6).dp))
-                    if (unmasked && i == outsider) MaskPicture(Modifier.align(Alignment.TopStart).offset((-8).dp, (-10).dp).size(34.dp))
+                    // Worn over the face, inside the seat: off the corner it hit the vote count and the centre card.
+                    if (unmasked && i == outsider) MaskPicture(Modifier.align(Alignment.TopCenter).padding(top = 6.dp).size(44.dp))
                 }
             }
             when {

@@ -236,7 +236,7 @@ private fun interruptions() {
         check(changed != saved)
         rejected { Outsider.restore(changed) }
     }
-    corrupt("\"version\":2", "\"version\":999"); corrupt("\"version\":2", "\"version\":1")
+    corrupt("\"version\":3", "\"version\":999"); corrupt("\"version\":3", "\"version\":2")
     corrupt("\"timerSeconds\":120", "\"timerSeconds\":7"); corrupt("\"game\":\"outsider\"", "\"game\":\"other\"")
     corrupt("\"rounds\":3", "\"rounds\":0"); corrupt("\"actor\":\"p0\"", "\"actor\":\"p3\"")
     corrupt("\"round\":1", "\"round\":2"); corrupt("\"target\":\"p1\"", "\"target\":\"p0\"")
@@ -249,9 +249,10 @@ private fun interruptions() {
 private const val V1_SAVE = """{"game":"outsider","version":1,"config":{"players":[{"id":"p0","name":"Player 0"},{"id":"p1","name":"Player 1"},{"id":"p2","name":"Player 2"}],"rounds":3,"clueLaps":1,"theme":"EVERYDAY","difficulty":"EASY","teams":[]},"seed":-2147483648,"moves":[{"kind":"HIDE_ROLE","round":1,"actor":"p0","target":null}],"paused":false}"""
 
 private fun checkpointFixtures() {
-    // v1 saves are rejected cleanly (the host shows them as incompatible); the same deal under v2 still replays.
+    // v1 and v2 saves are rejected cleanly (the host shows them as incompatible); the same deal under v3 still replays.
     rejected { Outsider.restore(V1_SAVE) }
-    val saved = """{"game":"outsider","version":2,"config":{"players":[{"id":"p0","name":"Player 0"},{"id":"p1","name":"Player 1"},{"id":"p2","name":"Player 2"}],"rounds":3,"clueLaps":1,"theme":"EVERYDAY","difficulty":"EASY","timerSeconds":120,"lastChance":true,"teams":[]},"seed":-2147483648,"moves":[{"kind":"HIDE_ROLE","round":1,"actor":"p0","target":null,"guessed":null}],"paused":false}"""
+    val saved = """{"game":"outsider","version":3,"config":{"players":[{"id":"p0","name":"Player 0"},{"id":"p1","name":"Player 1"},{"id":"p2","name":"Player 2"}],"rounds":3,"clueLaps":1,"theme":"EVERYDAY","difficulty":"EASY","timerSeconds":120,"lastChance":true,"teams":[]},"seed":-2147483648,"moves":[{"kind":"HIDE_ROLE","round":1,"actor":"p0","target":null,"guessed":null}],"paused":false,"discussLeft":null,"discussFull":null}"""
+    rejected { Outsider.restore(saved.replace("\"version\":3", "\"version\":2")) }
     val restored = Outsider.restore(saved)
     check(restored.checkpoint() == saved && restored.actor() == "p1")
     rejected { restored.hideAndPass("p1") }
@@ -284,9 +285,28 @@ private fun lastChance() {
     check(stolen.publicView().scores == roster(4).associate { it.id to if (it.id == deal.outsider) 2 else 0 })
 }
 
+private fun discussClock() {
+    val (clues, _) = learn(Outsider.start(Config(roster(3), timerSeconds = 60), 4))
+    var g = clues
+    repeat(3) { g = g.finishClue(g.actor()) }
+    check(g.publicView().discussLeft == 60 && g.publicView().discussFull == 60)
+    // 20 seconds gone, then +30s: pause and a restored save both continue from 70 of 90.
+    g = g.discussClock(40, 60).discussClock(70, 90)
+    val paused = g.pause().roundTrip()
+    check(paused.publicView().discussLeft == 70 && paused.publicView().discussFull == 90)
+    check(paused.resume().publicView().discussLeft == 70)
+    // Out-of-range values from a file are clamped; the next round starts a fresh clock.
+    val clamped = Outsider.restore(g.checkpoint().replace("\"discussLeft\":70", "\"discussLeft\":999"))
+    check(clamped.publicView().discussLeft == 90)
+    val voting = g.startVote()
+    check(voting.publicView().discussLeft == 60 && voting.discussClock(5, 60).checkpoint() == voting.checkpoint())
+}
+
 /** The game-lab checks (docs/games/outsider/test-scenarios.md), one test per group. */
 class OutsiderRulesTest {
     @Test fun checkpointVersions() = checkpointFixtures()
+
+    @Test fun discussTimerSurvivesPauseAndSave() = discussClock()
 
     @Test fun lastChanceGuess() = lastChance()
 

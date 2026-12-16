@@ -75,13 +75,13 @@ class OutsiderGameTest {
 
     @Test
     fun oldSavesAreIncompatible() = runTest {
-        // A v1 envelope from the previous build: the host reports it instead of crashing or replaying it.
+        // A v2 envelope from the previous build: the host reports it instead of crashing or replaying it.
         val registry = GameRegistry(listOf(OutsiderGame))
         val store = InMemoryStore<String?>(null)
         val sessions = SessionService(store, registry, HistoryService(InMemoryStore(Library()), registry) { 0L }) { 0L }
         val started = assertIs<StartResult.Started>(sessions.start(OutsiderGame, setup(), seed = 7, nowMs = 0)).game
         sessions.checkpoint(started, nowMs = 0)
-        store.update { saved -> saved!!.replace("\"stateVersion\":2", "\"stateVersion\":1").also { check(it != saved) } }
+        store.update { saved -> saved!!.replace("\"stateVersion\":3", "\"stateVersion\":2").also { check(it != saved) } }
         assertIs<SessionLoad.Incompatible>(sessions.load())
     }
 
@@ -186,7 +186,7 @@ class OutsiderGameTest {
         assertEquals(listOf(defaults.rounds, defaults.clueLaps), listOf(v.rounds, v.clueLaps))
         assertEquals(listOf(defaults.theme, defaults.difficulty), listOf(v.theme, v.difficulty))
         assertEquals(listOf(defaults.timerSeconds, defaults.lastChance), listOf<Any>(v.timerSeconds, v.lastChance))
-        assertEquals(2, m.stateVersion)
+        assertEquals(3, m.stateVersion)
         assertEquals(OutsiderUi.gameId, m.id)
     }
 }

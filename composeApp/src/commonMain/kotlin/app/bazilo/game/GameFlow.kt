@@ -57,6 +57,12 @@ class GameFlow(
         sessions.checkpoint(paused, nowMs())
     }
 
+    /** Resume on the pause screen. Not saved: the next pause or background saves again. */
+    fun resume() {
+        val game = state.value ?: return
+        if (!game.session.isCompleted) state.value = game.copy(session = game.session.resume(nowMs()))
+    }
+
     /** Same setup, new seed. Replaces the saved game (the user confirmed). */
     suspend fun restart(): StartResult {
         val game = checkNotNull(state.value) { "No game to restart" }
@@ -142,6 +148,9 @@ fun SessionLoad.problem(gameName: (GameId) -> String?): ResumeProblem? = when (t
 /** Results text (S13): a headline and optional ranked lines, with player/team IDs resolved to names. */
 data class ResultSummary(val headline: String, val lines: List<String>)
 
+/** Places for [sorted] scores, best first: equal scores share a place and the next one skips (1, 1, 3). */
+fun competitionRanks(sorted: List<Int>): List<Int> = sorted.map { score -> sorted.indexOf(score) + 1 }
+
 fun GameResult.summary(setup: GameSetup): ResultSummary {
     val names = setup.players.associate { it.id to it.name } + setup.teams.associate { it.id to it.name }
     fun name(id: String) = names[id] ?: "Unknown player"
@@ -156,9 +165,10 @@ fun GameResult.summary(setup: GameSetup): ResultSummary {
             val sorted = scores.sortedByDescending { it.second }
             val top = sorted.firstOrNull()?.second
             val leaders = sorted.filter { it.second == top }
+            val ranks = competitionRanks(sorted.map { it.second })
             ResultSummary(
                 if (leaders.size == 1) "${name(leaders.single().first)} wins!" else "It's a tie!",
-                sorted.mapIndexed { i, (id, score) -> "${i + 1}. ${name(id)} — $score" },
+                sorted.mapIndexed { i, (id, score) -> "${ranks[i]}. ${name(id)} — $score" },
             )
         }
 

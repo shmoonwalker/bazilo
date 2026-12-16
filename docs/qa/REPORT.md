@@ -86,7 +86,7 @@ None confirmed. No crash, no game that cannot finish, no wrong winner, no secret
 
 - Where: Bussen, pyramid and results
 - Steps: play to a pyramid match; finish a game where someone rode the bus
-- What happens: the rules say nobody wins (`BussenGame.kt:56`). The shell headline is "Game over" (`GameFlow.kt:166`). The game then draws a podium of riders, with confetti (`BussenUi.kt:174-186`, `TableParts.kt:162`). On the pyramid, Ada's name and the top of her cards are cut off by the table (`bussen/keyframes/12-pyramid-play-or-keep.png`). Empty deal slots are dashed, not faces (`07-deal-question.png`), so a card does not look dealt early.
+- What happens: the rules say nobody wins (`BussenGame.kt:56`). The shell headline is "Game over" (`GameFlow.kt:166`, `bussen/keyframes/24-results.png`). Under that, Bea’s one try is a taller block than Ada’s two (`24-results.png`, `BussenUi.kt:174-186`, `TableParts.kt:162`). On the pyramid, Ada's name and the top of her cards are cut off by the table (`bussen/keyframes/12-pyramid-play-or-keep.png`). Empty deal slots are dashed, not faces (`07-deal-question.png`), so a card does not look dealt early.
 - What should happen: the bus recap does not look like a winner's podium, and every hand is fully visible.
 - Evidence: `BussenGame.kt:56`, `12-pyramid-play-or-keep.png`, `07-deal-question.png`.
 
@@ -142,7 +142,7 @@ Seed runs (throwaway `QaSeedTest` in each game, not shipped):
 | Outsider | 200 games, 3 or 10 players, 1 or 5 rounds, both clue laps, timers 0/60/120/180, last chance on and off; one outsider; word hidden; no self-vote; caught, guessed, wrong suspect and split scores; restore; corrupt saves rejected | pass, 0.8s |
 | Pantomime | flat 3/5/10 at the start and at 1 ms left; time up is 0 and still shows the word; one New word then Foul is 0; a second New word then Foul is −1; Speed foul keeps guessed words and ends the turn; hard pile wraps; 20 games of 2 or 4 teams and 1 or 5 rounds with a mid-turn restore; 1 team, 5 teams, 12 rounds, and `{` rejected | pass, 0.6s |
 
-Frames opened, light theme, 412×915 dp: every keyframe of `outsider` (26), `time-bomb` (16), `shell-tour` (15), and Bussen from the deal through the bus (`01`–`23`). The bus shows Ada riding, a wrong guess, "Start over", try 2 with a new face-down row (`22-bus-reshuffled.png`), then "Next rider" (`23-bus-arrived-confetti.png`). Home, Explore, Party, player edit, Settings, pause, save and exit, resume from Home, and Home after results all go where their labels say (`shell-tour/keyframes/11-home-continue.png`, `12-continued.png`, `14-home-after-game.png`).
+Frames opened, light theme, 412×915 dp: every keyframe of `outsider` (26), `time-bomb` (16), `shell-tour` (15), and every Bussen keyframe (`01`–`24`). The bus shows Ada riding, a wrong guess, "Start over", try 2 with a new face-down row (`22-bus-reshuffled.png`), then "Next rider" (`23-bus-arrived-confetti.png`). Results say "Game over" and then rank the riders by tries (`24-results.png`). Home, Explore, Party, player edit, Settings, pause, save and exit, resume from Home, and Home after results all go where their labels say (`shell-tour/keyframes/11-home-continue.png`, `12-continued.png`, `14-home-after-game.png`).
 
 ## Rules against the Instructions screen
 

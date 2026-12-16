@@ -158,6 +158,20 @@ class GameFlowTest {
     }
 
     @Test
+    fun finishDropsTheSaveBeforeTheGame() = runTest {
+        started()
+        // Results "Home": the moment the game disappears, Results shows RestoreScreen; the save must already be gone.
+        var saveWhenCleared: String? = "unseen"
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) {
+            flow.active.first { it == null }
+            saveWhenCleared = sessionStore.data.first()
+        }
+        flow.finish()
+        assertNull(saveWhenCleared)
+        assertEquals(SessionLoad.None, flow.load())
+    }
+
+    @Test
     fun unreadableSavesExplainAndOfferDiscard() = runTest {
         sessionStore.update { "not json" }
         val problem = assertNotNull(flow.load().problem { null })

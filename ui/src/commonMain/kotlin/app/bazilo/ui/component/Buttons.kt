@@ -44,6 +44,7 @@ fun BaziloPrimaryButton(
         fill = BaziloTheme.colors.primary,
         content = BaziloTheme.colors.onPrimary,
         border = null,
+        sound = Sound.TAP,
     )
 }
 
@@ -53,12 +54,14 @@ fun BaziloSecondaryButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    sound: Sound = Sound.TAP,
 ) {
     BaziloButton(
         label = label,
         onClick = onClick,
         modifier = modifier,
         enabled = enabled,
+        sound = sound,
         fill = Color.Transparent,
         content = BaziloTheme.colors.primary,
         border = BaziloTheme.colors.primary,
@@ -72,6 +75,7 @@ fun BaziloIconButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
+    sound: Sound = Sound.TAP,
 ) {
     val colors = BaziloTheme.colors
     val audio = LocalAudio.current
@@ -95,7 +99,7 @@ fun BaziloIconButton(
                 enabled = enabled,
                 role = Role.Button,
                 onClick = {
-                    audio.play(Sound.TAP)
+                    audio.play(sound)
                     onClick()
                 },
             ),
@@ -118,6 +122,7 @@ private fun BaziloButton(
     fill: Color,
     content: Color,
     border: Color?,
+    sound: Sound,
 ) {
     val colors = BaziloTheme.colors
     val audio = LocalAudio.current
@@ -152,7 +157,7 @@ private fun BaziloButton(
                 enabled = enabled,
                 role = Role.Button,
                 onClick = {
-                    audio.play(Sound.TAP)
+                    audio.play(sound)
                     onClick()
                 },
             )

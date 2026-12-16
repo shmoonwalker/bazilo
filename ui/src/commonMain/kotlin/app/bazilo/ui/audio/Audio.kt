@@ -2,9 +2,14 @@ package app.bazilo.ui.audio
 
 import app.bazilo.core.Preferences
 
-/** Short effects. Playback maps each one to a file and skips it when the file is missing. */
+/**
+ * Short effects. Playback maps each one to a file and skips it when the file is missing. [TAP], [TAP_SOFT] and [BACK]
+ * are the quiet UI clicks; everything else is a game moment.
+ */
 enum class Sound {
     TAP,
+    TAP_SOFT,
+    BACK,
     SWOOSH,
     CHEER,
     POP,

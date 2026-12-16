@@ -27,6 +27,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import app.bazilo.ui.audio.LocalAudio
+import app.bazilo.ui.audio.Sound
 import app.bazilo.ui.theme.BaziloComponents
 import app.bazilo.ui.theme.BaziloElevation
 import app.bazilo.ui.theme.BaziloScreen
@@ -44,8 +46,13 @@ fun BaziloDialog(
     onDismiss: () -> Unit,
 ) {
     val colors = BaziloTheme.colors
+    val audio = LocalAudio.current
+    val dismiss = {
+        audio.play(Sound.BACK)
+        onDismiss()
+    }
     Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = dismiss,
         properties = DialogProperties(
             dismissOnBackPress = true,
             dismissOnClickOutside = false,
@@ -61,7 +68,7 @@ fun BaziloDialog(
                     .clickable(
                         interactionSource = remember { MutableInteractionSource() },
                         indication = null,
-                        onClick = onDismiss,
+                        onClick = dismiss,
                     ),
                 contentAlignment = Alignment.Center,
             ) {
@@ -102,6 +109,7 @@ fun BaziloDialog(
                     BaziloSecondaryButton(
                         label = dismissLabel,
                         onClick = onDismiss,
+                        sound = Sound.BACK,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }

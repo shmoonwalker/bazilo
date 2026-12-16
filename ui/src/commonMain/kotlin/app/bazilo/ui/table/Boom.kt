@@ -129,8 +129,8 @@ fun DrawScope.spikyStar(c: Offset, r: Float, inner: Float, points: Int, color: C
 }
 
 /**
- * A cartoon "BOOM!" for one event ([key]): a spiky burst that pops and wobbles, puffs of smoke drifting out and
- * confetti. Reduced motion: the burst simply shows, still. [after] is drawn on top once it has settled (e.g. who got it).
+ * A cartoon "BOOM!" for one event ([key]): a spiky burst that pops and wobbles, puffs of smoke drifting out; no confetti,
+ * someone just lost. Reduced motion: the burst simply shows, still. [after] is drawn on top once it has settled (e.g. who got it).
  */
 @Composable
 fun BoomBurst(key: Any, modifier: Modifier = Modifier, word: String = "BOOM!", after: @Composable BoxScope.() -> Unit = {}) {
@@ -171,7 +171,6 @@ fun BoomBurst(key: Any, modifier: Modifier = Modifier, word: String = "BOOM!", a
             color = Color(0xFF3A1020),
         )
         if (p >= 1f) after()
-        Confetti(key, Modifier.matchParentSize())
     }
 }
 

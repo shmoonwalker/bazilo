@@ -559,7 +559,10 @@ internal fun PauseScreen(app: AppContainer, nav: NavActions) {
             }
         }
         TableSheet(Modifier.align(Alignment.BottomCenter)) {
-            BaziloPrimaryButton("Resume", onClick = nav::back, modifier = Modifier.fillMaxWidth().heightIn(min = BigButton))
+            BaziloPrimaryButton("Resume", onClick = {
+                app.flow.resume()
+                nav.back()
+            }, modifier = Modifier.fillMaxWidth().heightIn(min = BigButton))
             Row(horizontalArrangement = Arrangement.spacedBy(BaziloSpacing.sm)) {
                 PictureButton("Rules", onClick = { nav.push(Route.Instructions(m.id.value, fromPause = true)) }, modifier = Modifier.weight(1f)) {
                     TableGlyph(TableIcon.BOOK, ink, size = 32.dp)
@@ -677,19 +680,24 @@ internal fun ResultsScreen(app: AppContainer, nav: NavActions) {
 /** Winners or the best scores as podium places, best first; empty for results without places. */
 private fun podiumOf(result: GameResult, setup: GameSetup): List<PodiumEntry> {
     // The badge is drawn in the ink of its block's colour.
-    fun entry(id: String, badge: @Composable (Color) -> Unit): PodiumEntry? {
-        setup.players.firstOrNull { it.id == id }?.let { p -> return PodiumEntry(displayName(p), p.colorIndex) { badge(seatColors(p.colorIndex).second) } }
+    fun entry(id: String, place: Int, badge: @Composable (Color) -> Unit): PodiumEntry? {
+        setup.players.firstOrNull { it.id == id }?.let { p -> return PodiumEntry(displayName(p), p.colorIndex, place = place) { badge(seatColors(p.colorIndex).second) } }
         val team = setup.teams.firstOrNull { it.id == id } ?: return null
         val members = setup.players.filter { it.id in team.memberIds }.joinToString { displayName(it) }
-        return PodiumEntry(teamName(team, setup.teams), team.colorIndex, caption = members) { badge(seatColors(team.colorIndex).second) }
+        return PodiumEntry(teamName(team, setup.teams), team.colorIndex, caption = members, place = place) { badge(seatColors(team.colorIndex).second) }
     }
     return when (result) {
+        // Several winners are a tie: all on the top block.
         is GameResult.Winners -> result.playerOrTeamIds.mapNotNull { id ->
-            entry(id) { ink -> TableGlyph(TableIcon.STAR, ink, size = 30.dp) }
+            entry(id, 0) { ink -> TableGlyph(TableIcon.STAR, ink, size = 30.dp) }
         }
 
-        is GameResult.Ranking -> result.scores.sortedByDescending { it.second }.mapNotNull { (id, score) ->
-            entry(id) { ink -> Text("$score", style = BaziloTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), color = ink) }
+        is GameResult.Ranking -> {
+            val sorted = result.scores.sortedByDescending { it.second }
+            val ranks = competitionRanks(sorted.map { it.second })
+            sorted.mapIndexedNotNull { i, (id, score) ->
+                entry(id, ranks[i] - 1) { ink -> Text("$score", style = BaziloTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold), color = ink) }
+            }
         }
 
         else -> emptyList()
